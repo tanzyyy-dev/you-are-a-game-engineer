@@ -63,3 +63,65 @@ export function bell() {
   for (const ratio of [1, 2.03, 3.17])
     hit(750 * ratio, 3 / ratio, 0.064 / ratio, 0, false, 748 * ratio);
 }
+
+// Decode one locally mixed reel. Keep the film clock when audio is unavailable.
+let reel: AudioBuffer | undefined;
+let loading: Promise<void> | undefined;
+export function prepare() {
+  const a = ctx;
+  if (!a || reel) return;
+  return (loading ??= fetch("/audio/moon.mp3")
+    .then((r) => {
+      if (!r.ok) throw Error("audio " + r.status);
+      return r.arrayBuffer();
+    })
+    .then((bytes) => a.decodeAudioData(bytes))
+    .then((buffer) => {
+      reel = buffer;
+    })
+    .catch((err) => {
+      // Retain the settled request to avoid retrying on every animation frame.
+      console.warn("劇伴を読み込めません", err);
+    }));
+}
+export function soundtrack() {
+  let source: AudioBufferSourceNode | undefined;
+  let origin = 0;
+  function pause() {
+    if (source) {
+      source.stop();
+      source.disconnect();
+      source = undefined;
+    }
+  }
+  document.addEventListener("visibilitychange", pause);
+  return {
+    sync(time: number) {
+      if (!enabled || !ctx || ctx.state !== "running") {
+        pause();
+        return;
+      }
+      if (!reel) {
+        void prepare();
+        return;
+      }
+      if (
+        source?.context !== ctx ||
+        Math.abs(ctx.currentTime - origin - time) > 0.18
+      ) {
+        pause();
+        if (time >= reel.duration) return;
+        source = ctx.createBufferSource();
+        source.buffer = reel;
+        const level = ctx.createGain();
+        source.connect(level).connect(ctx.destination);
+        origin = ctx.currentTime - time;
+        source.start(0, time);
+      }
+    },
+    stop() {
+      document.removeEventListener("visibilitychange", pause);
+      pause();
+    },
+  };
+}

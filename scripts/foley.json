@@ -1,0 +1,53 @@
+{
+  "defaults": {
+    "dit": "sm-sfx",
+    "decoder": "same-s",
+    "dit_dtype": "fp16",
+    "steps": 8,
+    "seed": 172,
+    "cfg": 1.0,
+    "free_models": true
+  },
+  "items": [
+    {
+      "id": "door",
+      "category": "set",
+      "title": "滑車",
+      "filename": "door.wav",
+      "seconds": 4,
+      "prompt": "Heavy ancient wooden sliding gate grinding along timber track, rattling iron chain and pulley, deep wooden clunk at end. Isolated cinematic sound effect, no music or voice."
+    },
+    {
+      "id": "steel",
+      "category": "set",
+      "title": "振り子",
+      "filename": "steel.wav",
+      "seconds": 3,
+      "prompt": "Single fast swoosh of a huge sharp steel blade passing close to the ear followed by a shimmering metallic ring, cinematic sword foley, no music."
+    },
+    {
+      "id": "steps",
+      "category": "set",
+      "title": "下駄",
+      "filename": "steps.wav",
+      "seconds": 5,
+      "prompt": "Slow distinct hard wooden geta sandals clacking on hollow wooden floorboards, isolated footsteps in a quiet wooden hallway, echo, no music."
+    },
+    {
+      "id": "night",
+      "category": "set",
+      "title": "庭",
+      "filename": "night.wav",
+      "seconds": 16,
+      "prompt": "Quiet Japanese garden at midnight, soft wind rustling in bamboo leaves, faint crickets chirping, trickling stream, atmospheric stereo nature ambience, no voices or music."
+    },
+    {
+      "id": "gears",
+      "category": "set",
+      "title": "歯車",
+      "filename": "gears.wav",
+      "seconds": 5,
+      "prompt": "Clockwork mechanism, large ratcheting brass gears engaging and accelerating, clicks and ticks and heavy metal latch locking into place, detailed close-up foley, no music."
+    }
+  ]
+}

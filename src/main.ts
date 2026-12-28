@@ -1,6 +1,7 @@
+import { session } from "./work";
 import "./style.css";
 import { assign, jobs, models, efforts, estimate } from "./job";
-import { hit, enabled, toggle, unlock } from "./audio";
+import { hit, enabled, toggle, unlock, prepare } from "./audio";
 const main = document.querySelector("main")!;
 const sound = document.querySelector<HTMLButtonElement>("#sound")!;
 function label() {
@@ -13,6 +14,7 @@ sound.onclick = () => {
   hit();
 };
 label();
+let closeup = true;
 let records: ReturnType<typeof assign>[] = [];
 let m = 0,
   e = 1;
@@ -34,6 +36,7 @@ function action(title: string, fn: () => void) {
 }
 function start() {
   records = [];
+  closeup = true;
   m = 0;
   e = 1;
   view(`<section class="intro"><small>新着依頼　 /　 001</small>
@@ -41,7 +44,10 @@ function start() {
  <img src="/print.svg" alt="月夜の屋根に潜む忍">
  <p>「忍が姫を救い、からくり屋敷から脱出する<br class="wide">ゲームを作ってください。二人とも無事で！」</p>
  <div>あなたは指揮役の AI。利用枠 100% で、四つの工程を任せよう。</div></section>`);
-  action("依頼を引き受ける", () => panel());
+  action("依頼を引き受ける", () => {
+    void prepare();
+    panel();
+  });
 }
 function panel() {
   const j = records.length,
@@ -50,9 +56,27 @@ function panel() {
   view(`<section><div class="meter">利用枠　消費済み <progress value="${u}" max="100"></progress> ${u}%</div>
  <small>${j === 4 ? "納品準備完了" : "制作工程　0" + (j + 1) + " / 04"}</small>
  <h2>${jobs[j]?.[0] ?? "月下の二人"}</h2>
- <p>${jobs[j]?.[1] ?? "忍者からくり屋敷脱出劇　／　自動上映 約30秒"}</p>
+ <p>${jobs[j]?.[1] ?? "忍者からくり屋敷脱出劇　／　自動上映 約56秒"}</p>
  <article></article></section>
- <aside><b>制作記録</b>${records.map(({ m, e, cost, predicted, artifact }, i) => `<details ${i === j - 1 ? "open" : ""}><summary>0${i + 1}　${artifact}</summary>${models[m][1]} · ${efforts[e]}　予測 ${predicted}% → 実績 ${cost}%<br>${jobs[i][2]}<br>${jobs[i][3]}</details>`).join("") || "<p>工程が終わると、ここに成果と消費実績が残ります。</p>"}</aside>`);
+ <aside><b>実装計画　／　${j} 件取込済み</b>
+ ${jobs
+   .map(([title], i) => {
+     const r = records[i];
+     if (!r)
+       return `<div class="queue ${i === j ? "current" : ""}">0${i + 1}　${title}</div>`;
+     const rows = session(i, r, records[i - 1], closeup);
+     return `<details ${i === j - 1 ? "open" : ""}><summary>✓　${r.artifact}</summary>${models[r.m][1]} · ${efforts[r.e]}　予測 ${r.predicted}% → 実績 ${r.cost}%<br>${rows.at(-2)!.text}<details><summary>作業履歴</summary>${rows.map((x) => `<div><b>${x.tag}</b>　${x.text}</div>`).join("")}</details></details>`;
+   })
+   .join("")}</aside>`);
+  if (j >= 3)
+    main
+      .querySelector("article")!
+      .insertAdjacentHTML(
+        "beforebegin",
+        "<small>撮影指示　" +
+          (closeup ? "姫の合図に寄る" : "刃を追う") +
+          "</small>",
+      );
   if (j === 4) {
     action("納品して鑑賞する", play);
     return;
@@ -79,34 +103,67 @@ function panel() {
     );
   }
   choices();
-  action("この担当で進める", () => {
+  action("この担当に委任する", () => {
     const r = assign(u, m, e, j);
     main.querySelector(".go")!.remove();
-    area.innerHTML = `<div class="log" aria-live="polite"><b>${models[m][1]}　/　${efforts[e]}</b></div>`;
-    const lines = [
-      models[m][3],
-      jobs[j][2],
-      jobs[j][3],
-      `✓ ${r.artifact}　 +${r.cost}%`,
-    ];
+    const lines = session(j, r, records[j - 1], closeup);
+    area.innerHTML = `<div class="terminal"><b>AGENT 0${j + 1}　 ${models[m][1]} · ${efforts[e]}</b><div class="log" aria-live="polite"></div></div>`;
+    const log = area.querySelector<HTMLElement>(".log")!;
+    const commit = () => {
+      records.push(r);
+      panel();
+    };
     let i = 0,
       timer: number;
     function next() {
       clearTimeout(timer);
-      if (i === lines.length) {
-        records.push(r);
-        panel();
+      const row = lines[i++];
+      if (!row) {
+        commit();
         return;
       }
-      hit(350 + i * 150);
-      area.firstElementChild!.insertAdjacentHTML(
-        "beforeend",
-        "<p>" + lines[i++] + "</p>",
+      const line = document.createElement("div");
+      line.dataset.tag = row.tag;
+      line.innerHTML = `<b>${row.tag}</b><span>${row.text}</span>`;
+      log.append(line);
+      log.scrollTop = log.scrollHeight;
+      if (row.tag === "検出" || row.tag === "PASS")
+        hit(row.tag === "PASS" ? 870 : 208, 0.19);
+      if (i === lines.length) {
+        main.querySelector(".go")!.remove();
+        if (j === 2) {
+          const choice = document.createElement("div");
+          choice.innerHTML =
+            '<b>仕上げ担当への撮影指示</b><div class="effort"><button aria-pressed="true">姫の合図に寄る</button><button aria-pressed="false">刃を追う</button></div>';
+          choice.className = "choice";
+          area.append(choice);
+          const buttons = choice.querySelectorAll("button");
+          buttons.forEach(
+            (b, k) =>
+              (b.onclick = () => {
+                closeup = k === 0;
+                hit();
+                buttons.forEach((x) =>
+                  x.setAttribute("aria-pressed", String(b === x)),
+                );
+              }),
+          );
+        }
+        action("成果を取り込む", commit);
+        main.querySelector(".go")!.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      timer = window.setTimeout(
+        next,
+        row.tag === "検出" ? 1050 : row.text.length > 18 ? 820 : 310,
       );
-      timer = window.setTimeout(next, [470, 1100, 920, 770][i - 1]);
     }
-    action("ログを送る", next);
+    action("報告まで送る", () => {
+      clearTimeout(timer);
+      while (i < lines.length) next();
+    });
     next();
+    main.querySelector(".go")!.scrollIntoView({ block: "nearest" });
   });
 }
 async function play() {
@@ -131,14 +188,15 @@ async function play() {
       0,
     );
     view(`<section class="intro"><small>納品評価　 /　 ${ok ? "BEST END" : "再試写が必要"}</small><h2>${ok ? "二人、生還。" : "上映中断"}</h2><img src="/print.svg" alt="">
- <p>${ok ? "「二人とも無事！　ところで最後、<br>忍を助けたのは姫ですよね？」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
+ <p>${ok ? "「二人とも無事！　ところで、<br>護衛を頼んだのは忍の方ですよね？」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
  <p>AI 性能評価　${ok ? "指示達成 4 / 4　護衛成功" : "判定保留"}<br>見積もり誤差　計 ${error} ポイント<br>利用枠消費 ${used}%　${ok ? "予算効率 " + (used < 50 ? "S" : used < 85 ? "A" : "B") : ""}</p></section>`);
     action("もう一度制作する", start);
     action("同じ作品を再試写", play);
   }
   try {
     const { show } = await import("./show");
-    if (!done) stop = show(() => (last = performance.now()), finish);
+    await Promise.race([prepare(), new Promise((r) => setTimeout(r, 4000))]);
+    if (!done) stop = show(() => (last = performance.now()), finish, closeup);
   } catch (err) {
     console.error(err);
     finish(false);

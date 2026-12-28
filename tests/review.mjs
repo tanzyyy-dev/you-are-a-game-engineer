@@ -38,14 +38,24 @@ try {
     // Tap the game output without changing playback.
     await p.addInitScript(() => {
       window.peak = 0;
+      window.reelStarted = false;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer?.duration > 55) window.reelStarted = true;
+        return start.apply(this, args);
+      };
       const create = AudioContext.prototype.createGain;
       let analyser;
       AudioContext.prototype.createGain = function () {
         const g = create.call(this);
-        if (!analyser) {
+        if (!analyser || analyser.context !== this) {
           analyser = this.createAnalyser();
           const data = new Float32Array(2048);
-          setInterval(() => {
+          const watcher = setInterval(() => {
+            if (this.state === "closed") {
+              clearInterval(watcher);
+              return;
+            }
             analyser.getFloatTimeDomainData(data);
             for (const f of data)
               window.peak = Math.max(window.peak, Math.abs(f));
@@ -67,32 +77,59 @@ try {
     await go();
     await snap("job");
     if (name === "phone") await p.locator('[data-m="3"]').click();
+    if (name === "tablet") await p.locator('[data-m="2"]').click();
     if (name === "pc") await p.locator('[data-e="2"]').click();
     for (let j = 0; j < 4; j++) {
       if (j === 3 && name === "pc")
         assert.equal(await p.locator("button.row").count(), 1);
+      if (name === "tablet" && j === 1) {
+        await p.locator('[data-m="1"]').click();
+        await p.locator('[data-e="0"]').click();
+      }
       await go();
       if (name === "pc" && j === 0) {
         await p.waitForTimeout(1850);
         await snap("log");
-        await p.locator(".log").waitFor({ state: "detached" });
+        await p.getByText("成果を取り込む").waitFor();
+        await snap("report");
+      }
+      if (j === 2) {
+        await go();
+        await snap("directive");
+        if (name === "tablet")
+          await p.getByText("刃を追う", { exact: true }).click();
       }
       while (await p.locator(".log").count()) await go();
     }
+    await p
+      .getByText(
+        name === "tablet" ? /撮影指示　刃を追う/ : /撮影指示　姫の合図に寄る/,
+      )
+      .waitFor();
     await snap("ready");
     await go();
     await p.waitForSelector("#sub:not(:empty)", { timeout: 8000 });
     await p.evaluate(() => (window.peak = 0));
     const base = Date.now();
     for (const s of [
-      1, 3, 5, 7.6, 11, 12.8, 14.4, 16.9, 19.8, 21.9, 24.7, 27.4, 29,
+      1, 4, 8, 11, 13, 15.5, 19, 20.65, 22, 25, 26.4, 29, 33, 35.4, 37.7, 40,
+      42, 45, 49, 52, 54,
     ]) {
       await p.waitForTimeout(Math.max(0, base + s * 1000 - Date.now()));
       await snap(s);
+      if (s === 19 && name === "tablet") {
+        await p.locator("#sound").click();
+        await p.evaluate(() => (window.reelStarted = false));
+        await p.locator("#sound").click();
+        await p.waitForFunction(() => window.reelStarted, undefined, {
+          timeout: 4000,
+        });
+      }
     }
     await p.getByText(/BEST END/).waitFor();
     const peak = await p.evaluate(() => window.peak);
     console.log(name, Date.now() - base, "sampled audio peak", peak);
+    assert(await p.evaluate(() => window.reelStarted));
     assert(peak > 0.01 && peak < 1);
     await snap("result");
     await p.locator(".go").last().click();
