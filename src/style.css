@@ -250,54 +250,6 @@ div.row {
     top: 0;
   }
 }
-.demo {
-  background: #091120;
-  color: white;
-  overflow: hidden;
-}
-.demo footer,
-.demo header b {
-  display: none;
-}
-.demo #sound {
-  position: fixed;
-  right: 12px;
-  top: 12px;
-  background: #1119;
-}
-canvas,
-#sub,
-#end {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-#sub,
-#end {
-  display: grid;
-  place-items: center;
-  font: 700 clamp(16px, 2.3vw, 32px) serif;
-  text-shadow:
-    0 2px 6px #000,
-    0 0 9px black;
-  letter-spacing: 0.08em;
-}
-#sub {
-  top: auto;
-  height: 17%;
-  background: linear-gradient(transparent, #08091eaa);
-}
-#end {
-  font-size: clamp(30px, 6vw, 80px);
-  transition: opacity 1.2s;
-  opacity: 0;
-}
-#end:not(:empty) {
-  opacity: 1;
-  background: #11132577;
-}
-
 @media (max-width: 520px) {
   .intro:has(h1) {
     display: flex;
@@ -334,9 +286,6 @@ canvas,
   .effort button {
     padding: 9px 6px;
   }
-}
-#end {
-  padding-bottom: 29svh;
 }
 .queue {
   padding: 12px 0;
@@ -396,43 +345,6 @@ aside details details {
     grid-template-columns: 4em 1fr;
   }
 }
-.demo main:after {
-  content: "";
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(ellipse, transparent 49%, #0f091942 100%);
-  box-shadow:
-    inset 0 4vh #090816,
-    inset 0 -4vh #090816;
-  z-index: 0;
-}
-#sub,
-#end {
-  z-index: 1;
-  text-align: center;
-}
-#sub {
-  padding: 0 10px 2vh;
-  font-size: clamp(14px, 2vw, 27px);
-}
-#end {
-  padding-bottom: 18svh;
-  font-family: "Hiragino Mincho ProN", serif;
-}
-#end small {
-  display: block;
-  width: max-content;
-  margin: 10px auto;
-  background: #a42319;
-  padding: 6px 14px;
-  color: #fff3d6;
-  text-shadow: none;
-  letter-spacing: 0.3em;
-}
-.demo #sound {
-  top: 5vh;
-}
 .choice {
   margin-top: 1em;
 }
@@ -462,33 +374,137 @@ aside details details {
     margin-top: 10px;
   }
 }
+/* Screening: the picture owns the screen; everything else is a caption. */
+.demo {
+  background: #04050b;
+  color: #f7ecd4;
+  overflow: hidden;
+}
+.demo footer,
+.demo header b {
+  display: none;
+}
+.demo #sound {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(14px, env(safe-area-inset-top));
+  border: 0;
+  opacity: 0.55;
+  text-shadow: 0 1px 4px #000;
+}
+main > canvas,
+#sub,
+#end,
+#card {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+main > canvas {
+  opacity: 0;
+}
+main > canvas.live {
+  opacity: 1;
+}
+#sub,
+#end,
+#card {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  z-index: 1;
+  pointer-events: none;
+  font-family: "Hiragino Mincho ProN", "YuMincho", serif;
+  text-shadow:
+    0 1px 3px #000c,
+    0 0 16px #0009;
+}
+#sub {
+  top: auto;
+  height: auto;
+  padding: 0 14px max(5.5svh, env(safe-area-inset-bottom));
+  font-size: clamp(15px, 1.75vw, 25px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+#card,
+#end {
+  opacity: 0;
+  transition: opacity 1.1s;
+}
+#card.on,
+#end.on {
+  opacity: 1;
+}
+#card {
+  place-items: end start;
+  padding: 0 0 12svh 7vw;
+  font-size: clamp(17px, 2.2vw, 31px);
+  letter-spacing: 0.32em;
+}
+#end {
+  align-items: start;
+  padding-top: 17svh;
+}
+#end span {
+  display: block;
+  font-size: clamp(38px, 6.2vw, 88px);
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  margin-right: -0.26em;
+}
+#end small {
+  display: block;
+  margin-top: 1.1em;
+  color: inherit;
+  font: 600 clamp(13px, 1.3vw, 19px) "Hiragino Mincho ProN", serif;
+  letter-spacing: 0.7em;
+  margin-right: -0.7em;
+}
+/* Wide screens: set vertically, beside the moon. */
+@media (min-aspect-ratio: 1/1) {
+  #end:has(.seal) {
+    place-items: start;
+    padding: 9svh 0 0 63.5vw;
+  }
+  .seal {
+    writing-mode: vertical-rl;
+    text-align: start;
+  }
+  #end .seal span {
+    font-size: min(5vw, 9svh);
+    margin: 0;
+  }
+  #end .seal small {
+    margin: 1.2em 0.9em 0 0;
+    align-self: end;
+  }
+}
 #mission {
   position: fixed;
-  top: 5vh;
-  left: 2vw;
+  top: max(18px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
   z-index: 2;
-  color: #ffeeca;
-  background: #130f21cd;
-  padding: 9px 13px;
-  border-left: 3px solid #ffac61;
-  font: bold clamp(13px, 1.4vw, 19px)/1.6 serif;
+  color: #f7ecd4;
+  font: 600 clamp(13px, 1.25vw, 18px)/1.6 "Hiragino Mincho ProN", serif;
+  letter-spacing: 0.1em;
+  text-shadow:
+    0 1px 3px #000c,
+    0 0 12px #0009;
   pointer-events: none;
+  transition: opacity 0.7s;
 }
-#mission div {
-  font: 12px/1.6 sans-serif;
-  color: #ffbaaa;
+#mission.off {
+  opacity: 0;
 }
 #mission canvas {
-  position: static;
-  width: 94px;
-  height: 88px;
+  display: block;
+  width: 78px;
+  height: 73px;
+  margin-top: 6px;
+  opacity: 0.85;
 }
-@media (max-width: 520px) {
-  #mission canvas {
-    width: 70px;
-    height: 66px;
-  }
-  #mission {
-    padding: 5px 8px;
-  }
+#mission canvas[hidden] {
+  display: none;
 }

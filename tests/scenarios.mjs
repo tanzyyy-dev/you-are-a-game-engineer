@@ -1,9 +1,11 @@
 // Intercept only the dev build in this browser. No player-facing cheats.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+await mkdir("output/playwright", { recursive: true });
 const domOnly = process.argv.includes("--dom-only");
 const browser = await chromium.launch({
-  args: domOnly ? ["--disable-gpu"] : [],
+  args: domOnly ? ["--disable-gpu"] : ["--use-angle=metal"],
 });
 try {
   for (const [label, config, expected] of [
@@ -19,18 +21,13 @@ try {
       const response = await route.fetch();
       let src = await response.text();
       // Keep navigation, simulation, camera and result evaluation live on a busy GPU.
-      if (domOnly)
-        src = src.replace(
-          /new T.WebGLRenderer\(.*?\);/,
-          "{setSize(){},setPixelRatio(){},render(){},dispose(){},forceContextLoss(){}};",
-        );
-
-      assert(src.includes("new World()"));
+      if (domOnly) src = src.replace(/lens\.render\([^;]*;/g, "");
+      assert(src.includes("new World(premiere)"));
       await route.fulfill({
         response,
         body: src.replace(
-          /new World\(\)/,
-          "new World(" + JSON.stringify(config) + ")",
+          /new World\(premiere\)/,
+          "new World(" + JSON.stringify({ hearing: 5.4, ...config }) + ")",
         ),
       });
     });
@@ -49,7 +46,7 @@ try {
     await go();
     await page
       .getByText(expected, { exact: false })
-      .waitFor({ timeout: 24000 });
+      .waitFor({ timeout: 40000 });
     await page
       .getByText(label === "direct" ? "BEST END" : "GAME OVER", {
         exact: false,

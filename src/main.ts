@@ -169,7 +169,7 @@ function panel() {
 }
 async function play() {
   document.body.classList.add("demo");
-  view('<canvas></canvas><div id="sub"></div><div id="end"></div>');
+  view('<canvas></canvas><div id="card"><span>忍者からくり屋敷脱出劇</span></div><div id="sub" aria-live="polite"></div><div id="end"></div>');
   let done = false,
     stop = () => {},
     last = performance.now();
@@ -191,7 +191,7 @@ async function play() {
       0,
     );
     view(`<section class="intro"><small>納品評価　 /　 ${ok ? "BEST END" : failure ? "GAME OVER" : "再試写が必要"}</small><h2>${ok ? "二人、生還。" : failure ? "任務失敗" : "上映中断"}</h2><img src="/print.svg" alt="">
- <p>${ok ? "「あの刃を一人で抜けて、姫のために<br>止める。こういう忍を待ってました！」" : result === "caught" ? "「姫が見張りに捕まってしまいました。」" : result === "injured" ? "「罠で負傷。二人とも無事とはいきませんでした。」" : result === "blocked" ? "「先へ進めません。脱出経路を再確認してください。」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
+ <p>${ok ? "「刃を抜けて、姫のために止める。<br>……最後の月、もう一回観ていいですか。」" : result === "caught" ? "「姫が見張りに捕まってしまいました。」" : result === "injured" ? "「罠で負傷。二人とも無事とはいきませんでした。」" : result === "blocked" ? "「先へ進めません。脱出経路を再確認してください。」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
  <p>AI 性能評価　${ok ? "指示達成 4 / 4　護衛成功" : failure ? "護衛未達" : "判定保留"}<br>見積もり誤差　計 ${error} ポイント<br>利用枠消費 ${used}%　${ok ? "予算効率 " + (used < 50 ? "S" : used < 85 ? "A" : "B") : ""}</p></section>`);
     action("もう一度制作する", start);
     action("同じ作品を再試写", play);
@@ -199,7 +199,10 @@ async function play() {
   try {
     const { show } = await import("./show");
     await Promise.race([prepare(), new Promise((r) => setTimeout(r, 4000))]);
-    if (!done) stop = show(() => (last = performance.now()), finish, closeup);
+    if (done) return;
+    const close = await show(() => (last = performance.now()), finish, closeup, () => done);
+    if (done) close();
+    else stop = close;
   } catch (err) {
     console.error(err);
     finish("error");

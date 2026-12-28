@@ -10,44 +10,136 @@
   },
   "items": [
     {
-      "id": "door",
+      "id": "clash",
       "category": "set",
-      "title": "滑車",
-      "filename": "door.wav",
-      "seconds": 4,
-      "prompt": "Heavy ancient wooden sliding gate grinding along timber track, rattling iron chain and pulley, deep wooden clunk at end. Isolated cinematic sound effect, no music or voice."
-    },
-    {
-      "id": "steel",
-      "category": "set",
-      "title": "振り子",
-      "filename": "steel.wav",
+      "title": "鍔迫",
+      "filename": "clash.wav",
       "seconds": 3,
-      "prompt": "Single fast swoosh of a huge sharp steel blade passing close to the ear followed by a shimmering metallic ring, cinematic sword foley, no music."
+      "prompt": "Single sharp sword clash, katana steel blade striking spear blade, bright metallic ring decaying, close-up cinematic foley, isolated, no music."
     },
     {
-      "id": "steps",
+      "id": "draw",
       "category": "set",
-      "title": "下駄",
-      "filename": "steps.wav",
+      "title": "抜刀",
+      "filename": "draw.wav",
+      "seconds": 2,
+      "prompt": "Sword unsheathed, one short metallic shing, steel blade sliding out of scabbard then ringing out, sound effect.",
+      "seed": 37
+    },
+    {
+      "id": "whoosh",
+      "category": "set",
+      "title": "薙ぎ",
+      "filename": "whoosh.wav",
+      "seconds": 2,
+      "prompt": "Fast sword swing whoosh, air swish, single swipe close to microphone, loud and clear, sound effect.",
+      "seed": 911
+    },
+    {
+      "id": "fall",
+      "category": "set",
+      "title": "倒れる",
+      "filename": "fall.wav",
+      "seconds": 3,
+      "prompt": "Armored man collapses heavily onto gravel, body thud, lacquered armor plates rattling, wooden pole dropping, isolated foley, no voice, no music."
+    },
+    {
+      "id": "gravel",
+      "category": "set",
+      "title": "玉砂利",
+      "filename": "gravel.wav",
+      "seconds": 6,
+      "prompt": "Footsteps walking on gravel path, crunchy steps, distinct separated steps, close microphone, field recording.",
+      "seed": 58
+    },
+    {
+      "id": "tatami",
+      "category": "set",
+      "title": "畳",
+      "filename": "tatami.wav",
+      "seconds": 6,
+      "prompt": "Slow separate soft footsteps of cloth socks on straw tatami mat, close-up dry foley, very quiet room, no music, no voice."
+    },
+    {
+      "id": "planks",
+      "category": "set",
+      "title": "板の間",
+      "filename": "planks.wav",
+      "seconds": 6,
+      "prompt": "Slow separate soft footsteps on old hollow wooden floorboards, muted cloth sole thuds with slight creak, close-up foley, no music, no voice."
+    },
+    {
+      "id": "armor",
+      "category": "set",
+      "title": "具足",
+      "filename": "armor.wav",
+      "seconds": 4,
+      "prompt": "Samurai armor rattling while walking, small lacquered plates and cords clacking softly, close-up foley, no music, no voice."
+    },
+    {
+      "id": "silk",
+      "category": "set",
+      "title": "衣擦れ",
+      "filename": "silk.wav",
+      "seconds": 3,
+      "prompt": "Heavy silk kimono rustling, soft fabric swish movement, close-up foley, quiet room, no music, no voice."
+    },
+    {
+      "id": "spears",
+      "category": "set",
+      "title": "竹槍",
+      "filename": "spears.wav",
+      "seconds": 3,
+      "prompt": "Many bamboo spears suddenly bursting up through wooden floor, violent hollow wooden impact and clatter, trap triggered, isolated cinematic sound effect, no music."
+    },
+    {
+      "id": "grille",
+      "category": "set",
+      "title": "牢の格子",
+      "filename": "grille.wav",
+      "seconds": 4,
+      "prompt": "Iron padlock clicking open, then heavy wooden prison lattice raised with chain and pulley, deep wooden thunk at end, isolated foley, no music."
+    },
+    {
+      "id": "gate",
+      "category": "set",
+      "title": "大門",
+      "filename": "gate.wav",
       "seconds": 5,
-      "prompt": "Slow distinct hard wooden geta sandals clacking on hollow wooden floorboards, isolated footsteps in a quiet wooden hallway, echo, no music."
+      "prompt": "Enormous wooden castle gate slowly opening, deep timber groan, heavy iron hinges, low rumble, outdoor night air rushing in, cinematic sound effect, no music."
     },
     {
-      "id": "night",
+      "id": "panel",
       "category": "set",
-      "title": "庭",
-      "filename": "night.wav",
+      "title": "隠し戸",
+      "filename": "panel.wav",
+      "seconds": 3.5,
+      "prompt": "Old wooden door creaking open slowly, single long wooden creak then stop, close microphone, sound effect.",
+      "seed": 404
+    },
+    {
+      "id": "flame",
+      "category": "set",
+      "title": "灯火",
+      "filename": "flame.wav",
+      "seconds": 12,
+      "prompt": "Small oil lamp flames and torches gently fluttering and crackling, close warm fire ambience indoors, no music, no voice."
+    },
+    {
+      "id": "hall",
+      "category": "set",
+      "title": "屋敷の闇",
+      "filename": "hall.wav",
+      "seconds": 14,
+      "prompt": "Interior of a huge old wooden mansion at night, low wind pressing on paper screens, distant timber creaks, dark quiet room tone, no music, no voice."
+    },
+    {
+      "id": "river",
+      "category": "set",
+      "title": "川と夜風",
+      "filename": "river.wav",
       "seconds": 16,
-      "prompt": "Quiet Japanese garden at midnight, soft wind rustling in bamboo leaves, faint crickets chirping, trickling stream, atmospheric stereo nature ambience, no voices or music."
-    },
-    {
-      "id": "gears",
-      "category": "set",
-      "title": "歯車",
-      "filename": "gears.wav",
-      "seconds": 5,
-      "prompt": "Clockwork mechanism, large ratcheting brass gears engaging and accelerating, clicks and ticks and heavy metal latch locking into place, detailed close-up foley, no music."
+      "prompt": "Gentle wide river flowing at night under a wooden bridge, soft breeze through cherry trees, calm open outdoor ambience, stereo, no music, no birds, no voice."
     }
   ]
 }

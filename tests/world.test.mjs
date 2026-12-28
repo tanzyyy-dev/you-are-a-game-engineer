@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { World } from "../src/world.ts";
+import { World, premiere } from "../src/world.ts";
 function run(rules = {}, change = () => {}) {
   const w = new World(rules),
     trail = [];
@@ -101,4 +101,26 @@ test("a sentry reaching the shinobi first is repelled, not a capture", () => {
   });
   assert(trail.includes("alarm") && trail.includes("fight"));
   assert.equal(w.result, "escape");
+});
+
+test("the screening sentry hears the gravel, is outfought, and both still escape", () => {
+  const { w, trail, ticks } = run(premiere, (q) => {
+    if (q.duel >= 0) {
+      const gap = (a, b) => Math.hypot(a.x - b.x, a.d - b.d);
+      assert(gap(q.guard, q.hero) < gap(q.guard, q.lady));
+    }
+  });
+  const order = ["cross", "noise", "alarm", "duel", "parry", "dodge", "fight"];
+  const seen = order.map((e) => trail.indexOf(e));
+  assert(seen.every((at, i) => at >= 0 && (i === 0 || at > seen[i - 1])));
+  assert.equal(trail.filter((e) => e === "fight").length, 1);
+  assert.equal(w.result, "escape");
+  assert(!w.lady.hurt && !w.hero.hurt);
+  assert(ticks < 60 * 62);
+});
+test("a listening sentry can still reach the princess first", () => {
+  const { w } = run(premiere, (q) => {
+    if (q.alerted && q.duel < 0) q.hero.x = -4;
+  });
+  assert.equal(w.result, "caught");
 });

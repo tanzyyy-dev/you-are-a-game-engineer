@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 const dir = "output/playwright";
 await mkdir(dir, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--use-angle=metal"] });
 try {
   for (const [name, width, height] of [
     ["pc", 1120, 704],
@@ -35,36 +35,7 @@ try {
         ),
       );
     };
-    // Tap the game output without changing playback.
-    await p.addInitScript(() => {
-      window.peak = 0;
-      window.reelStarted = false;
-      const start = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.buffer?.duration > 12) window.reelStarted = true;
-        return start.apply(this, args);
-      };
-      const create = AudioContext.prototype.createGain;
-      let analyser;
-      AudioContext.prototype.createGain = function () {
-        const g = create.call(this);
-        if (!analyser || analyser.context !== this) {
-          analyser = this.createAnalyser();
-          const data = new Float32Array(2048);
-          const watcher = setInterval(() => {
-            if (this.state === "closed") {
-              clearInterval(watcher);
-              return;
-            }
-            analyser.getFloatTimeDomainData(data);
-            for (const f of data)
-              window.peak = Math.max(window.peak, Math.abs(f));
-          }, 32);
-        }
-        g.connect(analyser);
-        return g;
-      };
-    });
+    await p.addInitScript({ path: "tests/tap.js" });
     await p.goto("http://localhost:5183/");
     await p.locator("#sound").click();
     assert.equal(
@@ -110,32 +81,37 @@ try {
       .waitFor();
     await snap("ready");
     await go();
-    await p.waitForSelector("#sub:not(:empty)", { timeout: 8000 });
+    await p.waitForSelector("canvas.live", { timeout: 15000 });
     await p.evaluate(() => (window.peak = 0));
     const base = Date.now();
+    const lines = new Set();
+    // One frame from every scene, timed from the first visible picture.
     for (const s of [
-      1, 4, 5.9, 7.85, 9.43, 10.6, 13, 15.6, 17.8, 20, 23, 25, 27, 29, 31,
-      32.46, 33.6, 35, 37.7, 40, 44, 47,
+      3, 7.5, 9.8, 11.4, 13, 16, 19.4, 22, 26.5, 31, 35.5, 37.5, 38.6, 41.2,
+      44.5, 47.5, 52, 55, 58, 61, 66, 69, 77, 80, 84, 88, 94,
     ]) {
       await p.waitForTimeout(Math.max(0, base + s * 1000 - Date.now()));
-      await snap(s);
-      if (s === 20 && name === "tablet") {
+      await snap(String(s).padStart(4, "0"));
+      lines.add(await p.locator("#sub").textContent());
+      if (s === 22 && name === "tablet") {
         await p.locator("#sound").click();
-        await p.evaluate(() => (window.reelStarted = false));
+        const before = await p.evaluate(() => window.cues);
         await p.locator("#sound").click();
-        await p.waitForFunction(() => window.reelStarted, undefined, {
-          timeout: 4000,
-        });
+        await p.waitForFunction((n) => window.cues > n, before, { timeout: 4000 });
       }
+      if (s === 94) assert.match(await p.locator("#end").textContent(), /月下の二人/);
     }
+    for (const said of [/お迎えに/, /お怪我/, /あなたが/, /ありがとう/, /帰りましょう/])
+      assert([...lines].some((l) => said.test(l)), String(said));
     await p.getByText(/BEST END/).waitFor();
     const peak = await p.evaluate(() => window.peak);
     console.log(name, Date.now() - base, "sampled audio peak", peak);
-    assert(await p.evaluate(() => window.reelStarted));
+    assert((await p.evaluate(() => window.cues)) > 8);
     assert(peak > 0.01 && peak < 1);
     await snap("result");
     await p.locator(".go").last().click();
-    await p.waitForSelector("#sub:not(:empty)");
+    await p.waitForSelector("canvas.live");
+    await p.waitForTimeout(600);
     await p
       .locator("main > canvas")
       .evaluate((c) =>

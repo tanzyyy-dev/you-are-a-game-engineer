@@ -62,8 +62,15 @@ const defaults = {
   escortSpeed: 2.06,
   dash: 4.8,
   reach: 1,
+  // Metres at which footsteps on the courtyard gravel make the sentry turn.
+  hearing: 0,
 };
 export type Rules = typeof defaults;
+// The screening uses the same rules with a sentry who also listens.
+export const premiere: Partial<Rules> = { hearing: 5.4 };
+// Seconds into an exchange at which each beat lands.
+export const beats = { thrust: 0.42, parry: 0.62, cut: 1.42, dodge: 1.6 };
+const finish = 2.45;
 export const labels = {
   rescue: "牢の錠を外す",
   escort: "姫を護衛",
@@ -80,6 +87,8 @@ export const labels = {
   call: "姫を呼び寄せる",
   exit: "月見橋へ",
   fight: "追手を退ける",
+  duel: "姫をかばう",
+  regroup: "姫の無事を確かめる",
 };
 type Mode = keyof typeof labels;
 export class World {
@@ -90,6 +99,11 @@ export class World {
   direction = 1;
   alerted = false;
   stunned = 0;
+  // Time inside the current exchange, -1 while nobody is in reach.
+  duel = -1;
+  suspicion = 0;
+  // A discovered sentry takes a breath before charging.
+  startled = 0;
   mode: Mode = "rescue";
   result: Outcome | null = null;
   events: string[] = ["rescue"];
@@ -286,35 +300,105 @@ export class World {
       dist(g, a) < this.rules.vision &&
       ((a.x - g.x) * this.direction > dist(g, a) * Math.cos(0.54) ||
         dist(g, a) < 1.2);
-    if (!this.alerted && (sees(this.lady) || sees(this.hero))) {
+    const heard = [this.lady, this.hero].some(
+      (a) =>
+        a.moving && Math.abs(a.d - 18) < 2.4 && dist(g, a) < this.rules.hearing,
+    );
+    if (heard && this.suspicion === 0) this.events.push("noise");
+    this.suspicion = heard || this.suspicion > 0 ? this.suspicion + dt : 0;
+    if (
+      !this.alerted &&
+      (sees(this.lady) || sees(this.hero) || this.suspicion > 0.85)
+    ) {
       this.alerted = true;
+      this.startled = 0.7;
       this.events.push("alarm");
     }
-    if (this.alerted) {
+    if (this.duel >= 0) this.exchange(dt);
+    else if (this.alerted) {
       const prey =
         dist(g, this.lady) < dist(g, this.hero) ? this.lady : this.hero;
-      walk(
-        g,
-        point(prey.x, Math.max(16, Math.min(20, prey.d))),
-        this.rules.guardSpeed * 1.45 * dt,
-      );
+      if (this.startled > 0) {
+        this.startled -= dt;
+        g.yaw = Math.atan2(prey.x - g.x, g.d - prey.d);
+      } else
+        walk(
+          g,
+          point(prey.x, Math.max(16, Math.min(20, prey.d))),
+          this.rules.guardSpeed * 1.45 * dt,
+        );
       if (dist(g, this.lady) < 0.79) {
         this.lady.hurt = true;
         this.result = "caught";
-      } else if (dist(g, this.hero) < 1.07) {
-        this.events.push("fight");
-        this.stunned = 3;
-        this.alerted = false;
-      }
+      } else if (dist(g, this.hero) < 1.6) this.duel = 0;
     } else if (
+      this.suspicion === 0 &&
       walk(g, point(this.direction * 7, 18), this.rules.guardSpeed * dt)
     )
       this.direction *= -1;
   }
+  // Spear against short blade: parry, slip the sweep, strike with the flat.
+  private exchange(dt: number) {
+    const g = this.guard,
+      h = this.hero;
+    const before = this.duel;
+    this.duel += dt;
+    for (const [name, at] of Object.entries(beats))
+      if (before < at && this.duel >= at) this.events.push(name);
+    // Hold spear distance along the line between them.
+    const side = Math.sign(g.x - h.x || this.direction);
+    const len = dist(g, h);
+    const nx = len > 0.05 ? (g.x - h.x) / len : side,
+      nd = len > 0.05 ? (g.d - h.d) / len : 0;
+    const want = this.duel < beats.dodge ? 1.62 : 1.12;
+    const shift = Math.max(-2.6 * dt, Math.min(2.6 * dt, want - len));
+    g.x += nx * shift;
+    g.d += nd * shift;
+    g.yaw = Math.atan2(-nx, nd);
+    h.yaw = Math.atan2(nx, -nd);
+    if (this.duel >= finish) {
+      this.events.push("fight");
+      this.duel = -1;
+      this.stunned = 9;
+      this.suspicion = 0;
+      this.alerted = false;
+    }
+  }
   private courtyard(dt: number) {
     const h = this.hero,
-      p = this.lady;
-    if (this.mode === "hide") {
+      p = this.lady,
+      g = this.guard;
+    if (this.alerted) this.set("duel");
+    if (this.mode === "duel") {
+      if (this.alerted) {
+        // Put a body between the spear and the princess; she runs for the arch.
+        if (this.duel < 0) {
+          const len = Math.max(0.1, dist(g, p));
+          const reach = Math.min(2.1, len * 0.62);
+          walk(
+            h,
+            point(p.x + ((g.x - p.x) / len) * reach, p.d + ((g.d - p.d) / len) * reach),
+            4.3 * dt,
+          );
+        }
+        if (!walk(p, point(0.62, 21), this.rules.escortSpeed * 1.12 * dt)) return;
+        p.yaw = Math.atan2(h.x - p.x, p.d - h.d);
+        return;
+      }
+      if ((this.operation += dt) < 1.1) return;
+      this.set("regroup");
+    }
+    if (this.mode === "regroup") {
+      p.yaw = Math.atan2(h.x - p.x, p.d - h.d);
+      const near = walk(h, point(-0.31, 21.1), 2.7 * dt);
+      const settled = walk(p, point(0.62, 21), this.rules.escortSpeed * dt);
+      if (!near || !settled) return;
+      h.yaw = Math.atan2(p.x - h.x, h.d - p.d);
+      if ((this.operation += dt) < 4.4) return;
+      this.history = [];
+      this.trailEnd = point(h.x, h.d);
+      this.set("cross");
+    } else if (this.mode === "hide") {
       walk(h, point(-0.31, 14.35), 2 * dt);
       this.follow(dt);
       h.yaw = this.guard.x > 0 ? 2.18 : -2.18;
@@ -442,7 +526,13 @@ export class World {
       this.cage = Math.min(1, this.cage + dt * 0.39);
       if (this.cage === 1 && walk(h, nodes.cell, 2.85 * dt)) this.set("escort");
     } else if (this.node !== "cover") this.explore(dt);
-    else if (this.mode === "hide" || this.mode === "cross") this.courtyard(dt);
+    else if (
+      this.mode === "hide" ||
+      this.mode === "cross" ||
+      this.mode === "duel" ||
+      this.mode === "regroup"
+    )
+      this.courtyard(dt);
     else this.trap(dt);
     this.patrol(dt);
     this.hazards();
