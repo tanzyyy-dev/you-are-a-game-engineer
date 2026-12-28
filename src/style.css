@@ -462,3 +462,33 @@ aside details details {
     margin-top: 10px;
   }
 }
+#mission {
+  position: fixed;
+  top: 5vh;
+  left: 2vw;
+  z-index: 2;
+  color: #ffeeca;
+  background: #130f21cd;
+  padding: 9px 13px;
+  border-left: 3px solid #ffac61;
+  font: bold clamp(13px, 1.4vw, 19px)/1.6 serif;
+  pointer-events: none;
+}
+#mission div {
+  font: 12px/1.6 sans-serif;
+  color: #ffbaaa;
+}
+#mission canvas {
+  position: static;
+  width: 94px;
+  height: 88px;
+}
+@media (max-width: 520px) {
+  #mission canvas {
+    width: 70px;
+    height: 66px;
+  }
+  #mission {
+    padding: 5px 8px;
+  }
+}

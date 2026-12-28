@@ -1,3 +1,4 @@
+import type { Outcome } from "./world";
 import { session } from "./work";
 import "./style.css";
 import { assign, jobs, models, efforts, estimate } from "./job";
@@ -56,7 +57,7 @@ function panel() {
   view(`<section><div class="meter">利用枠　消費済み <progress value="${u}" max="100"></progress> ${u}%</div>
  <small>${j === 4 ? "納品準備完了" : "制作工程　0" + (j + 1) + " / 04"}</small>
  <h2>${jobs[j]?.[0] ?? "月下の二人"}</h2>
- <p>${jobs[j]?.[1] ?? "忍者からくり屋敷脱出劇　／　自動上映 約56秒"}</p>
+ <p>${jobs[j]?.[1] ?? "忍者からくり屋敷脱出劇　／　自動攻略"}</p>
  <article></article></section>
  <aside><b>実装計画　／　${j} 件取込済み</b>
  ${jobs
@@ -74,7 +75,7 @@ function panel() {
       .insertAdjacentHTML(
         "beforebegin",
         "<small>撮影指示　" +
-          (closeup ? "姫の合図に寄る" : "刃を追う") +
+          (closeup ? "忍の踏み込みに寄る" : "刃を追う") +
           "</small>",
       );
   if (j === 4) {
@@ -134,7 +135,7 @@ function panel() {
         if (j === 2) {
           const choice = document.createElement("div");
           choice.innerHTML =
-            '<b>仕上げ担当への撮影指示</b><div class="effort"><button aria-pressed="true">姫の合図に寄る</button><button aria-pressed="false">刃を追う</button></div>';
+            '<b>仕上げ担当への撮影指示</b><div class="effort"><button aria-pressed="true">忍の踏み込みに寄る</button><button aria-pressed="false">刃を追う</button></div>';
           choice.className = "choice";
           area.append(choice);
           const buttons = choice.querySelectorAll("button");
@@ -173,10 +174,12 @@ async function play() {
     stop = () => {},
     last = performance.now();
   const watch = setInterval(() => {
-    if (!document.hidden && performance.now() - last > 12000) finish(false);
+    if (!document.hidden && performance.now() - last > 12000) finish("error");
     if (document.hidden) last = performance.now();
   }, 1000);
-  function finish(ok: boolean) {
+  function finish(result: Outcome | "error") {
+    const ok = result === "escape",
+      failure = result !== "error" && !ok;
     if (done) return;
     done = true;
     clearInterval(watch);
@@ -187,9 +190,9 @@ async function play() {
       (total, r) => total + Math.abs(r.predicted - r.cost),
       0,
     );
-    view(`<section class="intro"><small>納品評価　 /　 ${ok ? "BEST END" : "再試写が必要"}</small><h2>${ok ? "二人、生還。" : "上映中断"}</h2><img src="/print.svg" alt="">
- <p>${ok ? "「二人とも無事！　ところで、<br>護衛を頼んだのは忍の方ですよね？」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
- <p>AI 性能評価　${ok ? "指示達成 4 / 4　護衛成功" : "判定保留"}<br>見積もり誤差　計 ${error} ポイント<br>利用枠消費 ${used}%　${ok ? "予算効率 " + (used < 50 ? "S" : used < 85 ? "A" : "B") : ""}</p></section>`);
+    view(`<section class="intro"><small>納品評価　 /　 ${ok ? "BEST END" : failure ? "GAME OVER" : "再試写が必要"}</small><h2>${ok ? "二人、生還。" : failure ? "任務失敗" : "上映中断"}</h2><img src="/print.svg" alt="">
+ <p>${ok ? "「あの刃を一人で抜けて、姫のために<br>止める。こういう忍を待ってました！」" : result === "caught" ? "「姫が見張りに捕まってしまいました。」" : result === "injured" ? "「罠で負傷。二人とも無事とはいきませんでした。」" : result === "blocked" ? "「先へ進めません。脱出経路を再確認してください。」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
+ <p>AI 性能評価　${ok ? "指示達成 4 / 4　護衛成功" : failure ? "護衛未達" : "判定保留"}<br>見積もり誤差　計 ${error} ポイント<br>利用枠消費 ${used}%　${ok ? "予算効率 " + (used < 50 ? "S" : used < 85 ? "A" : "B") : ""}</p></section>`);
     action("もう一度制作する", start);
     action("同じ作品を再試写", play);
   }
@@ -199,7 +202,7 @@ async function play() {
     if (!done) stop = show(() => (last = performance.now()), finish, closeup);
   } catch (err) {
     console.error(err);
-    finish(false);
+    finish("error");
   }
 }
 start();

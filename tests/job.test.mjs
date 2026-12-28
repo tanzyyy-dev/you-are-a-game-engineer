@@ -61,7 +61,7 @@ test("camera direction survives the handoff without affecting quota", () => {
   assert.equal(free.m, 3);
   const close = session(3, free, prev, true);
   const wide = session(3, free, prev, false);
-  assert.match(close[1].text, /表情/);
+  assert.match(close[1].text, /踏み込み/);
   assert.match(wide[1].text, /刃/);
   assert.deepEqual(close.at(-1), wide.at(-1));
 });

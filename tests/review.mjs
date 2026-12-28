@@ -41,7 +41,7 @@ try {
       window.reelStarted = false;
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.buffer?.duration > 55) window.reelStarted = true;
+        if (this.buffer?.duration > 12) window.reelStarted = true;
         return start.apply(this, args);
       };
       const create = AudioContext.prototype.createGain;
@@ -103,7 +103,9 @@ try {
     }
     await p
       .getByText(
-        name === "tablet" ? /撮影指示　刃を追う/ : /撮影指示　姫の合図に寄る/,
+        name === "tablet"
+          ? /撮影指示　刃を追う/
+          : /撮影指示　忍の踏み込みに寄る/,
       )
       .waitFor();
     await snap("ready");
@@ -112,12 +114,12 @@ try {
     await p.evaluate(() => (window.peak = 0));
     const base = Date.now();
     for (const s of [
-      1, 4, 8, 11, 13, 15.5, 19, 20.65, 22, 25, 26.4, 29, 33, 35.4, 37.7, 40,
-      42, 45, 49, 52, 54,
+      1, 4, 5.9, 7.85, 9.43, 10.6, 13, 15.6, 17.8, 20, 23, 25, 27, 29, 31,
+      32.46, 33.6, 35, 37.7, 40, 44, 47,
     ]) {
       await p.waitForTimeout(Math.max(0, base + s * 1000 - Date.now()));
       await snap(s);
-      if (s === 19 && name === "tablet") {
+      if (s === 20 && name === "tablet") {
         await p.locator("#sound").click();
         await p.evaluate(() => (window.reelStarted = false));
         await p.locator("#sound").click();
@@ -135,7 +137,7 @@ try {
     await p.locator(".go").last().click();
     await p.waitForSelector("#sub:not(:empty)");
     await p
-      .locator("canvas")
+      .locator("main > canvas")
       .evaluate((c) =>
         c.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(),
       );

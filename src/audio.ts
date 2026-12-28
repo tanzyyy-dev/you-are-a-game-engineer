@@ -64,64 +64,86 @@ export function bell() {
     hit(750 * ratio, 3 / ratio, 0.064 / ratio, 0, false, 748 * ratio);
 }
 
-// Decode one locally mixed reel. Keep the film clock when audio is unavailable.
-let reel: AudioBuffer | undefined;
+const names = [
+  "search",
+  "rush",
+  "dawn",
+  "night",
+  "door",
+  "steel",
+  "steps",
+  "gears",
+  "v0",
+  "thanks",
+] as const;
+type Sound = (typeof names)[number];
+const buffers = new Map<Sound, AudioBuffer>();
 let loading: Promise<void> | undefined;
 export function prepare() {
   const a = ctx;
-  if (!a || reel) return;
-  return (loading ??= fetch("/audio/moon.mp3")
-    .then((r) => {
-      if (!r.ok) throw Error("audio " + r.status);
-      return r.arrayBuffer();
-    })
-    .then((bytes) => a.decodeAudioData(bytes))
-    .then((buffer) => {
-      reel = buffer;
-    })
-    .catch((err) => {
-      // Retain the settled request to avoid retrying on every animation frame.
-      console.warn("劇伴を読み込めません", err);
-    }));
+  if (!a) return;
+  return (loading ??= Promise.all(
+    names.map(async (name) => {
+      try {
+        const r = await fetch("/audio/" + name + ".mp3");
+        if (!r.ok) throw Error(String(r.status));
+        buffers.set(name, await a.decodeAudioData(await r.arrayBuffer()));
+      } catch (err) {
+        console.warn(name, err);
+      }
+    }),
+  ).then(() => {}));
 }
 export function soundtrack() {
-  let source: AudioBufferSourceNode | undefined;
-  let origin = 0;
-  function pause() {
-    if (source) {
-      source.stop();
-      source.disconnect();
-      source = undefined;
-    }
+  const sources = new Set<AudioBufferSourceNode>();
+  function play(name: Sound, volume: number, loop = false) {
+    const a = ctx,
+      buf = buffers.get(name);
+    if (!a || !enabled || !buf || document.hidden) return;
+    const s = a.createBufferSource(),
+      g = a.createGain();
+    g.gain.value = volume;
+    s.buffer = buf;
+    s.loop = loop;
+    s.connect(g).connect(a.destination);
+    s.onended = () => sources.delete(s);
+    sources.add(s);
+    s.start();
+    return { s, g };
   }
-  document.addEventListener("visibilitychange", pause);
+  let bed: ReturnType<typeof play>, music: ReturnType<typeof play>;
+  let track: Sound | undefined;
+  function sync(name: Sound, gain: number, outdoors: boolean) {
+    if (!enabled || !ctx) return;
+    if (!loading) void prepare();
+    if (bed?.s.context !== ctx) bed = play("night", 0.21, true);
+    if (bed)
+      bed.g.gain.setTargetAtTime(outdoors ? 0.51 : 0.19, ctx.currentTime, 0.4);
+    if (track !== name || music?.s.context !== ctx) {
+      if (music && music.s.context === ctx) {
+        music.g.gain.setTargetAtTime(0, ctx.currentTime, 0.19);
+        music.s.stop(ctx.currentTime + 1);
+      }
+      track = name;
+      music = play(name, 0, name !== "dawn");
+    }
+    music?.g.gain.setTargetAtTime(gain, ctx.currentTime, 0.24);
+  }
+  function visibility() {
+    if (document.hidden) void ctx?.suspend();
+    else if (enabled) void ctx?.resume();
+  }
+  document.addEventListener("visibilitychange", visibility);
   return {
-    sync(time: number) {
-      if (!enabled || !ctx || ctx.state !== "running") {
-        pause();
-        return;
-      }
-      if (!reel) {
-        void prepare();
-        return;
-      }
-      if (
-        source?.context !== ctx ||
-        Math.abs(ctx.currentTime - origin - time) > 0.18
-      ) {
-        pause();
-        if (time >= reel.duration) return;
-        source = ctx.createBufferSource();
-        source.buffer = reel;
-        const level = ctx.createGain();
-        source.connect(level).connect(ctx.destination);
-        origin = ctx.currentTime - time;
-        source.start(0, time);
-      }
-    },
+    play,
+    sync,
     stop() {
-      document.removeEventListener("visibilitychange", pause);
-      pause();
+      document.removeEventListener("visibilitychange", visibility);
+      for (const s of sources) {
+        s.disconnect();
+        s.stop();
+      }
+      sources.clear();
     },
   };
 }

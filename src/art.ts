@@ -213,15 +213,13 @@ export function doll(scene: T.Scene, princess = false) {
     root,
     react(t: number, talk: boolean) {
       const blink = (t + (princess ? 0.8 : 0)) % 3.68;
-      eyes.scale.y = blink < 0.14 || (t > 48.7 && t < 49.1) ? 0.12 : 1;
+      eyes.scale.y = blink < 0.14 || (talk && blink < 0.36) ? 0.12 : 1;
       lips.scale.y = talk ? 0.65 + 0.54 * Math.sin(t * 24) : 0.22;
       head.rotation.z =
         (talk ? 0.064 * Math.sin(t * 4) : 0.02 * Math.cos(t * 3)) +
-        (princess && t > 32 && t < 35 ? 0.16 : 0);
+        (princess && talk ? 0.16 : 0);
       head.rotation.x += talk ? 0.07 * Math.sin(t * 11) : 0;
-      head.rotation.y =
-        (t > 11 && t < 17 ? 0.26 * Math.sin(t * 2) : 0) +
-        (princess && t > 24 && t < 26 ? -0.53 : 0);
+      head.rotation.y = 0.08 * Math.sin(t * 2);
     },
     pose(
       step: number,
@@ -247,151 +245,293 @@ export function doll(scene: T.Scene, princess = false) {
   };
 }
 export function house(scene: T.Scene) {
-  const room = group(scene),
-    cage = group(scene, 0.88, 0, 0.55);
+  const room = group(scene);
+  const cage = group(scene, 0.88, 0, 0);
   for (let i = -4; i <= 4; i++)
     shape(cage, wood, i * 0.235, 1.5, 0, 0.075, 3, 0.09);
-  for (const y of [0.2, 1, 2.6]) shape(cage, gold, 0, y, 0, 2.1, 0.066, 0.13);
+  for (const y of [0.2, 0.92, 2.6])
+    shape(cage, gold, 0, y, 0, 2.1, 0.066, 0.13);
   bake(cage);
-  shape(room, wood, 0, 1.9, 6.48, 6, 3.8, 0.1);
-  for (let k = -6; k < 20; k++) {
-    shape(
-      room,
-      [0x994533, 0xa65037, 0x853831][(k + 6) % 3],
-      0,
-      -0.074,
-      -k,
-      6,
-      0.136,
-      0.989,
-    );
+  const walls: { g: T.Group; x: number; d: number; side: boolean }[] = [];
+  function wall(x: number, d: number, side = false, gap = false) {
+    const g = group(scene, x, 0, -d);
+    walls.push({ g, x, d, side });
+    if (side) g.rotation.y = Math.PI / 2;
     for (const s of [-1, 1]) {
+      const w = gap ? 1.73 : 3;
+      const mid = s * (3 - w / 2);
       shape(
-        room,
-        k < 3 ? 0x9781a1 : k < 10 ? 0xefbb72 : k < 16 ? 0x496083 : 0xc77a56,
-        s * 3,
-        1.86,
-        -k,
-        0.06,
-        3.76,
-        1,
+        g,
+        d > 15 ? 0x616080 : d > 8 ? 0xd99756 : 0xffc483,
+        mid,
+        1.7,
+        0,
+        w,
+        3.4,
+        0.085,
         cube,
         false,
       );
-      for (let h = 0; h < 2; h++)
-        shape(room, wood, s * 2.95, 1.86, -k + h * 0.5, 0.08, 3.79, 0.04);
-      if (k % 3 === 0) {
-        shape(room, ink, s * 2.83, 1.86, -k, 0.24, 3.78, 0.24);
-        shape(room, wood, 0, 3.65, -k, 6, 0.26, 0.24);
-        shape(room, ink, s * 2.48, 2.97, -k, 0.03, 0.62, 0.03);
-        oval(room, 0xff6432, s * 2.48, 2.51, -k, 0.226, 0.357, 0.226, false);
-        for (const y of [2.39, 2.51, 2.63])
-          shape(
-            room,
-            wood,
-            s * 2.48,
-            y,
-            -k,
-            1,
-            1,
-            1,
-            new T.CylinderGeometry(0.232, 0.232, 0.016, 12),
-          );
-        for (const y of [2.21, 2.81])
-          shape(room, ink, s * 2.48, y, -k, 0.29, 0.086, 0.29);
-      }
-    }
-  }
-  shape(room, ink, 0, 3.88, -6, 6, 0.2, 28);
-  for (const s of [-1, 1]) {
-    for (let h = 0; h < 10; h++)
-      shape(room, wood, s * 2.91, h * 0.4, -7, 0.09, 0.044, 26);
-    shape(room, wood, s * 2.9, 0.32, -7, 0.15, 0.64, 26);
-    shape(room, gold, s * 1.97, 0, -7, 0.035, 0.012, 26);
-    shape(room, ink, s * 2.15, 1.85, -19, 1.72, 3.8, 0.3);
-    shape(room, wood, s * 1.45, 1.85, -19, 0.2, 3.8, 0.45);
-  }
-  // Bamboo shadows, recessed transoms and brass corner caps
-  for (const s of [-1, 1]) {
-    for (let k = -3; k <= 18; k += 3) {
-      shape(room, 0x27152a, s * 2.8, 3.32, -k, 0.22, 0.38, 3);
-      for (let u = 0; u < 8; u++)
+      for (let i = 0; i <= 5; i++)
+        shape(g, wood, mid - w / 2 + (i * w) / 5, 1.7, 0, 0.052, 3.4, 0.125);
+      for (let i = 0; i < 7; i++)
+        shape(g, wood, mid, 0.56 + i * 0.44, 0, w, 0.051, 0.126);
+      shape(g, wood, mid, 0.29, 0, w, 0.58, 0.164);
+      shape(g, ink, mid, 3.08, 0, w, 0.52, 0.165);
+      for (let i = 0; i < 6; i++)
         shape(
-          room,
+          g,
           gold,
-          s * 2.68,
-          3.32,
-          -k + u * 0.36,
-          0.05,
-          0.26,
-          0.051,
-        ).rotation.x = u % 2 ? 0.65 : -0.65;
-      for (const y of [0.33, 2.95])
-        shape(room, gold, s * 2.83, y, -k, 0.26, 0.071, 0.26);
-      if (k >= 3 && k <= 9 && s === 1) continue;
-      for (let j = 0; j < 4; j++) {
-        const z = -k + 0.5 * Math.sin(k + j);
-        shape(
-          room,
-          0x4b3853,
-          s * 2.961,
-          1.78,
-          z,
-          0.018,
-          2.98,
+          mid - 0.39 * w + i * w * 0.155,
+          3.08,
+          0,
           0.032,
-          cube,
-          false,
-        ).rotation.x = 0.25 * Math.sin(j + 2);
-        for (let a = 0; a < 4; a++)
-          shape(
-            room,
-            0x483451,
-            s * 2.962,
-            1.2 + j * 0.48,
-            z + 0.19 * Math.cos(a),
-            0.009,
-            0.068,
-            0.27,
-            cube,
-            false,
-          ).rotation.x = a * 0.81;
+          0.38,
+          0.174,
+        ).rotation.z = i % 2 ? 0.74 : -0.74;
+      const post = s * (gap ? 1.28 : 2.93);
+      shape(g, 0x421827, post, 1.72, 0, 0.18, 3.44, 0.24);
+      for (const y of [0.35, 2.87])
+        shape(g, gold, post, y, 0, 0.21, 0.082, 0.26);
+      if (gap) {
+        const lx = post + s * 0.44;
+        oval(g, 0xff5928, lx, 2.18, 0, 0.24, 0.42, 0.24, false);
+        for (const y of [1.83, 2.53]) shape(g, ink, lx, y, 0, 0.35, 0.07, 0.34);
       }
     }
+    shape(g, wood, 0, 3.42, 0, 6, 0.24, 0.32);
+    bake(g);
   }
-  // Entry portals with split indigo curtains, clear of the walking line.
-  for (const d of [3, 10, 15]) {
-    for (const s of [-1, 1]) {
-      shape(room, ink, s * 2.07, 1.83, -d, 0.29, 3.66, 0.29);
-      shape(room, wood, s * 2.53, 0.52, -d, 0.88, 1, 0.2);
-      shape(room, gold, s * 2.07, 0.28, -d, 0.31, 0.08, 0.31);
-      shape(room, 0x283052, s * 1.76, 2.69, -d, 0.52, 1.52, 0.03);
-      oval(room, gold, s * 1.76, 2.33, -d, 0.13, 0.13, 0.035);
+  // Connected six-metre bays. Keep the patrol court open to the sky.
+  const cells = [
+    [0, 0],
+    [-6, 6],
+    [0, 6],
+    [6, 6],
+    [-6, 12],
+    [0, 12],
+    [6, 12],
+    [-6, 18],
+    [0, 18],
+    [6, 18],
+    [0, 24],
+    [0, 30],
+  ];
+  const exists = (x: number, d: number) =>
+    cells.some(([a, b]) => a === x && b === d);
+  for (const [x, d] of cells) {
+    const tatami = x === 6 && d <= 12;
+    const yard = d === 18;
+    if (!yard) {
+      shape(room, 0x20152a, x, 3.87, -d, 6, 0.16, 6);
+      for (const t of [-2, 0, 2])
+        shape(room, wood, x, 3.67, -d + t, 6, 0.24, 0.24);
     }
-    shape(room, wood, 0, 3.43, -d, 6, 0.37, 0.46);
-    shape(room, gold, 0, 3.25, -d, 4.2, 0.035, 0.48);
+    for (let i = 0; i < 10; i++) {
+      shape(
+        room,
+        yard
+          ? i % 2
+            ? 0x505580
+            : 0x464d72
+          : tatami
+            ? 0xcba959
+            : i % 2
+              ? 0x8d4739
+              : 0x803930,
+        x,
+        -0.078,
+        -d - 2.7 + i * 0.6,
+        6,
+        0.15,
+        0.592,
+      );
+      if (tatami && i % 2 === 0)
+        shape(room, 0x19413b, x, 0.002, -d - 2.99 + i * 0.6, 6, 0.01, 0.063);
+    }
+    for (const s of [-1, 1])
+      shape(room, 0xd79c52, x + s * 2.6, 0, -d, 0.036, 0.012, 6);
+    if (!exists(x - 6, d)) wall(x - 3, d, true);
+    if (!exists(x, d - 6)) wall(x, d - 3);
+    if (!yard || x === 6) wall(x + 3, d, true, exists(x + 6, d));
+    if (d === 30) wall(0, 33, false, true);
+    else
+      wall(
+        x,
+        d + 3,
+        false,
+        exists(x, d + 6) && !(yard && x !== 0) && !(d === 12 && x !== 0),
+      );
   }
-  const guard = group(scene, 2.858, 0, -9);
-  oval(guard, ink, 0, 1.5, 0, 0.02, 0.71, 0.38, false);
-  oval(guard, ink, 0, 2.31, 0, 0.021, 0.35, 0.34, false);
+  // The west archive, storage chests, and two banks of bamboo.
+  for (const x of [-8.1])
+    for (let k = 0; k < 2; k++) {
+      shape(room, wood, x, 0.38 + k * 0.74, -3.7, 1.46, 0.71, 1.1);
+      for (const s of [-1, 1])
+        shape(
+          room,
+          ink,
+          x + s * 0.53,
+          0.38 + k * 0.74,
+          -3.7,
+          0.112,
+          0.74,
+          1.15,
+        );
+      shape(room, gold, x, 0.38 + k * 0.74, -3.13, 0.22, 0.19, 0.04);
+    }
+  const spikes = group(scene, -6, 0, -9);
+  for (let i = 0; i < 7; i++) {
+    const x = i * 0.35 - 1.05;
+    shape(room, ink, x - 6, 0, -9, 0.21, 0.024, 1.52);
+    for (const s of [-1, 1]) {
+      shape(
+        spikes,
+        0x9cad51,
+        x,
+        -1.47,
+        s * 0.39,
+        1,
+        1,
+        1,
+        new T.CylinderGeometry(0.084, 0.107, 2.25, 7),
+      );
+      shape(
+        spikes,
+        0xffea99,
+        x,
+        -0.17,
+        s * 0.39,
+        1,
+        1,
+        1,
+        new T.ConeGeometry(0.095, 0.37, 7),
+      );
+    }
+  }
+  bake(spikes);
+  const grate = group(scene, 0, 0, -9);
+  for (let i = -5; i <= 5; i++)
+    shape(grate, ink, i * 0.23, 1.64, 0, 0.118, 3.28, 0.14);
+  for (const s of [-1, 1])
+    shape(grate, wood, 0, 1.46, s * 0.11, 0.24, 3.51, 0.11).rotation.z =
+      s * 0.74;
+  bake(grate);
+  const panel = group(scene, 7.24, 0, -9);
+  shape(panel, 0x202747, -1.24, 1.68, 0, 2.48, 3.36, 0.17);
+  for (const y of [0.21, 3.08])
+    shape(panel, gold, -1.24, y, 0.1, 2.48, 0.05, 0.033);
+  oval(panel, 0xfbc67f, -1.05, 2.02, 0.11, 0.648, 0.648, 0.028, false);
+  for (let k = 0; k < 7; k++) {
+    shape(panel, 0x533039, -1.67, 1.35, 0.15, 0.079, 2.39, 0.048).rotation.z =
+      -0.26;
+    oval(
+      panel,
+      0xc13740,
+      -1.69 + Math.sin(k * 5) * 0.54,
+      1.47 + 0.22 * Math.cos(k * 3) + 0.14 * k,
+      0.196,
+      0.31,
+      0.158,
+      0.04,
+    );
+  }
+  bake(panel);
+  // Stone lanterns and rushes along the patrol strip.
+  for (const s of [-1, 1])
+    for (let k = 0; k < 6; k++) {
+      const x = (k % 2 ? 1 : -1) * (2.28 + Math.floor(k / 2) * 2.46);
+      shape(room, 0x272643, x, 0.36, -18 + s * 2.38, 0.47, 0.72, 0.47);
+      shape(
+        room,
+        0xffb857,
+        x,
+        0.97,
+        -18 + s * 2.38,
+        0.39,
+        0.53,
+        0.39,
+        cube,
+        false,
+      );
+      shape(
+        room,
+        ink,
+        x,
+        1.32,
+        -18 + s * 2.38,
+        1,
+        1,
+        1,
+        new T.ConeGeometry(0.67, 0.42, 4),
+      );
+      for (let j = 0; j < 5; j++)
+        oval(
+          room,
+          0x245455,
+          x + 0.79,
+          0.38,
+          -18 + s * 2.48,
+          0.095,
+          0.74,
+          0.14,
+        ).rotation.z = (j - 2) * 0.38;
+    }
+  const guard = group(scene);
+  oval(guard, ink, 0, 1.06, 0, 0.43, 0.68, 0.34);
+  oval(guard, 0x342534, 0, 1.83, 0, 0.337, 0.381, 0.32);
   shape(
     guard,
-    ink,
+    0x9e4929,
     0,
-    2.68,
+    2.22,
     0,
     1,
     1,
     1,
-    new T.ConeGeometry(0.63, 0.37, 12),
-    false,
-  ).scale.x = 0.045;
-  shape(guard, ink, 0, 1.56, 0.56, 0.02, 3.11, 0.05, cube, false).rotation.x =
-    0.18;
+    new T.ConeGeometry(0.675, 0.41, 12),
+  );
+  shape(guard, red, 0, 1.24, 0, 0.84, 0.15, 0.66);
   for (const s of [-1, 1])
-    oval(guard, ink, 0, 0.55, s * 0.2, 0.02, 0.71, 0.14, false);
+    oval(guard, 0xffc73c, s * 0.115, 1.87, 0.3, 0.071, 0.035, 0.029, false);
+  shape(guard, wood, 0.5, 1.22, 0, 0.062, 2.49, 0.062);
+  shape(
+    guard,
+    0xc6def1,
+    0.5,
+    2.63,
+    0,
+    1,
+    1,
+    1,
+    new T.ConeGeometry(0.105, 0.48, 6),
+  );
   bake(guard);
-  const blade = group(scene, 0, 3.55, -13);
+  const boots = [-1, 1].map((s) =>
+    oval(guard, ink, 0.16 * s, 0.34, 0, 0.155, 0.41, 0.16),
+  );
+  const sight = shape(
+    guard,
+    0xff9931,
+    0,
+    0.024,
+    0,
+    1,
+    1,
+    1,
+    new T.CircleGeometry(4.3, 30, -Math.PI * 0.5 - 0.54, 1.08),
+    false,
+  );
+  sight.rotation.x = -Math.PI / 2;
+  sight.material.transparent = true;
+  sight.material.opacity = 0.23;
+  sight.material.depthWrite = false;
+  const lever = group(scene, 1.57, 1, -30.77);
+  shape(room, wood, 1.57, 0.54, -30.77, 0.75, 1.08, 0.53);
+  shape(lever, gold, 0, 0.32, 0, 0.066, 0.73, 0.076);
+  oval(lever, red, 0, 0.69, 0, 0.15, 0.15, 0.15);
+  bake(lever);
+  const blade = group(scene, 0, 3.55, -27);
   shape(blade, ink, 0, -1.22, 0, 0.094, 2.5, 0.12);
   shape(
     blade,
@@ -410,7 +550,7 @@ export function house(scene: T.Scene) {
     oval(blade, ink, 0, -2.5, s * 0.142, 0.098, 0.098, 0.03);
   }
   bake(blade);
-  const wheel = group(scene, 0, 3.05, -12.75);
+  const wheel = group(scene, 0, 3.05, -26.75);
   shape(wheel, gold, 0, 0, 0, 1, 1, 1, new T.TorusGeometry(0.42, 0.062, 6, 24));
   for (let k = 0; k < 16; k++) {
     const angle = (k * Math.PI) / 8;
@@ -428,7 +568,7 @@ export function house(scene: T.Scene) {
       shape(wheel, gold, 0, 0, 0, 0.048, 0.82, 0.054).rotation.z = angle;
   }
   bake(wheel);
-  const shard = group(scene, 0, 0.07, -13);
+  const shard = group(scene, 0, 0.07, -27);
   for (let k = 0; k < 14; k++) {
     const spark = shape(
       shard,
@@ -450,19 +590,19 @@ export function house(scene: T.Scene) {
   const patrolLight = new T.PointLight(0xffad52, 0, 6);
   scene.add(patrolLight);
 
-  shape(room, ink, 0, 0, -13, 6, 0.02, 0.29);
+  shape(room, ink, 0, 0, -27, 6, 0.02, 0.29);
   for (const s of [-1, 1])
-    shape(room, red, 0, 0.006, -13 + s * 0.23, 6, 0.018, 0.088);
+    shape(room, red, 0, 0.006, -27 + s * 0.23, 6, 0.018, 0.088);
   for (const s of [-1, 1]) {
-    shape(room, wood, s * 3.85, 1.83, -18.81, 2, 3.72, 0.23);
-    shape(room, ink, s * 2.41, 4.41, -17, 5.76, 0.29, 6.18).rotation.z =
+    shape(room, wood, s * 3.85, 1.83, -32.81, 2, 3.72, 0.23);
+    shape(room, ink, s * 2.41, 4.41, -31, 5.76, 0.29, 6.18).rotation.z =
       -s * 0.28;
-    shape(room, red, s * 2.8, 1.9, -19.31, 0.29, 3.8, 0.31);
+    shape(room, red, s * 2.8, 1.9, -33.31, 0.29, 3.8, 0.31);
   }
-  shape(room, wood, 0, 3.61, -19.32, 9.72, 0.36, 0.3);
-  shape(room, wood, 0, 4, -18.9, 4.7, 1.11, 0.22);
+  shape(room, wood, 0, 3.61, -33.32, 9.72, 0.36, 0.3);
+  shape(room, wood, 0, 4, -32.9, 4.7, 1.11, 0.22);
   const doors = [-1, 1].map((s) => {
-    const door = group(scene, s * 0.68, 0, -19);
+    const door = group(scene, s * 0.68, 0, -33);
     shape(door, 0xac2327, 0, 1.9, 0, 1.36, 3.8, 0.17);
     for (const y of [0.25, 1.7, 3.15])
       shape(door, ink, 0, y, 0.09, 1.36, 0.167, 0.055);
@@ -486,60 +626,23 @@ export function house(scene: T.Scene) {
     bake(door);
     return door;
   });
-  const pad = shape(
-    scene,
-    gold,
-    1.85,
-    0.05,
-    -17.45,
-    1,
-    1,
-    1,
-    new T.CylinderGeometry(0.54, 0.56, 0.117, 8),
-    false,
-  );
-  for (let k = 0; k < 5; k++) {
-    const angle = (k * 2 * Math.PI) / 5;
-    oval(
-      room,
-      red,
-      1.85 + 0.17 * Math.sin(angle),
-      0.117,
-      -17.45 + 0.17 * Math.cos(angle),
-      0.135,
-      0.01,
-      0.135,
-    );
-  }
-  const seal = shape(
-    scene,
-    0xffdd89,
-    1.85,
-    0.125,
-    -17.45,
-    1,
-    1,
-    1,
-    new T.TorusGeometry(0.45, 0.018, 6, 24),
-    false,
-  );
-  seal.rotation.x = Math.PI / 2;
+  const garden = group(scene, 0, 0, -14);
   // Bridge, banks and layered mountain silhouettes
   for (let i = 0; i < 19; i++) {
-    shape(room, 0x833240, 0, -0.08, -20 - i, 3.6, 0.15, 0.976);
+    shape(garden, 0x833240, 0, -0.08, -20 - i, 3.6, 0.15, 0.976);
     for (const s of [-1, 1])
       if (i % 2 === 0) {
-        shape(room, red, s * 1.72, 0.42, -20 - i, 0.15, 1, 0.15);
-        oval(room, gold, s * 1.72, 1, -20 - i, 0.11, 0.16, 0.11);
+        shape(garden, red, s * 1.72, 0.42, -20 - i, 0.15, 1, 0.15);
+        oval(garden, gold, s * 1.72, 1, -20 - i, 0.11, 0.16, 0.11);
       }
   }
   for (const s of [-1, 1])
     for (const y of [0.35, 0.77])
-      shape(room, red, s * 1.72, y, -29, 0.11, 0.125, 19);
-  shape(room, 0x213456, 0, -1, -39, 120, 0.1, 70);
+      shape(garden, red, s * 1.72, y, -29, 0.11, 0.125, 19);
+  shape(garden, 0x213456, 0, -1, -39, 120, 0.1, 70);
   for (let i = 0; i < 19; i++)
     shape(
-      room,
+      garden,
       i % 2 ? 0x413957 : 0x242442,
       (i - 9) * 5,
       -4,
@@ -550,15 +653,15 @@ export function house(scene: T.Scene) {
       new T.ConeGeometry(12, 14 + 7 * Math.cos(i * 4), 7),
       false,
     );
-  oval(scene, 0xffdfa3, 0, 10, -60, 5, 5, 2, false).material.fog = false;
+  oval(scene, 0xffdfa3, 0, 10, -74, 5, 5, 2, false).material.fog = false;
   for (const s of [-1, 1])
     for (let i = 0; i < 5; i++) {
       const x = s * (5.64 + (i % 2) * 1.8),
         z = -23 - i * 4;
-      shape(room, ink, x, 1, z, 0.48, 6, 0.47).rotation.z = s * 0.31;
+      shape(garden, ink, x, 1, z, 0.48, 6, 0.47).rotation.z = s * 0.31;
       for (let j = 0; j < 6; j++)
         oval(
-          room,
+          garden,
           [0xe75563, 0xff999d, 0xa13257][j % 3],
           x + 1.84 * Math.sin(j * 4),
           3.5 + Math.sin(j * 2),
@@ -572,9 +675,9 @@ export function house(scene: T.Scene) {
   for (let i = 0; i < 54; i++) {
     const x = (i % 2 ? 1 : -1) * (2.4 + Math.abs(Math.sin(i * 73)) * 13),
       z = -21 - i * 0.47;
-    shape(room, wood, x, -0.86, z, 0.72, 0.19, 0.72);
+    shape(garden, wood, x, -0.86, z, 0.72, 0.19, 0.72);
     shape(
-      room,
+      garden,
       i % 3 ? 0xff9251 : 0xffdd8f,
       x,
       -0.48,
@@ -587,7 +690,7 @@ export function house(scene: T.Scene) {
     );
     for (let j = 0; j < 4; j++)
       shape(
-        room,
+        garden,
         0xdf7467,
         x + 0.14 * Math.sin(j * 13),
         -0.98,
@@ -601,7 +704,7 @@ export function house(scene: T.Scene) {
   }
   for (let k = 0; k < 190; k++)
     shape(
-      room,
+      garden,
       0xffedd1,
       Math.sin(k * 11) * 41,
       3 + 21 * Math.abs(Math.cos(k * 71)),
@@ -613,16 +716,22 @@ export function house(scene: T.Scene) {
       false,
     );
   bake(room);
+  bake(garden);
   return {
     cage,
-    guard,
     blade,
-    doors,
-    pad,
     wheel,
     shard,
     glow,
     patrolLight,
-    seal,
+    doors,
+    spikes,
+    guard,
+    sight,
+    boots,
+    walls,
+    grate,
+    lever,
+    panel,
   };
 }
