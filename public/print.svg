@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 500" fill="#182937">
+<defs>
+<path id="roof" d="M-100 0Q-63 2 0-42Q63 2 100 0L84 12H-84Z"/>
+<g id="tier"><path d="M-68 0H68V45H-68Z"/><use href="#roof"/><path stroke="#efdfbd" stroke-width="10" stroke-dasharray="6 9" d="M-54 22H54"/></g>
+<path id="leaf" d="M0 0Q6-16 24-11L21-7L26-6Q16 3 0 0"/>
+</defs>
+<circle cx="274" cy="238" r="217" fill="#df4127"/>
+<g fill="#faf1db"><path d="M0 140H200Q220 144 198 150H108Q90 154 107 158H148Q165 164 147 168H0ZM540 200H310L437 209H352Q330 215 355 219H540Z"/>
+<circle cx="151" cy="242" r="46" opacity=".88"/></g>
+<g transform="translate(134 299) scale(.73)" opacity=".83"><use href="#tier" y="60"/><use href="#tier" y="27" transform="scale(.83)"/><use href="#tier" y="-16" transform="scale(.64)"/><path d="M0-77L5-30H-5Z"/></g>
+<path d="M20 377Q126 322 201 354L498 352L498 401L42 441Z" opacity=".6"/>
+<path d="M7 411L451 315L531 381L67 482Z"/>
+<path d="M21 423L462 327M38 439L481 340M56 457L504 357" stroke="#f8eacd" stroke-width="3" stroke-dasharray="25 6"/>
+<!-- crouching courier -->
+<path d="M313 112Q364 75 401 103T530 54Q508 139 431 134T318 137ZM327 137Q392 113 437 173L400 161L412 178Z"/>
+<path d="M242 119Q232 89 254 70Q289 42 319 73Q340 93 318 136L360 180L376 237L346 252L394 275L366 332L395 341L327 355L341 302L271 285L240 345L251 369L172 385L209 349L220 265L279 237L285 208L235 231L182 222L161 235L171 207L232 198L270 160Z"/>
+<path d="M253 150L236 110L308 126L285 167Z"/>
+<path fill="#fff1cf" d="M241 107L292 98L246 125Z"/><path d="M249 109L267 106L254 114Z"/>
+<path d="M264 157Q302 175 334 135L324 125Q284 146 253 137Z" fill="#f64e27"/>
+<path d="M315 187L414 46" stroke="#182937" stroke-width="16"/><path d="M360 68L412 104" stroke="#182937" stroke-width="9"/>
+<path stroke="#f8eacd" fill="none" stroke-width="4" d="M306 181L278 242L335 257M316 212L337 274L288 335M189 203L192 224M197 202L201 225M246 363L208 365"/>
+<path d="M312 185L342 185L360 278L298 337L278 358L276 325L327 269Z"/>
+<g fill="#df4127"><use href="#leaf" x="45" y="222"/><use href="#leaf" transform="translate(74 84) rotate(70)"/><use href="#leaf" x="425" y="260"/><use href="#leaf" transform="translate(473 435) rotate(45)"/></g>
+<path d="M84 290q12-22 24-15q-14-1-24 6q-7-11-24-10q16-5 24 19M43 309l-15-9 14 3 9-4Z"/>
+</svg>
