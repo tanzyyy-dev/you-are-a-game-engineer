@@ -81,6 +81,13 @@ export function everything(s: Stage) {
   rings(s, 0.1);
   peephole(s, V(), 0.1);
   new Geyser(s, V(), 0.1);
+  // Whatever this team has brought along. If it cannot even be looked at, better now than later.
+  for (const g of s.gags)
+    try {
+      for (const o of g.stock?.(s) ?? []) root.add(o);
+    } catch (why) {
+      console.error(why);
+    }
   s.each.clear();
   s.flames.add(V());
   s.fx.smoke.emit(V(), V());

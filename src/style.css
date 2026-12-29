@@ -155,19 +155,60 @@ summary {
   cursor: pointer;
   font-weight: bold;
 }
-.row {
+/* Which job next. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tabs button {
+  border: 1px solid #18293766;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: bold;
+}
+/* Whom to ask, and how hard they should think. */
+.offer {
   display: grid;
-  width: 100%;
-  grid-template-columns: 46% auto 22%;
-  text-align: left;
+  grid-template-columns: 1fr repeat(3, minmax(58px, 15%));
+  gap: 6px;
+  align-items: stretch;
+  padding: 7px 0;
   border-bottom: 1px solid #18293750;
 }
-.row span:last-child {
-  text-align: right;
-}
-div.row {
-  padding: 6px 10px;
+.offer > span {
+  align-self: center;
   font-size: 13px;
+  line-height: 1.45;
+}
+.offer > span b {
+  display: block;
+  font-size: 18px;
+}
+.offer button {
+  border: 1px solid var(--ink);
+  font: 700 18px/1 monospace;
+  padding: 15px 4px;
+}
+.offer button small {
+  color: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.offer.head {
+  padding: 4px 0;
+}
+.offer.head > span {
+  font-weight: bold;
+}
+.offer.head i {
+  font: 700 13px/1.4 monospace;
+  text-align: center;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .effort {
   gap: 6px;
@@ -234,13 +275,9 @@ div.row {
     font-size: 16px;
     padding: 8px 0;
   }
-  .row,
   .effort,
   .meter {
     font-size: 13px;
-  }
-  .row {
-    padding: 12px 4px;
   }
   progress {
     width: 48%;
@@ -280,8 +317,8 @@ div.row {
   }
 }
 @media (max-width: 360px) {
-  .row {
-    font-size: 11px;
+  .offer {
+    grid-template-columns: 1fr repeat(3, 50px);
   }
   .effort button {
     padding: 9px 6px;
@@ -321,7 +358,9 @@ div.row {
 .log > div b {
   color: #9ac6d4;
 }
-.log [data-tag="検出"] b {
+.log [data-tag="検出"] b,
+.log [data-tag="上限"] b,
+.log [data-tag="交代"] b {
   color: #ff926d;
 }
 .log [data-tag="PASS"] b,
@@ -404,8 +443,48 @@ figure span {
 figure div:first-child span {
   display: none;
 }
-.verdict p {
+figure span b {
+  display: block;
+  margin-top: 5px;
+  color: var(--red);
+  font: 700 12px/1 monospace;
+}
+.intro p {
   word-break: auto-phrase; /* between words, where the browser knows how */
+}
+/* The marks, one line to a job. */
+table {
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+caption {
+  padding-bottom: 5px;
+  text-align: left;
+  font-weight: bold;
+}
+th,
+td {
+  padding: 3px 14px 3px 0;
+  border-top: 1px solid #18293740;
+  text-align: left;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  /* Four columns, the last of them with an arrow in it, on something held in one hand. */
+  table {
+    width: 100%;
+    font-size: 12px;
+  }
+  th,
+  td {
+    padding-right: 5px;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
 }
 @media (min-width: 821px) {
   main:has(.verdict) {
@@ -422,10 +501,16 @@ figure div:first-child span {
     grid-column: 1;
   }
   .verdict p {
-    margin: 0.7em 0;
+    margin: 0.35em 0;
+    font-size: clamp(15px, 1.45vw, 18px);
+    line-height: 1.55;
+  }
+  .verdict .go {
+    margin-top: 10px;
+    padding: 9px 20px;
   }
   .verdict figure {
-    grid-area: 1 / 2 / span 9;
+    grid-area: 1 / 2 / span 12;
     align-self: center;
   }
 }

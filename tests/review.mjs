@@ -1,5 +1,6 @@
 // Walks through the real game in a real browser: the control room on three devices, every scene
-// of the finished build, the verdict, and what happens when the graphics card gives up.
+// of the finished build, the verdict, and what happens when the graphics card gives up. Then a
+// team that spends everything it has, and a film with every gag of the corridor in it.
 //   npm run dev -- --port 5199 &  node tests/review.mjs [pc|phone|tablet] [--full]
 // With --full nothing is skipped and the six minutes run in real time.
 import { chromium } from "playwright";
@@ -9,6 +10,8 @@ const dir = "output/playwright";
 await mkdir(dir, { recursive: true });
 const only = process.argv.slice(2).find((a) => !a.startsWith("--")),
   full = process.argv.includes("--full");
+/** Who has to be asked for what, for the client to get what the client had in mind. */
+const best = ["GOMA.0", "NONO.0", "RUSH.2", "NONO.0", "PRIMA.1", "ZEN.0"];
 const scenes = ["roof", "cell", "corridor", "hide", "deadend", "shaft", "hall", "cliff", "away"];
 const browser = await chromium.launch({ args: ["--use-angle=metal"] });
 try {
@@ -35,17 +38,9 @@ try {
     await snap("title");
     await go();
     await snap("job");
-    if (name === "phone") await p.locator('[data-m="3"]').click();
-    if (name === "tablet") await p.locator('[data-m="2"]').click();
-    if (name === "pc") await p.locator('[data-e="2"]').click();
-    for (let j = 0; j < 4; j++) {
-      // The quota is spent by now: only the free model is left to ask.
-      if (j === 3 && name === "pc") assert.equal(await p.locator("button.row").count(), 1);
-      if (name === "tablet" && j === 1) {
-        await p.locator('[data-m="1"]').click();
-        await p.locator('[data-e="0"]').click();
-      }
-      if (name === "tablet" && j === 2) await p.locator('[data-e="1"]').click();
+    for (const [j, pick] of best.entries()) {
+      assert(await p.locator(".go").isDisabled(), "the job goes out before anybody has been chosen");
+      await p.locator(`[data-pick="${pick}"]`).click();
       await go();
       if (name === "pc" && j === 0) {
         await p.waitForTimeout(1850);
@@ -100,6 +95,46 @@ try {
     await go();
     await go();
     assert.equal(await p.locator("progress").getAttribute("value"), "0");
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+  if (!only || only === "team") {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 720 } }),
+      errors = [];
+    p.on("pageerror", (e) => errors.push(e.stack));
+    const url = process.env.GAME_URL ?? "http://localhost:5199/",
+      go = () => p.locator(".go").first().click();
+    // Always the dearest: the money runs out, and the one who asks for none carries on.
+    await p.goto(url);
+    await go();
+    let spent = false;
+    for (let j = 0; j < 6; j++) {
+      const open = p.locator("[data-pick]:not([disabled])"),
+        prices = await open.evaluateAll((l) => l.map((b) => parseInt(b.textContent)));
+      if (prices.length === 1) {
+        assert.equal(await open.getAttribute("data-pick"), "WILD.1");
+        if (!spent) await p.screenshot({ path: `${dir}/team-spent.jpg`, quality: 84, fullPage: true });
+        spent = true;
+      }
+      await open.nth(prices.indexOf(Math.max(...prices))).click();
+      await go();
+      while (await p.locator(".log").count()) await go();
+    }
+    assert(spent, "the dearest team there is stays within the quota");
+    await p.getByText("納品準備完了").waitFor();
+    // Six of the corridor's gags in one film: none of them may stop it.
+    await p.goto(url + "?film=MIX2,POO2,PRIMA2,NONO0,PRIMA1,MORE2");
+    await go();
+    for (const scene of scenes) {
+      await p.waitForFunction((a) => document.querySelector("canvas")?.dataset.act === a, scene, { timeout: 90000 });
+      if (scene === "corridor") continue; // from the first board to the last, with everything they do to it
+      await p.waitForTimeout(1500);
+      await p.mouse.move(200 + 10 * Math.random(), 260);
+      await p.locator(".reins button").first().click();
+    }
+    await p.locator(".verdict figure").waitFor({ timeout: 60000 });
+    console.log("team", (await p.locator(".verdict figure span").allTextContents()).join(" / "));
+    await p.screenshot({ path: `${dir}/team-result.jpg`, quality: 84, fullPage: true });
     assert.deepEqual(errors, []);
     await p.close();
   }

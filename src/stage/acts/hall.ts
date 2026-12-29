@@ -59,6 +59,7 @@ export function* hall(s: Stage): Script {
     s.fx.dust(oni.pos, 3, { spread: 0.7, alpha: 0.2 });
   };
   const blade = sword(s, oni);
+  yield* s.beat("hall.blade", undefined, { blade });
   oni.put([0, 21.1], Math.PI);
   oni.pos.y = 0.36;
   oni.shown = true;
@@ -206,25 +207,28 @@ export function* hall(s: Stage): Script {
   shadow(1);
   s.eye.cut(fixed([0.95, 0.62, 19.35], [0.52, 1.12, 21.0], 30, { creep: [-0.05, 0, 0.02], blur: 0.35 }));
   oni.layer("grip", (t) => ({ ri: 1, rr: 1, rb: 0.16 * smoothstep(t, 0.35, 0.6), ru: -0.4 + 0.05 * smoothstep(t, 0.35, 0.6) }), 30);
-  s.say("none", oni);
-  s.run(s.after(0.42, () => s.sound.play("draw", 0.4, blade.fist, { rate: 0.8 })));
-  yield 1.35;
-  s.eye.cut(face(oni, [0.5, -0.62, 2.2], 30, { yaw: Math.PI, blur: 0.12, creep: [-0.05, 0.02, -0.12], aim: [0, 0.05, 0] }));
-  yield 2.5;
-  // Two of them, and one of him.
-  hands.k = 0;
-  ninja.put([0.34, 11.7], 0);
-  hime.put([-0.34, 11.45], 0.12);
-  ninja.play("ready", 0.05);
-  hime.play("clutch", 0.05);
-  hime.feel({ ...looks.fear, open: 1.3, iris: 0.52, mouth: 0.3 }, 40);
-  hime.p.blinks = false;
-  ninja.feel("keen", 40);
-  ninja.look(oni);
-  hime.look(oni);
-  s.subject = ninja;
-  s.eye.cut(fixed([0.1, 0.86, 13.7], [0.0, 0.95, 11.6], 38, { creep: [0, 0, -0.06], blur: 0.12 }));
-  yield 1.75;
+  yield* s.beat("hall.name", function* () {
+    s.say("none", oni);
+    s.run(s.after(0.42, () => s.sound.play("draw", 0.4, blade.fist, { rate: 0.8 })));
+    yield 1.35;
+    s.eye.cut(face(oni, [0.5, -0.62, 2.2], 30, { yaw: Math.PI, blur: 0.12, creep: [-0.05, 0.02, -0.12], aim: [0, 0.05, 0] }));
+    yield 2.5;
+    // Two of them, and one of him.
+    hands.k = 0;
+    ninja.put([0.34, 11.7], 0);
+    hime.put([-0.34, 11.45], 0.12);
+    ninja.play("ready", 0.05);
+    hime.play("clutch", 0.05);
+    hime.feel({ ...looks.fear, open: 1.3, iris: 0.52, mouth: 0.3 }, 40);
+    hime.p.blinks = false;
+    ninja.feel("keen", 40);
+    ninja.look(oni);
+    hime.look(oni);
+    s.subject = ninja;
+    s.eye.cut(fixed([0.1, 0.86, 13.7], [0.0, 0.95, 11.6], 38, { creep: [0, 0, -0.06], blur: 0.12 }));
+    yield 1.75;
+  }, { blade, hands });
+  yield* s.linger();
   hime.layer("hide", { x: 0.05, roll: -0.1, tilt: 0.16, y: -0.03 }, 10);
   yield* s.speak("ogre", 0.15, hime);
   hime.p.blinks = true;
@@ -253,7 +257,9 @@ export function* hall(s: Stage): Script {
   s.run(stroke(s, oni, blade, [[0.3, { ...loom, y: -0.1, bend: 0.25, nod: 0.2 }, [-0.5, 0.7, 0.2]], [0.55, bellow, [-0.75, 0.62, 0.05], "out"], [3.2, { ...bellow, bend: -0.28 }, [-0.75, 0.6, 0]]], 0.08));
   s.eye.cut(face(oni, [-0.3, -0.75, 3.1], 34, { yaw: Math.PI, creep: [0.02, 0, -0.35], aim: [0, 0.1, 0], lag: 6, roll: 0.06 }));
   yield 0.3;
-  s.say("roar", oni);
+  yield* s.beat("hall.roar", function* () {
+    s.say("roar", oni);
+  });
   s.lens.centre.set(0.5, 0.56);
   const gale = s.run(
     (function* (): Script {
@@ -300,6 +306,7 @@ export function* hall(s: Stage): Script {
     })(),
   );
   yield () => push.done && gale.done;
+  yield* s.linger();
   ninja.layer("shake", null, 9);
   hime.layer("shake", null, 9);
   hime.layer("hide", null, 9);
@@ -318,6 +325,7 @@ export function* hall(s: Stage): Script {
   hime.feel("fear", 40);
   ninja.look(oni);
   hime.look(oni);
+  yield* s.beat("hall.first");
   // The lens cannot look away either.
   let pull = 0;
   s.eye.cut((q, t) => {
@@ -432,7 +440,9 @@ export function* hall(s: Stage): Script {
 
   // Nothing happens. Then it does.
   s.eye.cut(fixed([2.55, 1.02, 12.35], [3.86, 1.62, 14], 36, { creep: [0.02, 0.02, 0.05], blur: 0.1 }));
-  yield 0.5;
+  yield* s.beat("hall.silence", function* () {
+    yield 0.5;
+  });
   const stump = rings(s, 0.236);
   stump.position.set(post.x, post.y + 0.002, post.z);
   stump.rotation.x = -Math.PI / 2;
@@ -709,6 +719,7 @@ export function* hall(s: Stage): Script {
   for (const f of flames) f.lean.set(0, 0);
 
   // --- PLAY: the blade that follows
+  yield* s.beat("hall.chase", undefined, { blade });
   s.hud.film(false);
   s.hud.boss("鬼面の武者");
   s.hud.goal("刃を弾け");
@@ -768,6 +779,7 @@ export function* hall(s: Stage): Script {
   s.fx.dust(ninja.pos, 22, { spread: 3, up: 0.25, size: 0.16, grow: 0.8, alpha: 0.4 });
   s.lens.split = 0.5;
   s.real.run(s.real.tween(0.35, (k) => (s.lens.split = 0.5 * (1 - k))));
+  yield* s.beat("hall.parry", undefined, { blade });
   // Steel on steel; he gives a foot of floor and no more.
   let sing = 1,
     inFace = false;
@@ -860,14 +872,16 @@ export function* hall(s: Stage): Script {
   s.each.add(quiver);
   yield 0.55;
   // He looks for it where he left it.
-  s.eye.cut(fixed([0.35, 0.72, 17.9], [-0.02, 1.62, 15.7], 40, { creep: [0, 0, -0.05], blur: 0.05 }));
-  ninja.shown = hime.shown = false;
-  oni.look([0, 0.8, 17]);
-  oni.play({ ...loom, bend: 0.3, nod: 0.35, lo: 0.28, lu: -0.1, lf: 0.72, ro: 0.28, ru: -0.1, rf: 0.72, li: 0.1, lr: 0.1, ri: 0.1, rr: 0.1, lh: 0, rh: 0, lt: -0.9, rt: -0.9 }, 0.12);
-  yield 0.7;
-  oni.look(goal);
-  oni.layer("find", { turn: 0.5, tilt: 0.12 }, 8);
-  yield 0.55;
+  yield* s.beat("hall.empty", function* () {
+    s.eye.cut(fixed([0.35, 0.72, 17.9], [-0.02, 1.62, 15.7], 40, { creep: [0, 0, -0.05], blur: 0.05 }));
+    ninja.shown = hime.shown = false;
+    oni.look([0, 0.8, 17]);
+    oni.play({ ...loom, bend: 0.3, nod: 0.35, lo: 0.28, lu: -0.1, lf: 0.72, ro: 0.28, ru: -0.1, rf: 0.72, li: 0.1, lr: 0.1, ri: 0.1, rr: 0.1, lh: 0, rh: 0, lt: -0.9, rt: -0.9 }, 0.12);
+    yield 0.7;
+    oni.look(goal);
+    oni.layer("find", { turn: 0.5, tilt: 0.12 }, 8);
+    yield 0.55;
+  }, { blade, goal });
 
   // --- PLAY: over his own cushion, and a long throw
   oni.layer("find", null, 99);
@@ -975,19 +989,17 @@ export function* hall(s: Stage): Script {
   s.run(s.tween(0.7, (k) => (kunai.position.set(drop.x - 0.5 * k, drop.y + 0.5 * k - 3.4 * k * k, drop.z - 0.5 * k), kunai.rotation.set(9 * k, 5 * k, 0)), "line"));
   s.run(s.tween(0.32, (k) => (lever.rotation.z = lerp(0.42, -2.25, k)), "over"));
   yield 0.62;
-  let lift = 0,
-    rising = true,
-    indoors = true;
+  const door = { lift: 0, rising: true, indoors: true };
   const gate = node.gate,
     beams = new Shaft(s.fx.noise, { corners: [[-1.7, 0, 27.05], [1.7, 2.9, 27.05]], dir: [-0.06, -0.2, -1], length: 6.5, power: 0.05, colour: 0xa9c6ff, slices: 10 });
   s.add(beams.mesh);
   const raise = (dt: number) => {
-    if (rising) lift = Math.min(2.8, lift + dt * (0.34 + 0.05 * Math.sin(s.time * 9)));
-    gate.position.y = lift + (rising ? 0.006 * Math.sin(s.time * 47) : 0);
+    if (door.rising) door.lift = Math.min(2.8, door.lift + dt * (0.34 + 0.05 * Math.sin(s.time * 9)));
+    gate.position.y = door.lift + (door.rising ? 0.006 * Math.sin(s.time * 47) : 0);
     beams.uniforms.uTime.value = s.time;
-    beams.mesh.scale.y = Math.max(0.01, lift / 2.9);
-    if (indoors) mood.x = 0.08 + 0.55 * smoothstep(lift, 0, 0.8);
-    if (rising && Math.random() < 0.3) s.fx.dust(V(R(-1.6, 1.6), 2.9, 27.0), 1, { up: -0.6, spread: 0.1, size: 0.04, grow: 0.16, alpha: 0.35, floor: -1 });
+    beams.mesh.scale.y = Math.max(0.01, door.lift / 2.9);
+    if (door.indoors) mood.x = 0.08 + 0.55 * smoothstep(door.lift, 0, 0.8);
+    if (door.rising && Math.random() < 0.3) s.fx.dust(V(R(-1.6, 1.6), 2.9, 27.0), 1, { up: -0.6, spread: 0.1, size: 0.04, grow: 0.16, alpha: 0.35, floor: -1 });
   };
   s.each.add(raise);
   const works = s.run(
@@ -1040,7 +1052,7 @@ export function* hall(s: Stage): Script {
   // --- as much sky as a hand is high
   s.eye.box = undefined;
   const prone: Part = { y: -0.3, pitch: 1.2, bend: -0.2, nod: -1.05, az: -0.25, bz: -0.3, ap: 1.2, bp: 1.2, lo: 0.45, lu: 0.75, lf: 0.5, ro: 0.45, ru: 0.75, rf: 0.5, li: 0.3, lr: 0.3, ri: 0.3, rr: 0.3 };
-  lift = 0.42;
+  door.lift = 0.42;
   s.subject = hime;
   ninja.put([0.46, 26.5], 0);
   hime.put([-0.46, 26.45], 0);
@@ -1064,131 +1076,137 @@ export function* hall(s: Stage): Script {
   for (const a of [ninja, hime]) a.layer("glance", null, 20);
   yield 0.3;
 
-  // --- the cut that finds the wrong thing
-  s.subject = ninja;
-  const flat: Part = { ...prone, bend: -0.1, nod: -0.9, az: -0.3, bz: -0.34, lo: 0.2, lu: 1, lf: 0.2, ro: 0.2, ru: 1, rf: 0.2, li: 0, lr: 0, ri: 0, rr: 0 };
-  const slip = (a: typeof ninja, x: number, z0: number, z1: number, time: number, lag: number): Script =>
-    (function* (): Script {
-      yield lag;
-      a.look();
-      a.play(clip([[0, "leap"], [time * 0.55, flat], [time, prone]]), 0.03);
-      s.sound.play("silk", 0.7, a.pos);
-      yield* s.tween(time, (k) => (a.pos.set(x, 0.42 * 4 * k * (1 - k) * (1 - k), lerp(z0, z1, k)), k > 0.6 && s.fx.dust(a.pos, 1, { spread: 0.4, alpha: 0.2 })), "out");
-    })();
-  lift = 0.98;
-  rising = false;
-  ninja.put([0.32, 25.35], Math.PI);
-  hime.put([-0.55, 25.9], 0);
-  ninja.play({ ...poses.ready, y: -0.1 }, 0.001);
-  hime.play("ready", 0.001);
-  ninja.look(oni);
-  ninja.feel("strain", 60);
-  oni.put([0.75, 22.3], 0);
-  oni.start([[-0.4, 24.3]], { gait: "run", speed: 5.4, from: 5.4, acc: 20 });
-  s.eye.cut(fixed([1.75, 0.5, 21.9], [-0.95, 1.42, 26.4], 56, { creep: [0, 0, 0.08] }));
-  const under = [s.run(slip(hime, -0.75, 25.9, 28.9, 0.6, 0)), s.run(slip(ninja, 0.3, 25.5, 27.05, 0.46, 0.27))];
-  const cocked: Part = { ...coil, twist: 0.85, lo: 0.6, ro: -0.35, y: -0.16, pitch: 0.1, bend: 0.24, nod: -0.05 };
-  const wide: Part = { ...reap, twist: -0.55, turn: 0.3, y: -0.16, ro: 0.55, ru: 0.2, rf: 0.7, lo: 0.1, lu: 0.1, lf: 0.8, bz: -0.3 };
-  s.run(
-    stroke(s, oni, blade, [
-      [0.2, cocked, [0.8, 0.3, -0.6]],
-      [0.34, cocked, [0.86, 0.12, -0.5]],
-      [0.44, { ...wide, twist: 0.1, ru: -0.2, lu: -0.2 }, [0.25, -0.12, 1], "in"],
-      [0.53, wide, [-0.66, 0.34, 0.72], "line"],
-      [0.64, { ...wide, twist: -0.8 }, [-0.95, 0.5, 0.0], "out"],
-      [2, { ...wide, twist: -0.75 }, [-0.9, 0.55, -0.1]],
-    ]),
-  );
-  yield 0.4;
-  s.slow(0.1, 0.36);
-  s.sound.play("sweep", 1, oni.pos, { rate: 0.8 });
-  yield 0.075;
-  // He meant it for them. It finds the rope.
-  const hemp = new T.MeshStandardMaterial({ color: 0xb98f5a, roughness: 0.9, vertexColors: true, emissive: 0x150d06 }),
-    upper = new Cord(56, 0.036, hemp, 7, 0.34),
-    lower = new Cord(20, 0.036, hemp, 7, 0.34),
-    split = V(-2.85, 2.8, 26.8);
-  s.add(upper.mesh, lower.mesh);
-  let since = 0,
-    cut = false;
-  const whip = (dt: number) => {
-    if (cut) since += dt;
-    const up = Math.min(2.1, 14 * since * since + 1.2 * since),
-      sag = Math.min(1, since * 3.2);
-    upper.set((k, o) => o.set(split.x + 0.5 * k * k * Math.sin(since * 21 - k * 5) * Math.min(1, since * 6), lerp(5.45, split.y + up, k), split.z - 0.42 * k * k * Math.min(1, since * 7)));
-    lower.set((k, o) => o.set(split.x - 0.34 * sag * Math.sin(k * 3) * k, lerp(2.6, split.y, k) - sag * k * 0.75, split.z - 0.5 * sag * k * k));
-  };
-  whip(0);
-  s.each.add(whip);
-  node.cord.visible = false;
-  blade.mark.copy(split);
-  s.run(s.tween(0.05, (k) => (blade.bite = k), "line"));
-  s.slow(0.11, 0.6);
-  oni.halt();
-  oni.put([-0.9, 24.55], 0);
-  s.eye.cut(fixed([-4.1, 2.3, 24.7], [-2.62, 2.92, 26.8], 44, { creep: [0, 0.03, 0.02] }));
-  yield () => blade.lie.x < -0.52;
-  cut = true;
-  s.stop(works);
-  s.sound.play("snap", 1, split, { rate: 1.3 });
-  s.sound.play("rope", 0.8, split, { rate: 1.6 });
-  s.fx.splinters(split, 26, 0.8, 0xe0bd84);
-  s.fx.flash(split.clone().add(V(0.3, 0, -0.5)), 0xd8e4ff, 1.6, 9);
-  s.eye.kick(0.25);
-  s.run(s.tween(0.05, (k) => (blade.bite = 1 - k), "line"));
-  s.slow(0.14, 0.45);
-  yield* s.pause(0.5);
+  yield* s.beat("hall.last", function* () {
+    // --- the cut that finds the wrong thing
+    s.subject = ninja;
+    const flat: Part = { ...prone, bend: -0.1, nod: -0.9, az: -0.3, bz: -0.34, lo: 0.2, lu: 1, lf: 0.2, ro: 0.2, ru: 1, rf: 0.2, li: 0, lr: 0, ri: 0, rr: 0 };
+    const slip = (a: typeof ninja, x: number, z0: number, z1: number, time: number, lag: number): Script =>
+      (function* (): Script {
+        yield lag;
+        a.look();
+        a.play(clip([[0, "leap"], [time * 0.55, flat], [time, prone]]), 0.03);
+        s.sound.play("silk", 0.7, a.pos);
+        yield* s.tween(time, (k) => (a.pos.set(x, 0.42 * 4 * k * (1 - k) * (1 - k), lerp(z0, z1, k)), k > 0.6 && s.fx.dust(a.pos, 1, { spread: 0.4, alpha: 0.2 })), "out");
+      })();
+    door.lift = 0.98;
+    door.rising = false;
+    ninja.put([0.32, 25.35], Math.PI);
+    hime.put([-0.55, 25.9], 0);
+    ninja.play({ ...poses.ready, y: -0.1 }, 0.001);
+    hime.play("ready", 0.001);
+    ninja.look(oni);
+    ninja.feel("strain", 60);
+    oni.put([0.75, 22.3], 0);
+    oni.start([[-0.4, 24.3]], { gait: "run", speed: 5.4, from: 5.4, acc: 20 });
+    s.eye.cut(fixed([1.75, 0.5, 21.9], [-0.95, 1.42, 26.4], 56, { creep: [0, 0, 0.08] }));
+    const under = [s.run(slip(hime, -0.75, 25.9, 28.9, 0.6, 0)), s.run(slip(ninja, 0.3, 25.5, 27.05, 0.46, 0.27))];
+    const cocked: Part = { ...coil, twist: 0.85, lo: 0.6, ro: -0.35, y: -0.16, pitch: 0.1, bend: 0.24, nod: -0.05 };
+    const wide: Part = { ...reap, twist: -0.55, turn: 0.3, y: -0.16, ro: 0.55, ru: 0.2, rf: 0.7, lo: 0.1, lu: 0.1, lf: 0.8, bz: -0.3 };
+    s.run(
+      stroke(s, oni, blade, [
+        [0.2, cocked, [0.8, 0.3, -0.6]],
+        [0.34, cocked, [0.86, 0.12, -0.5]],
+        [0.44, { ...wide, twist: 0.1, ru: -0.2, lu: -0.2 }, [0.25, -0.12, 1], "in"],
+        [0.53, wide, [-0.66, 0.34, 0.72], "line"],
+        [0.64, { ...wide, twist: -0.8 }, [-0.95, 0.5, 0.0], "out"],
+        [2, { ...wide, twist: -0.75 }, [-0.9, 0.55, -0.1]],
+      ]),
+    );
+    yield 0.4;
+    s.slow(0.1, 0.36);
+    s.sound.play("sweep", 1, oni.pos, { rate: 0.8 });
+    yield 0.075;
+    // He meant it for them. It finds the rope.
+    const hemp = new T.MeshStandardMaterial({ color: 0xb98f5a, roughness: 0.9, vertexColors: true, emissive: 0x150d06 }),
+      upper = new Cord(56, 0.036, hemp, 7, 0.34),
+      lower = new Cord(20, 0.036, hemp, 7, 0.34),
+      split = V(-2.85, 2.8, 26.8);
+    s.add(upper.mesh, lower.mesh);
+    let since = 0,
+      cut = false;
+    const whip = (dt: number) => {
+      if (cut) since += dt;
+      const up = Math.min(2.1, 14 * since * since + 1.2 * since),
+        sag = Math.min(1, since * 3.2);
+      upper.set((k, o) => o.set(split.x + 0.5 * k * k * Math.sin(since * 21 - k * 5) * Math.min(1, since * 6), lerp(5.45, split.y + up, k), split.z - 0.42 * k * k * Math.min(1, since * 7)));
+      lower.set((k, o) => o.set(split.x - 0.34 * sag * Math.sin(k * 3) * k, lerp(2.6, split.y, k) - sag * k * 0.75, split.z - 0.5 * sag * k * k));
+    };
+    whip(0);
+    s.each.add(whip);
+    node.cord.visible = false;
+    blade.mark.copy(split);
+    s.run(s.tween(0.05, (k) => (blade.bite = k), "line"));
+    s.slow(0.11, 0.6);
+    oni.halt();
+    oni.put([-0.9, 24.55], 0);
+    s.eye.cut(fixed([-4.1, 2.3, 24.7], [-2.62, 2.92, 26.8], 44, { creep: [0, 0.03, 0.02] }));
+    yield* s.beat("hall.rope", function* () {
+      yield () => blade.lie.x < -0.52;
+      cut = true;
+      s.stop(works);
+      s.sound.play("snap", 1, split, { rate: 1.3 });
+      s.sound.play("rope", 0.8, split, { rate: 1.6 });
+      s.fx.splinters(split, 26, 0.8, 0xe0bd84);
+      s.fx.flash(split.clone().add(V(0.3, 0, -0.5)), 0xd8e4ff, 1.6, 9);
+      s.eye.kick(0.25);
+      s.run(s.tween(0.05, (k) => (blade.bite = 1 - k), "line"));
+      s.slow(0.14, 0.45);
+      yield* s.pause(0.5);
+    }, { blade, split });
 
-  // --- and she is the one who pulls
-  let v = 0,
-    down = false;
-  s.each.add((dt) => {
-    if (down) return;
-    v += 9.8 * dt;
-    lift -= v * dt;
-    if (lift > 0) return;
-    lift = 0;
-    down = true;
-  });
-  lift = 0.98;
-  s.subject = hime;
-  const haul: Part = { y: -0.13, z: -0.06, pitch: -0.36, bend: 0.2, nod: 0.02, turn: 0.6, ax: 0.05, bx: 0.05, az: 0.24, bz: 0.1, ap: -0.35, bp: -0.1, lo: 0.0, lu: -0.25, lf: 0.98, ro: 0.0, ru: -0.25, rf: 0.98, li: 1, lr: 1, lh: 0.8, ri: 1, rr: 1, rh: 0.8 };
-  for (const j of under) s.stop(j);
-  hime.put([0.04, 28.08], Math.PI + 0.3);
-  hime.play(haul, 0.001);
-  hime.look();
-  hime.p.blinks = ninja.p.blinks = false;
-  hime.feel({ ...looks.strain, mouth: 0.75, wet: 0.7 }, 60);
-  ninja.put([0.16, 27.0], -0.16);
-  ninja.play({ ...flat, nod: -0.95 }, 0.001);
-  ninja.look();
-  ninja.feel({ ...looks.shock, mouth: 0.4 }, 60);
-  const grip = s.link(ninja, "R", hime, "L");
-  grip.k = 1;
-  oni.shown = false;
-  indoors = false;
-  mood.x = 0.6;
-  s.fx.smoke.clear();
-  s.eye.cut(fixed([-2.75, 0.5, 28.25], [0.1, 0.62, 27.72], 44, { creep: [0.06, 0, 0] }));
-  s.slow(0.13, 1.05);
-  s.sound.play("gears", 0.9, V(0, 3, 27), { rate: 1.7 });
-  yield 0.05;
-  // Heels down, and back she goes.
-  hime.play({ ...haul, pitch: -0.6, bend: 0.1, nod: 0.08, z: -0.12, y: -0.15, az: 0.34, bz: 0.26, ap: -0.55, bp: -0.45 }, 0.1);
-  hime.feel({ ...looks.strain, mouth: 0.6, teeth: 1, wide: 1.25, squint: 0.35, wet: 0.7 }, 60);
-  s.run(s.tween(0.34, (k) => ((ninja.pos.z = lerp(27.0, 27.98, k)), (hime.pos.z = lerp(28.08, 29.2, k))), "soft"));
-  yield () => down;
-  s.sound.play("heavy", 1, V(0, 0, 27), { rate: 0.7 });
-  s.sound.play("crash", 1, V(0, 0, 27), { rate: 0.8 });
-  s.sound.play("drum", 1, undefined, { rate: 0.6 });
-  s.hit(0.06, 1.3);
-  for (let i = 0; i < 26; i++) s.fx.smoke.emit(V(R(-1.7, 1.7), R(0.05, 0.2), R(27.7, 27.95)), V(R(-0.6, 0.6), R(0.1, 0.9), R(1.4, 3.4)), { life: R(0.7, 1.5), size: R(0.16, 0.3), grow: 0.9, alpha: 0.34, drag: 3, c: 0xb9b4b8 });
-  s.fx.splinters(V(0, 0.06, 27.55), 18, 0.9);
-  s.unlink(ninja);
-  hime.play({ y: -0.36, z: -0.1, pitch: -0.5, bend: 0.3, nod: 0.1, az: 0.42, bz: 0.36, ax: 0.1, bx: 0.1, ap: -0.9, bp: -0.9, lo: 0.8, lu: 0.3, lf: 0.3, ro: 0.8, ru: 0.3, rf: 0.3 }, 0.06);
-  hime.feel({ ...looks.shut, mouth: 0.2 }, 60);
-  ninja.play({ ...prone, nod: -0.2, lo: 0.8, lu: 0.6, ro: 0.8, ru: 0.6 }, 0.05);
-  yield 0.42;
+    // --- and she is the one who pulls
+    yield* s.beat("hall.gate", function* () {
+      let v = 0,
+        down = false;
+      s.each.add((dt) => {
+        if (down) return;
+        v += 9.8 * dt;
+        door.lift -= v * dt;
+        if (door.lift > 0) return;
+        door.lift = 0;
+        down = true;
+      });
+      door.lift = 0.98;
+      s.subject = hime;
+      const haul: Part = { y: -0.13, z: -0.06, pitch: -0.36, bend: 0.2, nod: 0.02, turn: 0.6, ax: 0.05, bx: 0.05, az: 0.24, bz: 0.1, ap: -0.35, bp: -0.1, lo: 0.0, lu: -0.25, lf: 0.98, ro: 0.0, ru: -0.25, rf: 0.98, li: 1, lr: 1, lh: 0.8, ri: 1, rr: 1, rh: 0.8 };
+      for (const j of under) s.stop(j);
+      hime.put([0.04, 28.08], Math.PI + 0.3);
+      hime.play(haul, 0.001);
+      hime.look();
+      hime.p.blinks = ninja.p.blinks = false;
+      hime.feel({ ...looks.strain, mouth: 0.75, wet: 0.7 }, 60);
+      ninja.put([0.16, 27.0], -0.16);
+      ninja.play({ ...flat, nod: -0.95 }, 0.001);
+      ninja.look();
+      ninja.feel({ ...looks.shock, mouth: 0.4 }, 60);
+      const grip = s.link(ninja, "R", hime, "L");
+      grip.k = 1;
+      oni.shown = false;
+      door.indoors = false;
+      mood.x = 0.6;
+      s.fx.smoke.clear();
+      s.eye.cut(fixed([-2.75, 0.5, 28.25], [0.1, 0.62, 27.72], 44, { creep: [0.06, 0, 0] }));
+      s.slow(0.13, 1.05);
+      s.sound.play("gears", 0.9, V(0, 3, 27), { rate: 1.7 });
+      yield 0.05;
+      // Heels down, and back she goes.
+      hime.play({ ...haul, pitch: -0.6, bend: 0.1, nod: 0.08, z: -0.12, y: -0.15, az: 0.34, bz: 0.26, ap: -0.55, bp: -0.45 }, 0.1);
+      hime.feel({ ...looks.strain, mouth: 0.6, teeth: 1, wide: 1.25, squint: 0.35, wet: 0.7 }, 60);
+      s.run(s.tween(0.34, (k) => ((ninja.pos.z = lerp(27.0, 27.98, k)), (hime.pos.z = lerp(28.08, 29.2, k))), "soft"));
+      yield () => down;
+      s.sound.play("heavy", 1, V(0, 0, 27), { rate: 0.7 });
+      s.sound.play("crash", 1, V(0, 0, 27), { rate: 0.8 });
+      s.sound.play("drum", 1, undefined, { rate: 0.6 });
+      s.hit(0.06, 1.3);
+      for (let i = 0; i < 26; i++) s.fx.smoke.emit(V(R(-1.7, 1.7), R(0.05, 0.2), R(27.7, 27.95)), V(R(-0.6, 0.6), R(0.1, 0.9), R(1.4, 3.4)), { life: R(0.7, 1.5), size: R(0.16, 0.3), grow: 0.9, alpha: 0.34, drag: 3, c: 0xb9b4b8 });
+      s.fx.splinters(V(0, 0.06, 27.55), 18, 0.9);
+      s.unlink(ninja);
+      hime.play({ y: -0.36, z: -0.1, pitch: -0.5, bend: 0.3, nod: 0.1, az: 0.42, bz: 0.36, ax: 0.1, bx: 0.1, ap: -0.9, bp: -0.9, lo: 0.8, lu: 0.3, lf: 0.3, ro: 0.8, ru: 0.3, rf: 0.3 }, 0.06);
+      hime.feel({ ...looks.shut, mouth: 0.2 }, 60);
+      ninja.play({ ...prone, nod: -0.2, lo: 0.8, lu: 0.6, ro: 0.8, ru: 0.6 }, 0.05);
+      yield 0.42;
+    }, { door, under, prone, flat });
+  }, { blade, door, works, prone });
 
   // --- and nothing at all
   s.lens.fade = 0;
@@ -1198,7 +1216,6 @@ export function* hall(s: Stage): Script {
   s.hud.boss(null);
   yield* s.pause(0.8);
   s.each.delete(raise);
-  s.each.delete(whip);
   blade.free();
   oni.onStep = step;
   hime.p.blinks = ninja.p.blinks = true;

@@ -61,6 +61,7 @@ export class Hop {
       b = toad.p.beast!,
       from = this.at,
       effort = clamp(high / 4, 0.3, 1); // a stroll hardly tips the cushion
+    for (const g of s.gags) high *= g.spring ?? 1;
     b.speed = 18;
     Object.assign(b.want, { sink: 0.35 + 0.55 * effort, fly: 0, spread: 0, pitch: 0.03, roll: 0 });
     this.give.v -= 5 * effort;

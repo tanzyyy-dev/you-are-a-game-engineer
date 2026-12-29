@@ -615,3 +615,8 @@
 .reins i + i {
   margin-left: 0.1em;
 }
+/* Whatever else somebody has laid over the picture (src/stage/gags) */
+.hud .panel {
+  inset: 0;
+  z-index: 9;
+}

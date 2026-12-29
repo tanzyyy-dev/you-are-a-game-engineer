@@ -1,7 +1,7 @@
 // Home by moonlight, on a toad. The only scene in which nobody is chasing anybody.
 import * as T from "three";
 import { follow, type Rig } from "../camera";
-import type { Script } from "../clock";
+import type { Job, Script } from "../clock";
 import { looks } from "../face";
 import type { Stage } from "../stage";
 import { clamp, lerp, R, smoothstep, V } from "./kit";
@@ -148,6 +148,8 @@ export function* away(s: Stage): Script {
     grass.uniforms.uPush.value.w = push;
   });
 
+  yield* s.beat("away.seat", undefined, { hop });
+
   // --- it comes down out of the moon
   const low = V(Math.sin(0.3) * 36.5, 0, Math.cos(0.3) * 36.5);
   low.y = ground(36.5, 0.3) + 0.75;
@@ -193,7 +195,7 @@ export function* away(s: Stage): Script {
   s.hud.goal("");
   reseat(1);
   hop.place(0.12);
-  const ride = s.run(hop.along(0.12, 1.25, 1.05, 0.12));
+  let ride: Job | undefined = s.run(hop.along(0.12, 1.25, 1.05, 0.12));
   const aside = (at: [number, number, number], to: [number, number, number], fov: number, o: { creep?: [number, number, number]; blur?: number } = {}): Rig => {
     const p = V();
     let ready = false;
@@ -216,64 +218,66 @@ export function* away(s: Stage): Script {
       q.blur = o.blur ?? 0;
     };
   };
-  ninja.feel("calm", 60);
-  hime.feel({ ...looks.alert, wet: 0.5, iris: 1.15 }, 60);
-  hime.look([Math.sin(1.72) * 220, 84, Math.cos(1.72) * 220]);
-  s.eye.cut(aside([-3.5, -0.1, 0.7], [0, 0.86, 0.15], 38, { creep: [0.12, 0, 0] }));
-  yield 0.8;
-  s.say("close", hime);
-  yield 1.3;
-  hime.feel({ ...looks.soft, open: 0.9, iris: 1.2, wet: 0.8, blush: 0.4 }, 4);
-  ninja.look(hime);
-  yield 1.9;
+  yield* s.beat("away.talk", function* () {
+    ninja.feel("calm", 60);
+    hime.feel({ ...looks.alert, wet: 0.5, iris: 1.15 }, 60);
+    hime.look([Math.sin(1.72) * 220, 84, Math.cos(1.72) * 220]);
+    s.eye.cut(aside([-3.5, -0.1, 0.7], [0, 0.86, 0.15], 38, { creep: [0.12, 0, 0] }));
+    yield 0.8;
+    s.say("close", hime);
+    yield 1.3;
+    hime.feel({ ...looks.soft, open: 0.9, iris: 1.2, wet: 0.8, blush: 0.4 }, 4);
+    ninja.look(hime);
+    yield 1.9;
 
-  // --- she turns round
-  s.stop(ride);
-  hop.place(1.85);
-  reseat(-1);
-  const ride2 = s.run(hop.along(0.12, 1.2, 1.1, 0.12));
-  ninja.look();
-  ninja.shown = false;
-  hime.look();
-  hime.feel({ ...looks.smug }, 60);
-  hime.layer("scold", (t) => ({ ro: 0.12, ru: 0.12, rf: 0.72, ri: 0, rr: 1, rh: 1, rb: 0.35 * Math.sin(t * 9) * Math.exp(-t * 0.3), nod: 0.05 * Math.sin(t * 4.5), tilt: 0.06 }), 60);
-  s.eye.cut(aside([0.1, 0.72, 2.7], [0.36, 0.8, -0.1], 30, { creep: [0, 0, -0.06], blur: 0.35 }));
-  yield 0.35;
-  yield* s.speak("next", 0.2, hime);
-  hime.layer("scold", null, 99);
-  ninja.shown = true;
-  hime.shown = false;
-  ninja.feel({ ...looks.alert }, 60);
-  s.eye.cut(aside([-0.05, 0.78, 2.9], [-0.3, 0.86, 0.1], 30, { creep: [0, 0, -0.06], blur: 0.35 }));
-  yield 0.5;
-  ninja.feel({ ...looks.shock, open: 1.15, iris: 0.75 }, 14);
-  yield* s.speak("nexttime", 0.25, ninja);
-  hime.shown = true;
+    // --- she turns round
+    s.stop(ride);
+    hop.place(1.85);
+    reseat(-1);
+    ride = s.run(hop.along(0.12, 1.2, 1.1, 0.12));
+    ninja.look();
+    ninja.shown = false;
+    hime.look();
+    hime.feel({ ...looks.smug }, 60);
+    hime.layer("scold", (t) => ({ ro: 0.12, ru: 0.12, rf: 0.72, ri: 0, rr: 1, rh: 1, rb: 0.35 * Math.sin(t * 9) * Math.exp(-t * 0.3), nod: 0.05 * Math.sin(t * 4.5), tilt: 0.06 }), 60);
+    s.eye.cut(aside([0.1, 0.72, 2.7], [0.36, 0.8, -0.1], 30, { creep: [0, 0, -0.06], blur: 0.35 }));
+    yield 0.35;
+    yield* s.speak("next", 0.2, hime);
+    hime.layer("scold", null, 99);
+    ninja.shown = true;
+    hime.shown = false;
+    ninja.feel({ ...looks.alert }, 60);
+    s.eye.cut(aside([-0.05, 0.78, 2.9], [-0.3, 0.86, 0.1], 30, { creep: [0, 0, -0.06], blur: 0.35 }));
+    yield 0.5;
+    ninja.feel({ ...looks.shock, open: 1.15, iris: 0.75 }, 14);
+    yield* s.speak("nexttime", 0.25, ninja);
+    hime.shown = true;
 
-  // --- and laughs
-  s.stop(ride2);
-  hop.place(0.12);
-  reseat(1);
-  const ride3 = s.run(hop.along(0.12, 1.25, 1.05, 0.12));
-  hime.feel({ ...looks.joy, blush: 0.6 }, 60);
-  ninja.look();
-  ninja.feel({ ...looks.strain, blush: 1, open: 0.8 }, 60);
-  hime.layer("lean", { side: -0.22, tilt: -0.2, bend: 0.06 }, 3);
-  s.eye.cut(aside([-3.3, 0.0, 1.5], [0, 0.72, 0.5], 42, { creep: [0, 0.02, 0.05] }));
-  yield* s.speak("giggle", 0.1, hime);
-  // Somebody has been listening.
-  s.eye.cut(aside([-3.9, -0.55, 5.6], [0, -0.12, 1.3], 42, { creep: [0.06, 0, 0] }));
-  yield 0.4;
-  beast.look = { x: 0.1, y: 0.4 };
-  yield 0.45;
-  beast.want.grin = 1;
-  beast.wink(0);
-  s.sound.play("croak", 0.7, toad.pos, { rate: 1.05 });
-  yield 0.95;
-  beast.look = { x: 0, y: 0 };
+    // --- and laughs
+    s.stop(ride);
+    hop.place(0.12);
+    reseat(1);
+    ride = s.run(hop.along(0.12, 1.25, 1.05, 0.12));
+    hime.feel({ ...looks.joy, blush: 0.6 }, 60);
+    ninja.look();
+    ninja.feel({ ...looks.strain, blush: 1, open: 0.8 }, 60);
+    hime.layer("lean", { side: -0.22, tilt: -0.2, bend: 0.06 }, 3);
+    s.eye.cut(aside([-3.3, 0.0, 1.5], [0, 0.72, 0.5], 42, { creep: [0, 0.02, 0.05] }));
+    yield* s.speak("giggle", 0.1, hime);
+    // Somebody has been listening.
+    s.eye.cut(aside([-3.9, -0.55, 5.6], [0, -0.12, 1.3], 42, { creep: [0.06, 0, 0] }));
+    yield 0.4;
+    beast.look = { x: 0.1, y: 0.4 };
+    yield 0.45;
+    beast.want.grin = 1;
+    beast.wink(0);
+    s.sound.play("croak", 0.7, toad.pos, { rate: 1.05 });
+    yield 0.95;
+    beast.look = { x: 0, y: 0 };
+  }, { hop, aside });
 
   // --- until next time
-  s.stop(ride3);
+  s.stop(ride);
   hime.layer("lean", null, 99);
   hime.feel("joy", 60);
   reseat();

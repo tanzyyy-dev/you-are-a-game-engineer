@@ -36,22 +36,30 @@ export class Clock {
     }
     this.jobs = this.jobs.filter((j) => !j.done);
   }
+  /** A script broke. Unless somebody has a better idea, so does everything. */
+  failed: (why: unknown, script: Script) => void = (why) => {
+    throw why;
+  };
   private push(j: Job) {
-    for (let guard = 0; !j.done && guard < 400; guard++) {
-      if (j.until) {
-        if (!j.until()) return;
-        j.until = undefined;
-        j.wait = 0;
-      } else if (j.wait > 1e-9) return;
-      const r = j.g.next();
-      if (r.done) j.done = true;
-      else if (typeof r.value === "function") j.until = r.value;
-      else if (typeof r.value === "number") j.wait += r.value; // the remainder carries over
-      else {
-        j.frame = true;
-        return;
+    for (let guard = 0; !j.done && guard < 400; guard++)
+      try {
+        if (j.until) {
+          if (!j.until()) return;
+          j.until = undefined;
+          j.wait = 0;
+        } else if (j.wait > 1e-9) return;
+        const r = j.g.next();
+        if (r.done) j.done = true;
+        else if (typeof r.value === "function") j.until = r.value;
+        else if (typeof r.value === "number") j.wait += r.value; // the remainder carries over
+        else {
+          j.frame = true;
+          return;
+        }
+      } catch (why) {
+        j.done = true;
+        this.failed(why, j.g);
       }
-    }
   }
   *all(...list: Script[]): Script {
     const js = list.map((g) => this.run(g));

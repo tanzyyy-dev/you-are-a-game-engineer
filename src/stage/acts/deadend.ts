@@ -177,7 +177,7 @@ export function* deadend(s: Stage): Script {
   seam(0);
   s.fx.dust(V(SEAM, 0.1, 9), 8, { spread: 0.4, up: 0.8 });
   s.run(s.after(0.3, () => s.snap("回転扉")));
-  yield* revolve(s, turn, -Math.PI, 0.78, seats);
+  yield* s.beat("deadend.turn", () => revolve(s, turn, -Math.PI, 0.78, seats), { turn, seats });
   s.sound.play("thud", 0.6, V(0, 1, 9), { rate: 0.9 });
   s.eye.kick(0.3);
   s.fx.dust(V(0, 0.05, 8.95), 10, { spread: 0.9, up: 0.3 });

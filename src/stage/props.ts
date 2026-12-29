@@ -4,24 +4,41 @@ import * as T from "three";
 import { unpack } from "./load";
 import { kinds, MAP, type Shelf } from "./set";
 
+/** What moves a field. */
+const breeze = () => ({
+  uTime: { value: 0 },
+  uGust: { value: new T.Vector2(0.25, 0.1) },
+  uPush: { value: new T.Vector4(0, 0, 3, 0) }, // x, z, how wide, how hard
+  uWave: { value: new T.Vector2(0, 0) }, // a ring running outwards: how far, how strong
+});
 export class Props {
   private items = new Map<string, { g: T.BufferGeometry; mat: string }[]>();
   private mats = new Map<string, T.MeshStandardMaterial>();
 
+  /** Things that have been put in the place of others, and those of them that will not keep still. */
+  swaps: Record<string, string> = {};
+  soft = new Set<string>();
+  private find = (name: string) => this.items.get(this.swaps[name] ?? name) ?? [];
+
   static async load(url: string, shelf: Shelf) {
     const p = new Props();
+    await p.more(url, shelf);
+    return p;
+  }
+  /** Another box of them. */
+  async more(url: string, shelf: Shelf) {
     const { head, geometries } = await unpack(url);
     await Promise.all(
       head.meshes.map(async (m, i) => {
         const mat = m.mat as string,
           name = m.node as string;
-        const list = p.items.get(name) ?? [];
+        const list = this.items.get(name) ?? [];
         list.push({ g: geometries[i], mat });
-        p.items.set(name, list);
-        if (!p.mats.has(mat)) {
+        this.items.set(name, list);
+        if (!this.mats.has(mat)) {
           const k = kinds[mat];
           const q = new T.MeshStandardMaterial({ roughness: k.rough, metalness: k.metal ?? 0, vertexColors: true });
-          p.mats.set(mat, q);
+          this.mats.set(mat, q);
           q.name = mat;
           const flat = mat === "art";
           const [map, n, orm] = await Promise.all([shelf.get(`${k.tex}_c`, true), flat ? null : shelf.get(`${k.tex}_n`), flat ? null : shelf.get(`${k.tex}_m`)]);
@@ -42,12 +59,11 @@ export class Props {
         }
       }),
     );
-    return p;
   }
   make(name: string) {
     const g = new T.Group();
     g.name = name;
-    for (const { g: geo, mat } of this.items.get(name) ?? []) {
+    for (const { g: geo, mat } of this.find(name)) {
       const m = new T.Mesh(geo, this.mats.get(mat));
       m.castShadow = mat !== "lamp";
       m.receiveShadow = true;
@@ -56,9 +72,10 @@ export class Props {
     if (!g.children.length) throw new Error(`no prop named ${name}`);
     return g;
   }
-  many(name: string, n: number) {
+  many(name: string, n: number): Many & { uniforms?: ReturnType<typeof breeze> } {
+    if (this.soft.has(name)) return this.field(name, n);
     return new Many(
-      (this.items.get(name) ?? []).map(({ g, mat }) => {
+      this.find(name).map(({ g, mat }) => {
         const m = new T.InstancedMesh(g, this.mats.get(mat)!, n);
         m.castShadow = m.receiveShadow = true;
         m.frustumCulled = false;
@@ -82,14 +99,9 @@ export class Props {
   }
   /** Things with roots: they sway, and lean away from whatever comes down beside them. */
   field(name: string, n: number) {
-    const u = {
-      uTime: { value: 0 },
-      uGust: { value: new T.Vector2(0.25, 0.1) },
-      uPush: { value: new T.Vector4(0, 0, 3, 0) }, // x, z, how wide, how hard
-      uWave: { value: new T.Vector2(0, 0) }, // a ring running outwards: how far, how strong
-    };
+    const u = breeze();
     const made = new Map<string, T.MeshStandardMaterial>();
-    const parts = (this.items.get(name) ?? []).map(({ g, mat }) => {
+    const parts = this.find(name).map(({ g, mat }) => {
       let q = made.get(mat);
       if (!q) {
         const old = this.mats.get(mat)!;

@@ -1,0 +1,26 @@
+{
+  "defaults": {"dit": "sm-sfx", "decoder": "same-s", "dit_dtype": "fp16", "steps": 8, "seed": 41, "cfg": 1.0, "free_models": true},
+  "items": [
+    {"id": "toot1", "category": "a", "title": "短い一発", "filename": "toot1.wav", "seconds": 2, "prompt": "One short comic fart, dry raspberry sound, single, close microphone, isolated sound effect, no music."},
+    {"id": "toot2", "category": "a", "title": "湿った一発", "filename": "toot2.wav", "seconds": 2, "seed": 7, "prompt": "One quick low fart, whoopee cushion, single flutter, close microphone, isolated sound effect, no music."},
+    {"id": "toot3", "category": "a", "title": "上がる一発", "filename": "toot3.wav", "seconds": 2, "seed": 23, "prompt": "Small squeaky fart rising in pitch, comic, single, close microphone, isolated sound effect, no music."},
+    {"id": "tootlong", "category": "a", "title": "細く長い一発", "filename": "tootlong.wav", "seconds": 5, "prompt": "Very long thin squeaky fart trying to be quiet, high pitched, wavering, like air slowly leaking from a balloon, comic, silent room, isolated, no music."},
+    {"id": "tootbig", "category": "a", "title": "特大の一発", "filename": "tootbig.wav", "seconds": 5, "prompt": "Gigantic monstrous fart, extremely loud deep rumbling bass, long, tremendous, cinematic comic sound effect, reverberating in a large hall, no music."},
+    {"id": "steam", "category": "a", "title": "湯気", "filename": "steam.wav", "seconds": 3, "prompt": "Soft gentle steam rising from hot food, quiet hiss, close microphone, isolated foley, no music."},
+    {"id": "moo", "category": "b", "title": "牛", "filename": "moo.wav", "seconds": 4, "prompt": "One calm cow mooing, long single moo, close, farm, isolated, no music."},
+    {"id": "rooster", "category": "b", "title": "雄鶏", "filename": "rooster.wav", "seconds": 4, "prompt": "One rooster crowing cock-a-doodle-doo, loud, close, single crow, isolated, no music."},
+    {"id": "goat", "category": "b", "title": "山羊", "filename": "goat.wav", "seconds": 4, "prompt": "One goat bleating, long wavering bleat, loud, close, single, isolated, no music."},
+    {"id": "quack", "category": "b", "title": "鴨", "filename": "quack.wav", "seconds": 4, "prompt": "Mallard duck quacking, three clear separate quacks, close microphone, isolated, no music."},
+    {"id": "peep", "category": "b", "title": "子鴨", "filename": "peep.wav", "seconds": 4, "prompt": "Baby ducklings peeping softly, cute small chirps, close microphone, isolated, no music."},
+    {"id": "flap", "category": "b", "title": "ぺたぺた", "filename": "flap.wav", "seconds": 4, "prompt": "Big wet flat webbed duck feet walking slowly on a wooden floor, slap, slap, slap, distinct steps, comic, isolated foley, no music."},
+    {"id": "puni", "category": "c", "title": "ぷに", "filename": "puni.wav", "seconds": 2, "prompt": "Small rubber squeaky toy squeezed once, soft short cute squeak, close microphone, isolated sound effect, no music."},
+    {"id": "register", "category": "c", "title": "お支払い", "filename": "register.wav", "seconds": 3, "prompt": "Old cash register opening, bright bell ring and drawer, cha-ching, single, isolated sound effect, no music."},
+    {"id": "flush", "category": "c", "title": "水の流れる音", "filename": "flush.wav", "seconds": 6, "prompt": "Toilet flushing, big rush of water swirling down the drain, then gurgle, close, isolated sound effect, no music."},
+    {"id": "board", "category": "c", "title": "板が倒れる", "filename": "board.wav", "seconds": 3, "prompt": "Light thin wooden signboard falls flat on stone ground, one single clack slap, isolated foley, no music."},
+    {"id": "splat", "category": "c", "title": "べちゃ", "filename": "splat.wav", "seconds": 2, "prompt": "Big soft wet clay lump hitting a face, one heavy wet splat, comic, isolated sound effect, no music."},
+    {"id": "box", "category": "c", "title": "段ボール", "filename": "box.wav", "seconds": 3, "prompt": "Big empty cardboard box dropped on the ground, one hollow thump, isolated foley, no music."},
+    {"id": "rooster2", "category": "b", "title": "雄鶏 その二", "filename": "rooster2.wav", "seconds": 3, "seed": 5, "prompt": "Rooster crowing on a farm in the morning, classic cock a doodle doo, close microphone, loud and clear, one bird, no music."},
+    {"id": "rooster3", "category": "b", "title": "雄鶏 その三", "filename": "rooster3.wav", "seconds": 3, "seed": 77, "prompt": "A single rooster crow, field recording, harsh raspy cockerel call with four syllables, no music."},
+    {"id": "cheer", "category": "c", "title": "掛け声のあと", "filename": "cheer.wav", "seconds": 4, "seed": 9, "prompt": "Small theatre audience applauding warmly, short burst of applause, indoors, no music, no voices."}
+  ]
+}

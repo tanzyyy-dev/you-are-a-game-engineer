@@ -2,14 +2,29 @@
 // in order, keeps the picture fluent on slower devices, and always reports back to the host.
 import * as T from "three";
 import { mixer } from "../audio";
+import type { Delivery } from "../job";
 import { acts, order } from "./acts";
 import { everything } from "./acts/stock";
 import type { Script } from "./clock";
+import type { Gag, Play, Spot } from "./gag";
+import { crewed } from "./gags";
 import { Hud } from "./hud";
 import { tiers } from "./lens";
 import { Stage } from "./stage";
 
 const PATIENCE = 45; // seconds to wait for anything to arrive before giving up
+/** The effects desk, with somebody else's hands on it. */
+function dubbed(desk: ReturnType<typeof mixer>, gags: Gag[]): typeof desk {
+  const { play } = desk,
+    swaps = Object.assign({}, ...gags.map((g) => g.sounds)) as NonNullable<Gag["sounds"]>;
+  return Object.assign(desk, {
+    play: (name: string, gain: number, at?: Spot, o?: Parameters<Play>[3]) => {
+      const to = swaps[name];
+      if (typeof to === "function") to(play, gain, at, o);
+      else play(to ?? name, gain, at, o);
+    },
+  });
+}
 const late = (seconds: number) => new Promise<never>((_, no) => setTimeout(() => no(new Error("timed out")), seconds * 1000));
 
 export async function show(
@@ -17,6 +32,8 @@ export async function show(
   finish: (result: "escape" | "error", stills?: Stage["stills"]) => void,
   closeup: boolean,
   cancelled: () => boolean,
+  /** Who made it, and how far they went. Without it, the film as it was ordered. */
+  delivery?: Delivery,
 ) {
   const canvas = document.querySelector("canvas")!,
     host = canvas.parentElement!;
@@ -33,10 +50,12 @@ export async function show(
   gl.setPixelRatio(1);
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = T.PCFSoftShadowMap;
-  const sound = mixer(),
+  const gags = delivery ? crewed(delivery) : [],
+    sound = dubbed(mixer(), gags),
     hud = new Hud(host),
     stage = new Stage(gl, hud, sound, "/stage", pocket ? 2 : touch ? 1 : 0);
   stage.close = closeup;
+  stage.gags = gags;
 
   let raf = 0,
     prev = 0,
@@ -79,27 +98,38 @@ export async function show(
   document.addEventListener("visibilitychange", hidden);
   canvas.addEventListener("webglcontextlost", lost);
 
+  let main: Script | undefined,
+    lost_ = 0; // scenes in a row that broke off
   function* reel(from: number): Script {
     for (at = from; at < order.length; at++) {
       canvas.dataset.act = order[at];
       yield* acts[order[at]](stage);
+      lost_ = 0;
     }
     done("escape");
   }
+  const roll = (from: number) => stage.run((main = reel(from)));
   /** Leave this room and begin the next; from the last one, go home. */
-  function skip() {
-    if (over || !live) return;
+  function onward() {
     if (at + 1 >= order.length) return done("escape");
     stage.reset();
-    stage.run(reel(at + 1));
+    roll(at + 1);
   }
+  const skip = () => over || !live || onward();
+  // The show goes on: without whatever was happening on the side, or else from the next scene.
+  stage.failed = stage.real.failed = (why, script) => {
+    if (script !== main) return console.error(why);
+    if (++lost_ > 1) return done("error", why);
+    console.error(why);
+    onward();
+  };
 
   // Nothing here asks to be played, but nobody should be held for six minutes either.
   const reins = document.createElement("div");
   reins.className = "reins";
   reins.innerHTML = `<button type="button">次の間へ<i></i></button><button type="button">評価へ進む<i></i><i></i></button>`;
   const [next, home] = reins.querySelectorAll("button");
-  next.onclick = skip;
+  next.onclick = () => void skip();
   home.onclick = () => done("escape");
   let rest = 0;
   const wake = () => {
@@ -190,6 +220,7 @@ export async function show(
   try {
     fit();
     stage.fetch("roof");
+    for (const g of gags) for (const [kind, name] of g.figures ?? []) stage.soon(kind, name);
     await Promise.race([stage.open(), late(PATIENCE)]);
     if (!cancelled() && !over) await stage.rehearse(everything(stage));
     if (cancelled() || over) {
@@ -198,7 +229,7 @@ export async function show(
     }
     hud.faces(stage.portrait(stage.cast.ninja, "keen"), stage.portrait(stage.cast.princess, "calm"));
     stage.reset();
-    stage.run(reel(0));
+    roll(0);
     prev = performance.now();
     raf = requestAnimationFrame(tick);
   } catch (err) {

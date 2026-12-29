@@ -60,10 +60,12 @@ export function* shaft(s: Stage): Script {
   s.subject = hime;
   s.eye.cut(fixed([0.75, 1.02, 4.0], [0.0, 0.88, 0.2], 40, { creep: [0, 0, -0.05], blur: 0.1 }));
   s.run(rise(s, 0.3));
-  yield* revolve(s, turn, -Math.PI, 0.85, [
-    { who: ninja, x: 0.52, z: -0.7, face: 0 },
-    { who: hime, x: -0.1, z: -0.64, face: 0 },
-  ]);
+  yield* s.beat("shaft.out", function* () {
+    yield* revolve(s, turn, -Math.PI, 0.85, [
+      { who: ninja, x: 0.52, z: -0.7, face: 0 },
+      { who: hime, x: -0.1, z: -0.64, face: 0 },
+    ]);
+  }, { turn });
   s.sound.play("thud", 0.5, V(0, 1, 0), { rate: 0.9 });
   s.eye.kick(0.2);
   yield 0.35;
@@ -138,6 +140,7 @@ export function* shaft(s: Stage): Script {
   yield 0.5;
 
   // --- down
+  yield* s.beat("shaft.slip");
   hime.look();
   s.say("slip", hime);
   s.sound.play("snap", 1, V(0, 0, 4.6), { rate: 0.8 });
@@ -182,6 +185,7 @@ export function* shaft(s: Stage): Script {
   });
   s.slow(0.42, 1.25);
   s.sound.play("whoosh", 0.7, hime.pos, { rate: 0.6 });
+  yield* s.beat("shaft.fall");
   yield () => since > 0.42;
   // Got her: two arms, one fist, and nothing under either of them.
   fell.on = false;
@@ -210,13 +214,16 @@ export function* shaft(s: Stage): Script {
     q.fov = 51 - 3 * t;
     q.roll = -0.1;
   });
-  s.lens.rush = 0.3;
-  s.say("gotcha", ninja);
-  s.sound.play("clap", 0.9, hime.pos, { rate: 0.8 });
-  s.sound.play("clash", 0.25, hime.pos, { rate: 1.6 });
-  s.hit(0.16, 0.45);
-  s.slow(0.1, 1.05);
-  yield* s.pause(0.95);
+  yield* s.beat("shaft.catch", function* () {
+    s.lens.rush = 0.3;
+    s.say("gotcha", ninja);
+    s.sound.play("clap", 0.9, hime.pos, { rate: 0.8 });
+    s.sound.play("clash", 0.25, hime.pos, { rate: 1.6 });
+    s.hit(0.16, 0.45);
+    s.slow(0.1, 1.05);
+    yield* s.pause(0.95);
+    yield* s.linger(0.1);
+  }, { hands });
   s.lens.rush = 0;
 
   // --- the hook
@@ -248,7 +255,10 @@ export function* shaft(s: Stage): Script {
   };
   s.each.add(cord);
   hands.k = hands.to = 0;
-  const fuss = carry(ninja, hime);
+  let fuss = { k: 1 };
+  yield* s.beat("shaft.carry", function* () {
+    fuss = carry(ninja, hime);
+  });
   hime.up.set(0, 1, 0);
   hime.feel({ ...looks.fear, mouth: 0.7 }, 60);
   ninja.look(RING);
@@ -364,7 +374,7 @@ export function* shaft(s: Stage): Script {
   s.sound.level(0.35, 0.8);
   yield 0.4;
   fuss.k = 0.2;
-  yield* setDown(s, ninja, hime, V(-0.68, 0, 15.3), 0.4, 0.35);
+  yield* s.beat("shaft.down", () => setDown(s, ninja, hime, V(-0.68, 0, 15.3), 0.4, 0.35));
 
   // --- somebody else is still at it
   s.hud.film(true);

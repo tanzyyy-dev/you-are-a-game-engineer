@@ -321,7 +321,11 @@ def body_parts():
         out.append(sweep("ropeend", [(0.09, 0.87, 0.35), (x + 0.02, 0.8, 0.43), (x, 0.87 - dy, 0.47)], lambda t: (0.026 + 0.004 * np.sin(t * 40), 0.026 + 0.016 * step(0.82, 1.0, t)), rp, "hips", n=22, ring=10))
     kn = ball(0.07, 0.055, 0.05).at(0.09, 0.875, 0.355).push(lambda P: 0.009 * np.sin((P[:, 0] + P[:, 1]) * 110), 0.02)
     out.append(sculpt("ropeknot", kn, 0.0115, 420, rp, bone="hips"))
-    # Great shoulder shields, riding on the outside of the upper arm.
+    return out + shields()
+
+
+def shields():
+    """Great shoulder shields, riding on the outside of the upper arm."""
     S1, H = MA @ ninja.S + DA, ninja.HAND
     top = 1.56
 
@@ -345,7 +349,7 @@ def body_parts():
     sd = [sculpt("sode", shield(False), 0.0108, 2200, brush.lacquer_with(BLACK, shield(True), pl), bone="sodeL", fine=shield(True), dens=1.2)]
     arc = [tuple(S1 + H @ V(0.264 * np.sin(t), -0.152, 0.264 * np.cos(t) - 0.03)) for t in np.linspace(-0.98, 0.98, 9)]
     caps = [sweep("cap", arc, lambda t: (0.02, 0.026), brush.gold(), "sodeL", n=14, ring=8, power=3)]
-    return out + sd + caps + mirrored(sd + caps)
+    return sd + caps + mirrored(sd + caps)
 
 
 def lacquer_with(c, shape, extra):

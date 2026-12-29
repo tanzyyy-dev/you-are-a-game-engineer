@@ -9,20 +9,23 @@ import { Fx } from "./fx";
 import { Hud, type Who } from "./hud";
 import { CUT, Lens, type Grade, type Tier } from "./lens";
 import { tone, type Look, type Mood } from "./face";
+import type { Gag } from "./gag";
 import { ease } from "./moves";
 import { Props } from "./props";
 import { Puppet } from "./puppet";
 import { Scarf } from "./scarf";
 import { Glow, Shelf, StageSet } from "./set";
 import { Mist, Sky, Water, type SkyLook } from "./sky";
-import { book } from "./needs";
+import { book, spare } from "./needs";
 import type { mixer, Tread } from "../audio";
+import type { JobId, Maker } from "../job";
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const { clamp, damp } = T.MathUtils;
+function* nothing(): Script {}
 type Num3 = [number, number, number];
 export type LineId = keyof typeof book;
-const lines = book as Record<string, { who: Who; text: string; sec: number; loud: string; vowel: string }>;
+const lines = { ...book, ...spare } as Record<string, { who: Who; text: string; sec: number; loud: string; vowel: string }>;
 
 /** How a baked set is to be lit and heard. */
 export type Place = {
@@ -45,6 +48,9 @@ export type Place = {
   echo: number;
   grade?: Partial<{ exposure: number; saturation: number; shadow: number; gain: number }>;
 };
+
+export type Still = { name: string; picture: HTMLCanvasElement; by?: { job: JobId; maker: Maker } };
+type Overlay = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
 type Link = { a: Actor; b: Actor; sa: "L" | "R"; sb: "L" | "R"; k: number; to: number; at: T.Vector3 };
 
@@ -72,6 +78,8 @@ export class Stage extends Clock {
   floor = 0;
   /** What the client's director asked for at the great sword: the hero's face, or the blade. */
   close = true;
+  /** Whatever the team has done to the film; nothing, if it is the one that was ordered. */
+  gags: Gag[] = [];
   /** The light kept beside the lens for faces; 0 leaves them silhouettes. */
   near = 1;
   private key = new T.DirectionalLight(0xa9c4ff, 1.5);
@@ -94,7 +102,7 @@ export class Stage extends Clock {
   blank!: T.WebGLRenderTarget;
   private stock?: T.Object3D;
   private pictures = new Map<string, T.CanvasTexture>();
-  private talk?: { who?: Actor; line: string; from: number; till: number };
+  private talk?: { who?: Actor; lips: string; from: number; till: number };
   private cutting?: Actor;
   private dir: string;
 
@@ -149,6 +157,10 @@ export class Stage extends Clock {
     }
     this.red.envMap = this.air;
     this.props = await Props.load(`${this.dir}/props.bin`, this.shelf);
+    if (this.gags.length) await this.props.more(`${this.dir}/gags.bin`, this.shelf);
+    this.props.swaps = Object.assign({}, ...this.gags.map((g) => g.props));
+    this.props.soft = new Set(this.gags.flatMap((g) => g.soft ?? []));
+    this.hud.words = Object.assign({}, ...this.gags.map((g) => g.words));
     this.props.lit(this.air);
     return [ninja, princess];
   }
@@ -219,6 +231,8 @@ export class Stage extends Clock {
     return t;
   }
   async recruit(kind: string, name = kind) {
+    // Somebody else may have been cast in the part.
+    for (const g of this.gags) kind = g.guise?.[kind] ?? kind;
     const a = new Actor(await Puppet.load(kind, this.dir, this.size > 1), name);
     this.cast[name] = a;
     a.onStep = this.tread(a);
@@ -326,6 +340,7 @@ export class Stage extends Clock {
     }
     this.eye.box = place.bounds ? new T.Box3(V(...place.bounds[0]), V(...place.bounds[1])) : undefined;
     this.sound.space(place.echo);
+    yield* this.beat(`${place.set}.set`);
   }
   /** Take a picture of the room with nobody in it. Lights stay on, so that the same programs serve:
    *  a set ignores them, and for once their shadows too. */
@@ -409,6 +424,37 @@ export class Stage extends Clock {
     this.leave();
   }
 
+  // --- what else may happen --------------------------------------------------
+  /** A moment in the script that a gag may play with. A gag that breaks is dropped on the spot, and
+   *  the moment goes ahead as written. */
+  *beat(name: string, as: () => Script = nothing, kit?: unknown): Script {
+    const who = this.gags.filter((g) => g.beats?.[name]);
+    const from = (i: number): (() => Script) => {
+      if (i === who.length) return as;
+      const next = from(i + 1),
+        s = this;
+      return function* () {
+        let played = false,
+          theirs = true;
+        const play = function* () {
+          played = true;
+          theirs = false;
+          yield* next();
+          theirs = true;
+        };
+        try {
+          yield* who[i].beats![name](s, play, kit);
+        } catch (why) {
+          if (!theirs) throw why;
+          console.error(name, why);
+          s.gags = s.gags.filter((g) => g !== who[i]);
+          if (!played) yield* next();
+        }
+      };
+    };
+    yield* from(0)();
+  }
+
   // --- direction -------------------------------------------------------------
   /** The world runs at `rate` for so many real seconds. */
   slow(rate: number, seconds: number) {
@@ -433,16 +479,34 @@ export class Stage extends Clock {
   }
   /** Begin a line; returns how long it takes. */
   say(line: string, who?: Actor) {
+    const meant = lines[line]?.sec;
+    for (const g of this.gags) line = g.lines?.[line] ?? line;
     const l = lines[line] ?? { who: "ninja", text: line, sec: 1.4, loud: "", vowel: "" };
-    this.sound.say(line);
+    // Somebody else's voice may be heard under the same words.
+    let lips = line;
+    for (const g of this.gags) lips = g.dub?.(lips, l.who) ?? lips;
+    const sec = Math.max(l.sec, lines[lips]?.sec ?? 0);
+    this.extra = Math.max(0, sec - (meant ?? sec));
+    this.sound.say(lips);
     this.hud.say(l.who, l.text);
     const a = who ?? this.cast[l.who];
     if (this.talk?.who) this.talk.who.p.voice = 0;
-    this.talk = { who: a, line, from: this.real.time, till: this.real.time + l.sec };
-    return l.sec;
+    this.talk = { who: a, lips, from: this.real.time, till: this.real.time + sec };
+    return sec;
   }
   *speak(line: string, after = 0.12, who?: Actor): Script {
     yield* this.pause(this.say(line, who) + after);
+    this.extra = 0;
+  }
+  private extra = 0;
+  /** The script's pauses were made for the script's lines. If somebody has just been given more to
+   *  say, let them finish; at this pace, if the world was running slow. */
+  *linger(rate?: number): Script {
+    const t = this.extra;
+    this.extra = 0;
+    if (!t) return;
+    if (rate) this.slow(rate, t + 0.1);
+    yield* this.pause(t);
   }
   /** Hands meet wherever the two of them can reach. */
   link(a: Actor, sa: "L" | "R", b: Actor, sb: "L" | "R") {
@@ -503,6 +567,13 @@ export class Stage extends Clock {
     this.extras.add(...o);
     return o[0];
   }
+  /** Something to make a new thing of, lit by whatever room this is. */
+  matter(o: T.MeshStandardMaterialParameters = {}) {
+    const m = new T.MeshStandardMaterial({ roughness: 0.6, ...o });
+    m.envMap = this.air;
+    m.envMapIntensity *= (this.place?.env ?? 1.2) * 0.6;
+    return m;
+  }
 
   // --- one frame -------------------------------------------------------------
   advance(raw: number) {
@@ -529,7 +600,13 @@ export class Stage extends Clock {
       a.p.follow(dt);
     }
     this.cloth(dt);
-    for (const f of this.each) f(dt);
+    for (const f of this.each)
+      try {
+        f(dt);
+      } catch (why) {
+        this.each.delete(f);
+        console.error(why);
+      }
     this.eye.update(real);
     this.light(real);
     const px = this.gl.domElement.height / 900;
@@ -560,7 +637,7 @@ export class Stage extends Clock {
   private speech() {
     const t = this.talk;
     if (!t) return;
-    const l = lines[t.line];
+    const l = lines[t.lips];
     const now = this.real.time;
     if (now >= t.till) {
       if (t.who) t.who.p.voice = 0;
@@ -682,24 +759,30 @@ export class Stage extends Clock {
     l.aperture = this.eye.shot.blur;
     l.render(this.scene, this.eye.cam, this.grade, this.real.time);
     if (this.keep) this.develop(this.keep);
-    this.keep = "";
+    this.keep = undefined;
   }
   /** Moments worth keeping, for whoever talks about the film afterwards. */
-  stills: { name: string; picture: HTMLCanvasElement }[] = [];
-  private keep = "";
-  /** Take a photograph of the next picture. */
-  snap(name: string) {
-    this.keep = name;
+  stills: Still[] = [];
+  private keep?: Omit<Still, "picture"> & { over?: Overlay };
+  /** Take a photograph of the next picture. by: whose doing it is, if anybody's; over: what lay on
+   *  the glass at the time, to be drawn in by hand. */
+  snap(name: string, by?: Still["by"], over?: Overlay) {
+    // The picture the script asks for may have turned out to be of something else.
+    const g = by ? undefined : this.gags.find((g) => g.stills?.[name]);
+    if (g) [name, by] = [g.stills![name], g.finale ? undefined : g];
+    this.keep = { name, by: by && { job: by.job, maker: by.maker }, over };
   }
-  private develop(name: string) {
+  private develop({ name, by, over }: NonNullable<Stage["keep"]>) {
     const from = this.gl.domElement,
       picture = document.createElement("canvas"),
       w = Math.min(from.width, from.height * 1.6),
       h = w / 1.6;
     picture.width = 800;
     picture.height = 500;
-    picture.getContext("2d")!.drawImage(from, (from.width - w) / 2, (from.height - h) * 0.45, w, h, 0, 0, 800, 500);
-    this.stills = [...this.stills.filter((s) => s.name !== name), { name, picture }];
+    const g = picture.getContext("2d")!;
+    g.drawImage(from, (from.width - w) / 2, (from.height - h) * 0.45, w, h, 0, 0, 800, 500);
+    over?.(g, 800, 500);
+    this.stills = [...this.stills.filter((s) => s.name !== name), { name, picture, by }];
   }
   /** Small round portraits for the interface, taken from the figures themselves. */
   portrait(a: Actor, mood: Mood, size = 192) {

@@ -102,6 +102,7 @@ export function* cell(s: Stage): Script {
   yield 1.0;
   ninja.feel("keen");
   yield 0.5;
+  yield* s.beat("cell.hang");
 
   // --- the longest arm in the castle
   s.hud.film(false);
@@ -225,6 +226,7 @@ export function* cell(s: Stage): Script {
   s.subject = guard;
   s.eye.cut(face(guard, [-0.18, 0, 1.45], 30, { creep: [0, 0, -0.06], aim: [0, -0.04, 0] }));
   yield 0.8;
+  yield* s.beat("cell.wake");
   // ...and he is gone again.
   guard.feel({ ...looks.sleep, mouth: 0.25 }, 3.5);
   guard.play(asleep, 0.35);
@@ -302,16 +304,18 @@ export function* cell(s: Stage): Script {
   hime.play({ ...poses.clutch, lo: 0.4, lu: -0.62, lf: 0.1, ro: 0.4, ru: -0.62, rf: 0.1, li: 1, lr: 1, ri: 1, rr: 1, bend: 0.06 }, 0.2);
   s.eye.cut(face(hime, [0.42, -0.06, 1.55], 29, { yaw: Math.PI, blur: 0.3, creep: [-0.03, 0, -0.03], aim: [0, -0.05, 0] }));
   yield 0.4;
-  s.say("late", hime);
-  hime.feel({ ...looks.keen, open: 0.95, tilt: 0.8, brow: -0.35, wet: 1, blush: 0.9, smile: -0.7, wide: 0.6 }, 12);
-  yield 1.0;
-  hime.turn(Math.PI - 0.6, 6);
-  hime.look();
-  yield 0.75;
-  hime.turn(Math.PI - 0.1, 5);
-  hime.look(ninja);
-  hime.feel({ ...looks.soft, wet: 1, blush: 0.8, tilt: -0.7, brow: 0.35 }, 5);
-  yield 2.1;
+  yield* s.beat("cell.late", function* () {
+    s.say("late", hime);
+    hime.feel({ ...looks.keen, open: 0.95, tilt: 0.8, brow: -0.35, wet: 1, blush: 0.9, smile: -0.7, wide: 0.6 }, 12);
+    yield 1.0;
+    hime.turn(Math.PI - 0.6, 6);
+    hime.look();
+    yield 0.75;
+    hime.turn(Math.PI - 0.1, 5);
+    hime.look(ninja);
+    hime.feel({ ...looks.soft, wet: 1, blush: 0.8, tilt: -0.7, brow: 0.35 }, 5);
+    yield 2.1;
+  });
 
   // An order, a hand, a wink.
   s.subject = ninja;

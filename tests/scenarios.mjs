@@ -13,7 +13,7 @@ try {
     ["sealed", { secret: false }, "脱出経路"],
     ["steel", { gateOpen: true, reach: 4 }, "罠で負傷"],
     ["sentry", { guardSpeed: 4 }, "脱出経路"],
-    ["direct", { gateOpen: true }, "B END"],
+    ["direct", { gateOpen: true }, "試作 END"],
   ]) {
     const page = await browser.newPage({
       viewport: { width: 730, height: 470 },
@@ -40,9 +40,9 @@ try {
     await page.locator("#sound").click();
     const go = () => page.locator(".go").first().click();
     await go();
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < 6; j++) {
       // Hurry everyone and this is what they hand in.
-      await page.locator('[data-e="0"]').click();
+      await page.locator('[data-pick$=".0"]').first().click();
       await go();
       while (await page.locator(".log").count()) await go();
     }
@@ -51,7 +51,7 @@ try {
       .getByText(expected, { exact: false })
       .waitFor({ timeout: 40000 });
     await page
-      .getByText(label === "direct" ? "B END" : "GAME OVER", {
+      .getByText(label === "direct" ? "試作 END" : "GAME OVER", {
         exact: false,
       })
       .waitFor();

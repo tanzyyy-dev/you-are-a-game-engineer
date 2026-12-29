@@ -59,6 +59,8 @@ function spears(s: Stage) {
   };
   s.each.add(update);
   return {
+    spots,
+    poles,
     /** Up they come, wherever chance has put them, except across a face as seen from this lens. */
     burst: (lens: T.Vector3, faces: T.Vector3[]) => {
       for (const o of spots) {
@@ -186,7 +188,7 @@ export function* corridor(s: Stage): Script {
   hime.play("clutch", 0.05);
   s.eye.kick(0.25);
   yield 0.12;
-  yield* s.cutin({ who: ninja, line: "wait", shout: "待て。", mood: "keen", side: -1 });
+  yield* s.beat("corridor.wait", () => s.cutin({ who: ninja, line: "wait", shout: "待て。", mood: "keen", side: -1 }));
   hime.feel("fear");
   hime.unfollow();
 
@@ -259,6 +261,7 @@ export function* corridor(s: Stage): Script {
   }
   s.stop(breath);
   yield 1.15;
+  yield* s.beat("corridor.hush");
 
   // Nothing? She leans out to see.
   s.hud.film(true);
@@ -272,44 +275,48 @@ export function* corridor(s: Stage): Script {
   yield 2.05;
 
   // Everything.
-  s.eye.cut(fixed([0.22, 2.32, 8.7], [0.03, 0.3, 12.7], 56)); // from above: the whole floor goes
-  const lens = V(0.3, 0.86, 12.95);
-  trap.burst(lens, [ninja, hime].map((a) => a.p.where("head", V(), 0, 0.1, 0.3)));
-  s.sound.play("burst", 1, V(0, 0, 13), { vary: 0.02 });
-  s.sound.play("spears", 0.8, V(0, 0, 12.4));
-  s.eye.kick(1);
-  s.lens.split = 0.45;
-  s.fx.flash(V(0, 1, 13), 0xffdfb0, 2.5, 6);
-  ninja.play("startle", 0.03);
-  ninja.feel("shock", 60);
-  hime.play("startle", 0.03);
-  hime.feel("shock", 60);
-  s.real.run(s.real.tween(0.28, (k) => (s.lens.split = 0.45 * (1 - k))));
-  yield 0.54;
-  s.eye.cut(fixed(lens.toArray(), [0.08, 0.84, EDGE], 40, { creep: [-0.03, 0, -0.35] }));
-  s.eye.kick(0.85);
-  yield 0.68;
-  s.snap("竹槍");
-  yield 0.32;
+  yield* s.beat("corridor.burst", function* () {
+    s.eye.cut(fixed([0.22, 2.32, 8.7], [0.03, 0.3, 12.7], 56)); // from above: the whole floor goes
+    const lens = V(0.3, 0.86, 12.95);
+    trap.burst(lens, [ninja, hime].map((a) => a.p.where("head", V(), 0, 0.1, 0.3)));
+    s.sound.play("burst", 1, V(0, 0, 13), { vary: 0.02 });
+    s.sound.play("spears", 0.8, V(0, 0, 12.4));
+    s.eye.kick(1);
+    s.lens.split = 0.45;
+    s.fx.flash(V(0, 1, 13), 0xffdfb0, 2.5, 6);
+    ninja.play("startle", 0.03);
+    ninja.feel("shock", 60);
+    hime.play("startle", 0.03);
+    hime.feel("shock", 60);
+    s.real.run(s.real.tween(0.28, (k) => (s.lens.split = 0.45 * (1 - k))));
+    yield 0.54;
+    s.eye.cut(fixed(lens.toArray(), [0.08, 0.84, EDGE], 40, { creep: [-0.03, 0, -0.35] }));
+    s.eye.kick(0.85);
+    yield 0.68;
+    s.snap("竹槍");
+    yield 0.32;
+  }, { trap });
   // One more, for luck.
-  s.eye.cut(fixed([1.3, 1.02, EDGE + 0.4], [-0.16, 0.98, EDGE + 0.17], 37, { creep: [-0.06, 0, 0], blur: 0.24 }));
-  ninja.play({ ...poses.frozen, nod: 0 }, 0.08);
-  ninja.look([-0.13, 1.0, EDGE + 2.4]);
-  const nose = () => ninja.p.where("head", V(), 0, 0.2, 0.36).z;
-  yield 0.55;
-  trap.last(nose() + 0.06);
-  s.sound.play("spears", 0.7, ninja.pos, { rate: 1.35 });
-  s.sound.play("stick", 0.5, ninja.pos, { rate: 1.3 });
-  s.hit(0.05, 0.55);
-  ninja.play({ ...poses.frozen, z: -0.03, bend: -0.16 }, 0.03);
-  ninja.feel({ open: 1.3, wink: 0, happy: 0, slant: 0, squint: 0, iris: 0.5, gx: 0, gy: 0, brow: 0.7, tilt: 0.1, mouth: 0, wide: 0.7, smile: -0.2, round: 0, teeth: 0, blush: 0, wet: 0, pale: 0.6 }, 60);
-  yield 1.35;
+  yield* s.beat("corridor.nose", function* () {
+    s.eye.cut(fixed([1.3, 1.02, EDGE + 0.4], [-0.16, 0.98, EDGE + 0.17], 37, { creep: [-0.06, 0, 0], blur: 0.24 }));
+    ninja.play({ ...poses.frozen, nod: 0 }, 0.08);
+    ninja.look([-0.13, 1.0, EDGE + 2.4]);
+    const nose = () => ninja.p.where("head", V(), 0, 0.2, 0.36).z;
+    yield 0.55;
+    trap.last(nose() + 0.06);
+    s.sound.play("spears", 0.7, ninja.pos, { rate: 1.35 });
+    s.sound.play("stick", 0.5, ninja.pos, { rate: 1.3 });
+    s.hit(0.05, 0.55);
+    ninja.play({ ...poses.frozen, z: -0.03, bend: -0.16 }, 0.03);
+    ninja.feel({ open: 1.3, wink: 0, happy: 0, slant: 0, squint: 0, iris: 0.5, gx: 0, gy: 0, brow: 0.7, tilt: 0.1, mouth: 0, wide: 0.7, smile: -0.2, round: 0, teeth: 0, blush: 0, wet: 0, pale: 0.6 }, 60);
+    yield 1.35;
+  }, { trap });
   hime.play("clutch", 0.1);
   hime.look([-0.1, 1, EDGE + 0.5]);
   hime.feel("fear", 9);
   s.eye.cut(beside(hime, [-0.62, 0.9, 1.75], [-0.05, 0.86, 0.1], 31, { blur: 0.3, yaw: 0 }));
   yield 0.25;
-  yield* s.speak("breath", 0.05);
+  yield* s.beat("corridor.breath", () => s.speak("breath", 0.05));
 
   // The noise has been heard.
   s.sound.cue("danger", { now: true });
@@ -343,97 +350,101 @@ export function* corridor(s: Stage): Script {
   ninja.feel("keen", 20);
   s.eye.cut(follow(ninja, { back: 2.5, up: 1.1, side: 0.55, look: 1.35, ahead: 1.8, fov: 54, yaw: -0.16, lag: 7 }));
   yield 0.5;
-  s.hud.ask("壁", "壁を走る", 0.85, true);
-  yield 0.9;
-  s.hud.press();
-  s.say("pardon", ninja);
-  hime.look();
-  ninja.look();
-  ninja.turn(0, 14);
-  s.fx.dust(ninja.pos, 6, { spread: 0.8 });
-  s.sound.play("silk", 0.7, ninja.pos);
-  ninja.play("crouch", 0.05);
-  yield 0.16;
-  carry(ninja, hime);
-  hime.feel("shock", 40);
-  yield 0.34;
+  yield* s.beat("corridor.cross", function* () {
+    s.hud.ask("壁", "壁を走る", 0.85, true);
+    yield 0.9;
+    s.hud.press();
+    s.say("pardon", ninja);
+    hime.look();
+    ninja.look();
+    ninja.turn(0, 14);
+    s.fx.dust(ninja.pos, 6, { spread: 0.8 });
+    s.sound.play("silk", 0.7, ninja.pos);
+    ninja.play("crouch", 0.05);
+    yield 0.16;
+    carry(ninja, hime);
+    hime.feel("shock", 40);
+    yield 0.34;
 
-  // Along the wall, above the points.
-  const X = V(1, 0.12, 0).normalize(),
-    U = V(0, 1, 0),
-    mid = V(0.75, 0.65, 0).normalize(),
-    z0 = ninja.pos.z;
-  ninja.play({ ...poses.ready, pitch: 0.3 }, 0.05);
-  ninja.gait = gaits.dash;
-  s.eye.cut((q) => {
-    // Ahead of them at first; they sweep past the lens.
-    const z = ninja.pos.z,
-      k = smoothstep(z, 12.2, 16.6);
-    q.at.set(1.2 - 0.25 * k, 1.5 + 0.12 * k, z + 2.35 - 2.9 * k);
-    q.to.set(-0.8 + 0.2 * k, ninja.pos.y * 0.62 + 0.62, z + 0.1 + 0.55 * k);
-    q.fov = 58 + 6 * k;
-    q.roll = 0.1 * smoothstep(z, 10, 11.5) * smoothstep(17.6, 16, z);
-  });
-  s.lens.rush = 0.22;
-  s.run(
-    (function* (): Script {
-      yield 0.2;
-      s.say("eek", hime);
-      s.sound.play("whoosh", 0.6, ninja.pos);
-      yield 0.12;
-      s.slow(0.26, 1.5);
-    })(),
-  );
-  let foot = 0;
-  yield* ride(
-    s,
-    ninja,
-    [
-      [V(-0.13, 0, z0), U, 0],
-      [V(-0.55, 0.12, z0 + 0.45), U, 0.12],
-      [V(-1.1, 1.0, 10.75), mid, 0.27],
-      [V(-1.45, 1.8, 11.5), X, 0.4],
-      [V(-1.46, 2.02, 13.0), X, 0.6],
-      [V(-1.46, 1.98, 14.8), X, 0.83],
-      [V(-1.4, 1.75, 16.3), X, 1.02],
-      [V(-0.85, 1.0, 17.4), mid, 1.18],
-      [V(-0.3, 0, 18.3), U, 1.34],
-    ],
-    () => {
-      ninja.yaw = 0;
-      hime.look([-0.4, 1.0, ninja.pos.z + 3]);
-      const on = ninja.pos.x < -1.3;
-      if (on && s.time - foot > 0.085) {
-        foot = s.time;
-        s.sound.play("wood", 0.5, ninja.pos, { rate: 1.15 });
-        s.fx.dust(V(-1.46, ninja.pos.y, ninja.pos.z - 0.1), 2, { spread: 0.35, size: 0.06, alpha: 0.35, floor: -9, dir: V(0.6, 0, -0.6) });
-      }
-    },
-  );
-  // Down, and a long skid into the moonlight.
-  s.lens.rush = 0;
-  s.eye.cut(fixed([0.95, 0.5, 22.7], ninja, 40, { look: 0.62, lag: 14, creep: [-0.05, 0.02, 0.1] }));
-  s.sound.play("thud", 0.5, ninja.pos, { rate: 1.5 });
-  s.eye.kick(0.4);
-  s.fx.dust(ninja.pos, 12, { spread: 1.2, size: 0.13 });
-  ninja.gait = gaits.sneak;
-  ninja.speed = 0;
-  ninja.play({ ...poses.skid, yaw: 0.2, twist: -0.1 }, 0.04);
-  s.run(
-    (function* (): Script {
-      for (let i = 0; i < 8; i++) {
-        s.fx.dust(ninja.pos, 2, { spread: 0.5, dir: V(0, 0.2, 1.2) });
-        yield 0.07;
-      }
-    })(),
-  );
-  yield* s.tween(0.75, (k) => (ninja.pos.z = 18.3 + 1.6 * k), "out");
-  s.hud.press("見事");
-  s.hud.sense(0.3);
+    // Along the wall, above the points.
+    const X = V(1, 0.12, 0).normalize(),
+      U = V(0, 1, 0),
+      mid = V(0.75, 0.65, 0).normalize(),
+      z0 = ninja.pos.z;
+    ninja.play({ ...poses.ready, pitch: 0.3 }, 0.05);
+    ninja.gait = gaits.dash;
+    s.eye.cut((q) => {
+      // Ahead of them at first; they sweep past the lens.
+      const z = ninja.pos.z,
+        k = smoothstep(z, 12.2, 16.6);
+      q.at.set(1.2 - 0.25 * k, 1.5 + 0.12 * k, z + 2.35 - 2.9 * k);
+      q.to.set(-0.8 + 0.2 * k, ninja.pos.y * 0.62 + 0.62, z + 0.1 + 0.55 * k);
+      q.fov = 58 + 6 * k;
+      q.roll = 0.1 * smoothstep(z, 10, 11.5) * smoothstep(17.6, 16, z);
+    });
+    s.lens.rush = 0.22;
+    s.run(
+      (function* (): Script {
+        yield 0.2;
+        s.say("eek", hime);
+        s.sound.play("whoosh", 0.6, ninja.pos);
+        yield 0.12;
+        s.slow(0.26, 1.5);
+      })(),
+    );
+    let foot = 0;
+    yield* ride(
+      s,
+      ninja,
+      [
+        [V(-0.13, 0, z0), U, 0],
+        [V(-0.55, 0.12, z0 + 0.45), U, 0.12],
+        [V(-1.1, 1.0, 10.75), mid, 0.27],
+        [V(-1.45, 1.8, 11.5), X, 0.4],
+        [V(-1.46, 2.02, 13.0), X, 0.6],
+        [V(-1.46, 1.98, 14.8), X, 0.83],
+        [V(-1.4, 1.75, 16.3), X, 1.02],
+        [V(-0.85, 1.0, 17.4), mid, 1.18],
+        [V(-0.3, 0, 18.3), U, 1.34],
+      ],
+      () => {
+        ninja.yaw = 0;
+        hime.look([-0.4, 1.0, ninja.pos.z + 3]);
+        const on = ninja.pos.x < -1.3;
+        if (on && s.time - foot > 0.085) {
+          foot = s.time;
+          s.sound.play("wood", 0.5, ninja.pos, { rate: 1.15 });
+          s.fx.dust(V(-1.46, ninja.pos.y, ninja.pos.z - 0.1), 2, { spread: 0.35, size: 0.06, alpha: 0.35, floor: -9, dir: V(0.6, 0, -0.6) });
+        }
+      },
+    );
+    // Down, and a long skid into the moonlight.
+    s.lens.rush = 0;
+    s.eye.cut(fixed([0.95, 0.5, 22.7], ninja, 40, { look: 0.62, lag: 14, creep: [-0.05, 0.02, 0.1] }));
+    s.sound.play("thud", 0.5, ninja.pos, { rate: 1.5 });
+    s.eye.kick(0.4);
+    s.fx.dust(ninja.pos, 12, { spread: 1.2, size: 0.13 });
+    ninja.gait = gaits.sneak;
+    ninja.speed = 0;
+    ninja.play({ ...poses.skid, yaw: 0.2, twist: -0.1 }, 0.04);
+    s.run(
+      (function* (): Script {
+        for (let i = 0; i < 8; i++) {
+          s.fx.dust(ninja.pos, 2, { spread: 0.5, dir: V(0, 0.2, 1.2) });
+          yield 0.07;
+        }
+      })(),
+    );
+    yield* s.tween(0.75, (k) => (ninja.pos.z = 18.3 + 1.6 * k), "out");
+    s.hud.press("見事");
+    s.hud.sense(0.3);
+    s.each.delete(hunt);
+    glare.removeFromParent();
+    yield 0.35;
+    yield* setDown(s, ninja, hime, V(-0.98, 0, 20.0), 0.35);
+  }, { trap });
   s.each.delete(hunt);
   glare.removeFromParent();
-  yield 0.35;
-  yield* setDown(s, ninja, hime, V(-0.98, 0, 20.0), 0.35);
   ninja.play("stand", 0.16);
   ninja.turn(-0.5, 8);
   ninja.look(hime);

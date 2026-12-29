@@ -15,9 +15,9 @@ def begin(s, name):
     s.node = s.pivot(name, (0, 0, 0))
 
 
-def spear(s):
+def spear(s, name="spear"):
     """Green bamboo cut to a point; the foot of the pole is at y = 0."""
-    begin(s, "spear")
+    begin(s, name)
     r = 0.026
     prof = [(0, 0)]
     for k in range(6):

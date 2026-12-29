@@ -1,9 +1,11 @@
 // Everything the escape can be heard to do, in roughly the order it is first needed: the
 // curtain can rise while the rest is still on its way.
 import book from "./lines.json" with { type: "json" };
+import spare from "./gags/lines.json" with { type: "json" };
 import { takes } from "../audio.ts";
 
-export { book };
+/** What the script says, and what gets said instead when the script has been through other hands. */
+export { book, spare };
 export const sounds = [
   // The roof, before anyone speaks.
   "prologue", "night", ...takes(["tile", "mat"]), "say_vow", "silk", "clap", "gust", "drum", "whoosh",

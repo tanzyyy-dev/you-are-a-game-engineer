@@ -38,6 +38,11 @@ export class Eye {
   private clock = 0;
   hand = 0.35; // how much a held camera breathes
   private held = 0.35;
+  /** How many cuts there have been: some people change things whenever nobody is looking. */
+  cuts = 0;
+  /** Somebody else has the camera. The film goes on being shot, only not by this one. */
+  other?: Rig;
+  private otherT = 0;
   /** Volume the lens must stay inside; keeps it out of walls. */
   box?: T.Box3;
   aspect = 16 / 9;
@@ -46,6 +51,7 @@ export class Eye {
     this.rig = rig;
     this.t = 0;
     this.old = undefined;
+    this.cuts++;
   }
   glide(rig: Rig, time = 0.9, e: Ease = "soft") {
     this.old = { rig: this.rig, t: this.t, shot: new Shot().copy(this.shot), k: 0, time, e };
@@ -72,6 +78,11 @@ export class Eye {
       for (const c of ["fov", "roll", "focus", "blur"] as const) this.shot[c] = lerp(o.shot[c], s[c], k);
       if (o.k >= 1) this.old = undefined;
     } else this.shot.copy(s);
+    if (this.other) {
+      const o = this.shot;
+      o.roll = o.focus = o.blur = 0;
+      this.other(o, (this.otherT += dt), dt);
+    } else this.otherT = 0;
     const c = this.cam,
       q = this.shot;
     if (this.box) this.box.clampPoint(q.at, q.at);

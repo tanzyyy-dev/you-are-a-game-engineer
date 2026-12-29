@@ -1,0 +1,83 @@
+// What the client has to say about it. They describe what they saw; whose doing it was, the
+// player will have to work out.
+import { jobs, makers, type Delivery, type Ending, type JobId, type Maker } from "./job.ts";
+import type { Still } from "./stage/stage";
+
+const remarks: Record<JobId, Partial<Record<Maker, string>>> = {
+  script: {
+    GOMA: "敵が、全員いい人でした。助ける必要、ありました？",
+    MIX: "二人前の分量を教えてください。",
+    MORE: "いちばんいいところで、請求書が来ました。払いました。",
+    WILD: "字幕で、泣きました。",
+  },
+  house: {
+    POO: "いちばん質感が良いのが、あれでした。なぜですか。",
+    VIVID: "月は一つで、鬼は刀でお願いしました。",
+    NONO: "誰も怪我をしませんでした。誰もドキドキもしませんでした。",
+    WILD: "動物愛護の方からは、好評でした。",
+  },
+  moves: {
+    RUSH: "姫は……板でした。板なのに、泣きました。",
+    VIVID: "全員、無事でした。……五人います。",
+    PRIMA: "竹槍の上で、踊る必要はありましたか。もう一度観ます。",
+    WILD: "姫が、いちばんしっかりしていました。",
+  },
+  minds: {
+    ZEN: "鬼のその後が気になって、眠れません。",
+    GOMA: "鬼さんに、お礼を言っておいてください。",
+    NONO: "鬼の労働環境だけは、非常に良かったです。",
+    WILD: "鬼が鴨でした。でも、いちばん怖かったです。",
+  },
+  sound: {
+    PRIMA: "鬼の歌が、頭から離れません。",
+    RUSH: "お母さまに、よろしくお伝えください。",
+    POO: "姫を疑ってしまいました。反省しています。",
+    WILD: "目を閉じると、牧場でした。",
+  },
+  finish: {
+    ZEN: "動作確認の様子が、本編に入っています。",
+    MIX: "続きが気になります。鬼ルートの。",
+    MORE: "請求額を見て、二度見しました。鬼より怖いです。",
+    WILD: "鴨が無事で、本当によかったです。……ところで、姫は？",
+  },
+};
+const endings: Partial<Record<Ending, { title: string; words: string }>> = {
+  best: { title: "二人、生還。", words: "竹槍で声が出て、回転扉で笑って、鬼が吹っ飛んだところで立ち上がりました。<br>……あのガマ、うちにも一匹もらえませんか。" },
+  draft: { title: "脱出は、した。", words: "脱出はしてます。してますけど……屋敷の地図、最初から全部見えてません？<br>罠も『ここです』って立ってるし、忍者はずっときょろきょろしてるし、最後、なんで戦ったんですか。" },
+  POO: { title: "二人、生還。何に乗って、とは言わない。", words: "娘に、あれは何かと聞かれました。月だと答えました。" },
+  WILD: { title: "二人と鴨七羽、生還。", words: "鴨の続編を、お願いします。" },
+  RUSH: { title: "二人、仮に生還。", words: "本番は、いつ届きますか。" },
+};
+const plain = { title: "二人、ともかく生還。", words: "最後の大蝦蟇だけは、注文どおりでした。" };
+
+/** The three strongest impressions, in the order they were made, and how it ended. */
+export function verdict({ parts, ending }: Delivery) {
+  const { title, words } = endings[ending] ?? plain;
+  const said =
+    ending === "best" || ending === "draft"
+      ? []
+      : jobs
+          .map(({ id }) => ({ ...parts[id], said: remarks[id][parts[id].maker] }))
+          .filter((p) => p.weight && p.said)
+          .sort((a, b) => b.weight - a.weight)
+          .slice(0, 3)
+          .map((p) => p.said!);
+  return {
+    title,
+    said: [...said, words],
+    grade: ending === "best" ? "BEST END" : ending === "draft" ? "試作 END" : `大トリ　${makers[ending].name}`,
+  };
+}
+/** Five photographs: the last one large, and before it the moments somebody can be blamed for. */
+export function album(stills: Still[], { parts }: Delivery) {
+  const last = stills.at(-1);
+  if (!last) return [];
+  const rest = stills.slice(0, -1),
+    seen = new Set<string>(),
+    blamed = rest
+      .filter((s) => s.by)
+      .sort((a, b) => parts[b.by!.job].weight - parts[a.by!.job].weight)
+      .filter((s) => !seen.has(s.by!.job) && seen.add(s.by!.job)),
+    chosen = new Set([...blamed, ...rest.filter((s) => s.by && !blamed.includes(s)), ...rest.filter((s) => !s.by)].slice(0, 4));
+  return [last, ...rest.filter((s) => chosen.has(s))];
+}

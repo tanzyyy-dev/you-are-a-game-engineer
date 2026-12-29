@@ -151,6 +151,8 @@ export type Figure = {
   balls: [bone: string, at: [number, number, number], r: number][];
   /** How much bigger than the ninja: poses are written in the ninja's metres. */
   unit?: number;
+  /** Its front legs are wings. */
+  winged?: boolean;
 };
 export const figures: Record<string, Figure> = {
   ninja: {
@@ -211,6 +213,20 @@ export const figures: Record<string, Figure> = {
     ],
   },
   toad: { name: "toad", springs: [], balls: [] },
+  // Whoever else may have been hired (src/stage/gags).
+  kamo: {
+    name: "kamo",
+    unit: 1.95,
+    springs: [
+      { chain: ["sodeL"], tip: [0.62, 1.2, -0.01], stiff: 16, drag: 0.16, weight: 9 },
+      { chain: ["sodeR"], tip: [-0.62, 1.2, -0.01], stiff: 16, drag: 0.16, weight: 9 },
+    ],
+    balls: [
+      ["head", [0, 2, -0.05], 0.4],
+      ["chest", [0, 1.2, 0], 0.45],
+    ],
+  },
+  duck: { name: "duck", winged: true, springs: [], balls: [] },
 };
 
 export type Light = { env: T.Texture | null; strength: number };
@@ -324,7 +340,7 @@ export class Puppet {
     const b = this.bones,
       r = this.rest;
     this.unit = f.unit ?? 1;
-    if (b.thighL) this.beast = new Beast(b, r);
+    if (b.thighL) this.beast = new Beast(b, r, f.winged);
     if (b.armL) {
       const fwd = V(0, 0, 1),
         backw = V(0, 0, -1);

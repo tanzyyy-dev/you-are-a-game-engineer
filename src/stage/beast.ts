@@ -5,7 +5,9 @@ import { aimed, reach, rig, type Limb } from "./puppet";
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const { damp, clamp, lerp } = T.MathUtils;
-const AX = V(1, 0, 0);
+const AX = V(1, 0, 0),
+  AY = V(0, 1, 0),
+  AZ = V(0, 0, 1);
 
 type Leg = { limb: Limb; side: 1 | -1; parent: T.Bone; foot: T.Vector3; heel: T.Vector3; pole: T.Vector3; hind: boolean };
 export type Body = {
@@ -31,9 +33,13 @@ export class Beast {
   private wobble = { x: 0, v: 0 };
   private blink = [{ t: 1.2, k: 0 }, { t: 1.35, k: 0 }];
   private time = 0;
+  /** A bird's front legs are wings: how fast they beat once they are open. */
+  beat = 9.5;
+  private flap = 0;
   constructor(
     private b: Record<string, T.Bone>,
     private r: Record<string, T.Vector3>,
+    private winged = false,
   ) {
     for (const [side, S] of [[1, "L"], [-1, "R"]] as const) {
       for (const [u, l, e, f, parent, hind] of [["thigh", "shank", "heel", "sole", "hips", true], ["up", "lo", "paw", "paw", "chest", false]] as const) {
@@ -106,7 +112,9 @@ export class Beast {
       own = new T.Quaternion(),
       t = V(),
       p = V();
+    if (this.winged) this.wings(dt, Math.max(n.fly, n.spread), j);
     for (const l of this.legs) {
+      if (this.winged && !l.hind) continue;
       const m = l.hind ? mh : mc;
       const inv = new T.Matrix4().copy(m).invert();
       m.decompose(t, own, p);
@@ -128,6 +136,20 @@ export class Beast {
       reach(l.limb, t, pole.applyQuaternion(own).lerp(l.pole, 0.5).normalize());
       const want = l.hind ? new T.Quaternion().setFromAxisAngle(AX, lerp(rise, 1.9, n.fly)) : new T.Quaternion().setFromAxisAngle(AX, lerp(0, lerp(0.9, -0.5, n.spread), n.fly));
       aimed(l.limb, own, want);
+    }
+  }
+  /** Folded along its sides until it leaves the ground: turned flat, swung out, and then up and down. */
+  private wings(dt: number, k: number, j: number) {
+    const b = this.b,
+      q = new T.Quaternion();
+    this.flap += dt * this.beat * k;
+    for (const [side, S] of [[1, "L"], [-1, "R"]] as const) {
+      const at = (lag: number) => Math.sin(this.flap - lag) * k;
+      b["up" + S].quaternion.setFromAxisAngle(AZ, side * (at(0) * 0.52 + 0.1 * k + Math.max(0, j) * 0.5))
+        .multiply(q.setFromAxisAngle(AY, -side * 1.45 * k))
+        .multiply(q.setFromAxisAngle(AZ, side * 1.4 * k));
+      b["lo" + S].rotation.y = side * at(0.7) * 0.34;
+      b["paw" + S].rotation.y = side * at(1.25) * 0.46;
     }
   }
 }

@@ -225,9 +225,11 @@ export function* hide(s: Stage): Script {
   guard.put([0.22, 25.85], -Math.PI / 2);
   guard.play({ ...poses.stand, bend: 0.26, nod: -0.1, z: 0.05, ro: 0.0, ru: 0.2, rf: 0.62, ri: 0.8, rr: 0.8, rh: 0.4 }, 0.16);
   s.eye.cut(face(guard, [-0.12, -0.1, 1.5], 40, { yaw: -Math.PI / 2, aim: [0, -0.12, 0], creep: [0.03, 0, -0.05], blur: 0.14, lag: 3 }));
-  s.say("odd", guard);
-  guard.layer("peer", (t) => ({ turn: 0.28 * Math.sin(t * 1.5), side: 0.07 * Math.sin(t * 1.5), tilt: 0.1 * Math.sin(t * 0.9) }), 5);
-  yield 1.75;
+  yield* s.beat("hide.odd", function* () {
+    s.say("odd", guard);
+    guard.layer("peer", (t) => ({ turn: 0.28 * Math.sin(t * 1.5), side: 0.07 * Math.sin(t * 1.5), tilt: 0.1 * Math.sin(t * 0.9) }), 5);
+    yield 1.75;
+  });
   ninja.shown = hime.shown = true;
   under(true);
   s.subject = hime;
@@ -241,7 +243,10 @@ export function* hide(s: Stage): Script {
   ninja.feel({ ...looks.alert, open: 1.12, mouth: 0, smile: -0.3, wet: 0.4 }, 60);
   hime.feel({ ...looks.fear, mouth: 0.0, smile: -0.8, pale: 0.3 }, 60);
   s.eye.cut(fixed([-0.02, 1.07, 26.02], [-1.2, 1.0, 26.02], 43, { creep: [-0.02, 0, 0], blur: 0.05 }));
-  yield 2.55;
+  yield* s.beat("hide.under", function* () {
+    yield 2.55;
+  }, { under, veil, spot });
+  yield* s.linger();
 
   // Knock, knock. That is not what a wall sounds like.
   under(false);

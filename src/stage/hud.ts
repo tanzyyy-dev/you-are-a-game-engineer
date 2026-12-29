@@ -3,13 +3,18 @@
 import "./hud.css";
 
 export type Tool = "stone" | "smoke" | "kunai" | "hook" | "scroll";
-export type Who = "ninja" | "princess" | "guard" | "oni" | "far";
+export type Who = "ninja" | "princess" | "guard" | "oni" | "far" | "rush" | "mom" | "ad" | "nature";
 const speakers: Record<Who, [name: string, colour: string]> = {
   ninja: ["忍", "#a9c6ff"],
   princess: ["姫", "#ffb3c1"],
   guard: ["見張り", "#e4d3a6"],
   oni: ["鬼面", "#ff8a6b"],
   far: ["追手", "#e4d3a6"],
+  // Nobody the script knows about.
+  rush: ["録音担当", "#b9c0c9"],
+  mom: ["母", "#ffd9a8"],
+  ad: ["提供", "#ffe98a"],
+  nature: ["解説", "#bfe3b4"],
 };
 const tools: Record<Tool, [label: string, count: number, art: string]> = {
   stone: ["小石", 3, `<path d="M9 30 15 17 27 11l10 6 3 13-7 9-15 1z" fill="#8b8f98"/><path d="m15 17 12-6 10 6-9 6z" fill="#c6cad0"/><path d="m28 23 9-6 3 13-7 9z" fill="#5d616b"/>`],
@@ -30,6 +35,19 @@ export class Hud {
   private timers = new Set<number>();
   private senseTo = 0;
   private senseAt = 0;
+  /** Other words in the place of these. */
+  words: Record<string, string> = {};
+  private put = (text: string) => this.words[text] ?? text;
+  private panels = new Set<HTMLElement>();
+  /** Something nobody ordered, over everything else on the glass. It goes when the scene does. */
+  panel(name: string, html = "") {
+    const e = document.createElement("div");
+    e.className = "panel " + name;
+    e.innerHTML = html;
+    this.el.append(e);
+    this.panels.add(e);
+    return Object.assign(e, { gone: () => (this.panels.delete(e), e.remove()) });
+  }
   constructor(host: HTMLElement) {
     this.el.className = "hud film";
     this.el.innerHTML = `
@@ -81,6 +99,8 @@ export class Hud {
     this.say(null);
     this.shout(null);
     this.clear(null);
+    for (const e of this.panels) e.remove();
+    this.panels.clear();
     for (const c of [".praise", ".place", ".title"]) this.q(c).classList.remove("on");
   }
   /** Still fetching: say so only if it takes a while. */
@@ -98,20 +118,20 @@ export class Hud {
   goal(text: string) {
     const g = this.q(".goal");
     g.hidden = !text;
-    g.textContent = text;
+    g.textContent = this.put(text);
     this.flick(g, "new");
   }
   place(n: number, name: string) {
     const p = this.q(".place");
-    p.querySelector("b")!.textContent = name;
+    p.querySelector("b")!.textContent = this.put(name);
     p.querySelector("span")!.textContent = n ? `${digits[n - 1]}ノ間` : "";
     this.flick(p, "on", 4300);
   }
   /** The name of the game, brushed on. */
   title(name: string, sub = "") {
     const t = this.q(".title");
-    t.querySelector("b")!.innerHTML = [...name].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
-    t.querySelector("span")!.textContent = sub;
+    t.querySelector("b")!.innerHTML = [...this.put(name)].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
+    t.querySelector("span")!.textContent = this.put(sub);
     this.flick(t, "on", 3600);
   }
   /** Mission accomplished. */
@@ -119,8 +139,8 @@ export class Hud {
     const t = this.q(".clear");
     t.classList.toggle("on", !!name);
     if (!name) return;
-    t.querySelector("b")!.innerHTML = [...name].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
-    t.querySelector("span")!.textContent = sub;
+    t.querySelector("b")!.innerHTML = [...this.put(name)].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
+    t.querySelector("span")!.textContent = this.put(sub);
   }
   /** Painted doors slide across the picture between rooms. */
   doors(shut: boolean) {
@@ -151,8 +171,8 @@ export class Hud {
     a.className = "ask";
     void a.offsetWidth;
     a.style.setProperty("--time", `${time}s`);
-    a.querySelector("b")!.textContent = key;
-    a.querySelector(".what")!.textContent = what;
+    a.querySelector("b")!.textContent = this.put(key);
+    a.querySelector(".what")!.textContent = this.put(what);
     a.classList.add("on");
     if (!time) a.classList.add("hold");
     if (red) a.classList.add("red");
@@ -165,7 +185,7 @@ export class Hud {
     this.later(() => a.classList.remove("on"), 340);
     if (praise) {
       const p = this.q(".praise");
-      p.textContent = praise;
+      p.textContent = this.put(praise);
       p.style.left = at ? `${at[0]}%` : "";
       p.style.top = at ? `${at[1]}%` : "";
       this.flick(p, "on", 960);
@@ -201,7 +221,7 @@ export class Hud {
   }
   boss(name: string | null) {
     const b = this.q(".boss");
-    if (name) b.querySelector("b")!.textContent = name;
+    if (name) b.querySelector("b")!.textContent = this.put(name);
     b.classList.remove("beaten");
     b.classList.toggle("on", !!name);
     this.el.classList.toggle("boss-on", !!name);
@@ -216,7 +236,7 @@ export class Hud {
     if (!who) return;
     const [n, c] = speakers[who];
     const e = t.querySelector("em")!;
-    e.textContent = n;
+    e.textContent = this.put(n);
     e.style.color = c;
     t.querySelector("span")!.textContent = text;
   }
@@ -226,7 +246,7 @@ export class Hud {
       s.classList.remove("on");
       return;
     }
-    s.textContent = text;
+    s.textContent = this.put(text);
     s.style.left = side === "left" ? "8%" : "auto";
     s.style.right = side === "right" ? "8%" : "auto";
     s.style.setProperty("--from", side === "right" ? "40%" : "-40%");

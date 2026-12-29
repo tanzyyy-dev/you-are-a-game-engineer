@@ -215,7 +215,11 @@ def dress():
     top = V(0, 3.12, -0.55)
     for _ in range(40):
         top = top - V(0, 1, 0) * float(B.f(top[None])[0]) * 0.8
-    T = top + V(0, 0.05, 0)
+    return out + seat(top + V(0, 0.05, 0))
+
+
+def seat(T):
+    out = []
     pad = box(1.5, 0.3, 1.35, 0.14).at(*(T + V(0, 0.12, 0)), r=(-6, 0, 0)).push(lambda Q: -0.05 * np.exp(-((Q[:, 0] - T[0]) ** 2 + (Q[:, 2] - T[2]) ** 2) / 0.02) + 0.012 * np.sin(np.arctan2(Q[:, 0] - T[0], Q[:, 2] - T[2]) * 16), 0.06)
 
     def quilt(Q, N, col, r, m):

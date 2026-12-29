@@ -1,0 +1,245 @@
+/* Things laid over the picture by people who were not asked to. Sizes are the interface's own. */
+.hud .panel {
+  --gothic: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+  --round: "Hiragino Maru Gothic ProN", var(--gothic);
+}
+.hud .pointer {
+  position: absolute;
+  width: calc(var(--u) * 5);
+  margin: calc(var(--u) * -0.4) 0 0 calc(var(--u) * -1.6);
+  transition: left 0.55s cubic-bezier(0.3, 0.8, 0.3, 1), top 0.55s cubic-bezier(0.3, 0.8, 0.3, 1);
+  filter: drop-shadow(0 0.15em 0.2em #0009);
+}
+.hud .pointer.press {
+  animation: panel-press 0.26s;
+}
+@keyframes panel-press {
+  45% { transform: translate(-6%, 8%) scale(0.86); }
+}
+@keyframes panel-pop {
+  0% { transform: var(--rest, none) scale(0.86); opacity: 0; }
+  70% { transform: var(--rest, none) scale(1.02); opacity: 1; }
+}
+
+/* The rest of the sentence costs extra */
+.hud .panel.pay {
+  background: linear-gradient(#0000 40%, #0a0610d9);
+}
+.hud .pay .card {
+  --rest: translate(-50%, 0);
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  width: calc(var(--u) * 56);
+  max-width: 94%;
+  padding: 0 0 calc(var(--u) * 1.5);
+  border-radius: calc(var(--u) * 1.4);
+  overflow: hidden;
+  transform: var(--rest);
+  text-align: center;
+  color: #221a16;
+  background: #fffaf0;
+  text-shadow: none;
+  font: 700 calc(var(--u) * 2) / 1.4 var(--gothic);
+  box-shadow: 0 0 0 calc(var(--u) * 0.22) #d9a441, 0 1em 3em #000c;
+  animation: panel-pop 0.22s;
+}
+.hud .pay .head {
+  padding: 0.35em;
+  background: linear-gradient(90deg, #7a5310, #d9a441 50%, #7a5310);
+  color: #fffaf0;
+  letter-spacing: 0.18em;
+}
+.hud .pay .line {
+  margin: 0.32em 0 0.05em;
+  font: 800 calc(var(--u) * 4.6) / 1.35 "Hiragino Mincho ProN", "Yu Mincho", serif;
+  white-space: nowrap;
+}
+.hud .pay .line i {
+  font-style: normal;
+  color: #0000;
+  background: repeating-linear-gradient(90deg, #cdbfa6 0 0.86em, #0000 0.86em 1em);
+  border-radius: 0.12em;
+}
+.hud .pay .line i.told {
+  color: inherit;
+  background: none;
+}
+.hud .pay .left {
+  color: #8a7760;
+  font-size: 0.86em;
+}
+.hud .pay .buy {
+  display: inline-block;
+  margin: 0.45em 0 0.3em;
+  padding: 0.42em 1.7em;
+  border-radius: 9em;
+  background: #d8391f;
+  color: #fff;
+  font-size: 1.3em;
+  box-shadow: 0 0.18em 0 #8d1c0b;
+}
+.hud .pay .buy b {
+  margin-left: 0.7em;
+  color: #ffe58a;
+}
+.hud .pay .buy.done {
+  transform: translateY(0.12em);
+  box-shadow: 0 0.05em 0 #8d1c0b;
+  background: #3b8a5c;
+}
+.hud .pay u {
+  display: block;
+  font-size: 0.62em;
+  color: #a4937c;
+  text-underline-offset: 0.2em;
+}
+/* What it says underneath, if anybody looks */
+.hud .panel.note {
+  inset: auto 3% 2.2% auto;
+  font: 500 calc(var(--u) * 1.55) / 1.4 var(--gothic);
+  color: #fff;
+}
+.hud .panel.note.big {
+  animation: panel-note 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes panel-note {
+  0% { opacity: 0; transform: translateY(0.6em); }
+}
+
+/* A word from somebody with a house to let */
+.hud .panel.ad {
+  background: #08060ab8;
+  font-family: var(--gothic);
+  text-shadow: none;
+}
+.hud .ad .sheet {
+  --rest: translate(-50%, -50%);
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: var(--rest);
+  width: min(70%, calc(var(--u) * 92));
+  aspect-ratio: 70 / 41;
+  background: #fffdf5;
+  color: #1c1512;
+  overflow: hidden;
+  box-shadow: 0 1.2em 3em #000c;
+  animation: panel-pop 0.24s;
+  container-type: inline-size;
+}
+/* Everything on the sheet is measured against the sheet, however narrow the screen makes it. */
+.hud .ad .sheet > * {
+  --a: 1.03cqw;
+}
+.hud .ad canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 47%;
+  height: 84%;
+  object-fit: cover;
+  background: linear-gradient(#0c1b3f, #35568e);
+}
+.hud .ad .cut {
+  position: absolute;
+  left: -7%;
+  top: 7.5%;
+  width: 34%;
+  transform: rotate(-24deg);
+  background: #e0261c;
+  color: #ffe94a;
+  font-weight: 900;
+  font-size: calc(var(--a) * 2.9);
+  line-height: 1.75;
+  text-align: center;
+  box-shadow: 0 0.2em 0.5em #0006;
+}
+.hud .ad .text {
+  position: absolute;
+  left: 49.5%;
+  top: 5%;
+  right: 3%;
+}
+.hud .ad .walk {
+  font-weight: 900;
+  font-size: calc(var(--a) * 2.3);
+  color: #e0261c;
+}
+.hud .ad .name {
+  font-weight: 900;
+  font-size: calc(var(--a) * 6.4);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.hud .ad .now {
+  display: inline-block;
+  margin: 0.3em 0 0.25em;
+  padding: 0 0.3em;
+  background: #ffe94a;
+  font-weight: 900;
+  font-size: calc(var(--a) * 3.7);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.hud .ad .now small {
+  font-size: 0.72em;
+}
+.hud .ad table {
+  width: 100%;
+  border-collapse: collapse;
+  font-weight: 700;
+  font-size: calc(var(--a) * 2.1);
+  line-height: 1.74;
+}
+.hud .ad tr {
+  border-bottom: 1px solid #c9bda8;
+}
+.hud .ad td:first-child {
+  width: 38%;
+  color: #7a6a58;
+}
+.hud .ad .visit {
+  position: absolute;
+  inset: 84% 0 0;
+  display: grid;
+  place-items: center;
+  background: #e0261c;
+  color: #fff;
+  font-weight: 900;
+  font-size: calc(var(--a) * 3.2);
+  letter-spacing: 0.06em;
+  animation: panel-blink 0.9s steps(2) infinite;
+}
+@keyframes panel-blink {
+  50% { background: #ff5a2e; }
+}
+.hud .ad .shut {
+  position: absolute;
+  right: 0.5%;
+  top: 0.8%;
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 50%;
+  background: #0002;
+  color: #0009;
+  font: 400 0.6em / 1.05 sans-serif;
+  text-align: center;
+}
+.hud .ad .next {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.2%;
+  text-align: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(var(--u) * 2.3);
+  text-shadow: 0 0 0.4em #000;
+}
+.hud .ad .next b {
+  display: inline-block;
+  min-width: 1em;
+  font-size: 1.35em;
+}

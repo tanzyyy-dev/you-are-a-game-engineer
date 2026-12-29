@@ -7,20 +7,20 @@ AIリソース管理 × 3D脱出ゲーム × コメディシミュレーショ�
 プレイヤーはゲーム制作を依頼されたオーケストレーターAIとして、限られた利用枠の中で開発タスクを架空のサブエージェントに割り当て、モデルとEffortを選択する。制作ログを見守り、納品物の自動デモを鑑賞し、依頼者の評価を受ける。
 
 > [!NOTE]
-> Phase 5 の BEST「忍、参る。からくり屋敷 姫救出の巻」（約6分・九幕の自動デモ）をローカルで試遊できます。四工程の委任・報告・引き継ぎから、上映、依頼者の評価、再プレイまで通ります。担当をほとんど Effort Low で急がせると、Phase 4 の「月下の二人」が失敗作として納品されます。選択によって笑いやバグが混ざる仕組みは次の段階で、未実装です。以下には将来の構想も含みます。LICENSEと外部公開の実行は所有者の承認を要します。
+> Phase 5 の BEST「忍、参る。からくり屋敷 姫救出の巻」（約6分・九幕の自動デモ）をローカルで試遊できます。六工程の委任・報告・引き継ぎから、上映、依頼者の評価、再プレイまで通ります。担当の癖で本編が崩れる仕組み（[Phase 6](./PHASE6.md)）は**制作の途中**で、目玉二十四本のうち七本が入っています。まだない担当を選ぶと、映像は本編のままです。六工程のうち五つ以上を Effort Low で急がせると、Phase 4 の「月下の二人」が失敗作として納品されます。以下には将来の構想も含みます。LICENSEと外部公開の実行は所有者の承認を要します。
 
 ## 試遊方法
 
 Node.js 24 以上を推奨。初回は `npm ci`、起動は `npm run dev`。表示されたローカルURLを WebGL 2 対応ブラウザで開いてください。音が出ます。
 
-- **すぐにデモを見るには**、URL の末尾に `/?film` を付けます（開発時のみ）。`/?film=early` は急がせたときの失敗作です。
+- **すぐにデモを見るには**、URL の末尾に `/?film` を付けます（開発時のみ）。`/?film=early` は急がせたときの失敗作、`/?film=MIX2,POO2,PRIMA2,NONO0,PRIMA1,MORE2` のように六人を並べると、その顔ぶれの納品物です（数字は Effort。0 が Low、2 が High）。
 - 上映中に画面へ触れると「次の間へ」「評価へ進む」が出ます。
-- 第三工程で成果報告を受け取ったら、仕上げ担当に「忍の顔に寄る」か「切っ先を追う」かを指示できます。鬼面の武者の刃を弾く場面が変わります。
+- 最後の「仕上げて納品する」で担当を選ぶときに、「忍の顔に寄る」か「切っ先を追う」かを指示できます。鬼面の武者の刃を弾く場面が変わります。
 - ログは「報告まで送る」で早送りし、取り込み後に作業履歴から読み返せます。
 
 ![からくり屋敷 九幕](./docs/phase5/scenes.jpg)
 
-[Phase 5 の脚本・作り・素材の作り直し方](./PHASE5.md) ／ [Phase 4 の演出・素材の利用条件](./PHASE4.md) ／ [Phase 3 の攻略ルール](./PHASE3.md) ／ [Phase 2 の演出・音源情報・検証結果](./PHASE2.md) ／ [初期MVPの設計・起動と試験手順](./MVP.md)
+[Phase 6 の設計と進み具合](./PHASE6.md) ／ [Phase 5 の脚本・作り・素材の作り直し方](./PHASE5.md) ／ [Phase 4 の演出・素材の利用条件](./PHASE4.md) ／ [Phase 3 の攻略ルール](./PHASE3.md) ／ [Phase 2 の演出・音源情報・検証結果](./PHASE2.md) ／ [初期MVPの設計・起動と試験手順](./MVP.md)
 
 ## 制作対象
 
@@ -67,14 +67,18 @@ Node.js 24 以上を推奨。初回は `npm ci`、起動は `npm run dev`。表�
 
 | 提供会社 | モデル |
 | --- | --- |
-| Zenith Intelligence | ZEN 4 Pro |
-| Velocity AI | RUSH 2 Flash |
-| Context Labs | MIX 3.5 |
+| Second Thoughts Inc. | ZEN 108 |
+| Deadline Dynamics | RUSH 2 Flash |
+| Grand Buffet Systems | MIX 3.5 |
 | Brown Intelligence | POO 1.8 |
-| Agreeable Systems | YESS 2 |
+| Agreeable Systems | GOMA 2 |
+| Curtain Call Audio | PRIMA 5 |
+| Sixth Finger Studio | VIVID 6 |
+| Endless Growth Partners | MORE 9 |
+| Handrail Institute | NONO 2 |
 | Wild Computing | WILD Free |
 
-名称は企画上の採用案。公開前に名称の権利関係を確認する。コスト、Effort段階、無料モデルの選択条件、内部特性の詳細は未確定。
+名称は企画上の採用案。公開前に名称の権利関係を確認する。コスト、Effort段階、内部特性は [Phase 6](./PHASE6.md) で決めた。
 
 ## コメディと異常挙動
 

@@ -44,6 +44,7 @@ export function* roof(s: Stage): Script {
   ninja.play({ ...poses.ready, y: -0.09, bend: 0.2 }, 0.3);
   ninja.turn(-0.12, 4);
   yield 2.6;
+  yield* s.beat("roof.title");
 
   // His face, with the moon on it.
   s.eye.cut(move([[-0.62, 1.3, 4.25], [0.02, 1.3, 2.5], 27], [[-0.5, 1.27, 4.0], [0.02, 1.31, 2.5], 26], 3.4, { blur: 0.3 }));
@@ -56,6 +57,7 @@ export function* roof(s: Stage): Script {
   yield 1.35;
   ninja.feel("keen", 9);
   yield 1.5;
+  yield* s.linger();
   ninja.turn(0, 14);
   ninja.look();
   ninja.play("crouch", 0.09);
@@ -70,6 +72,7 @@ export function* roof(s: Stage): Script {
   s.sound.play("tile", 0.45, ninja.pos, { rate: 1.25 });
   ninja.start([[0, TOP, 12], [0, TOP, 27.6]], { gait: "dash", speed: 5.4, acc: 16, stop: false });
   s.fx.dust(ninja.pos, 6, { spread: 0.8, dir: V(0, 0.2, -1.4) });
+  yield* s.beat("roof.dash");
   yield () => ninja.pos.z > 11.2;
   s.sound.play("tile", 0.4, ninja.pos, { rate: 1.32 });
   // Head on: cloth streaming, tiles flying past.
@@ -112,7 +115,7 @@ export function* roof(s: Stage): Script {
   s.run(ninja.leap(c.clone().addScaledVector(r, 3.6).add(V(0, -2.1, 0)), 1.75, 1.3));
   yield 0.52;
   const slow = s.slow(0.16, 2);
-  yield* s.pause(1.25);
+  yield* s.beat("roof.moon", () => s.pause(1.25));
   slow.until = 0;
   yield 0.42;
   yield* shut(s);

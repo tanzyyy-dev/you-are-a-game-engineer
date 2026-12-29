@@ -2,7 +2,7 @@
 import * as T from "three";
 import type { Actor } from "../actor";
 import { chase, face, fixed, follow } from "../camera";
-import type { Script } from "../clock";
+import type { Job, Script } from "../clock";
 import { looks } from "../face";
 import { clip, gaits, poses, reversed } from "../moves";
 import type { Part } from "../puppet";
@@ -104,47 +104,49 @@ export function* cliff(s: Stage): Script {
     stab = (tip: number) => blade.mesh.position.set(-0.32, 0.36, tip - 1.78 * blade.size);
   blade.mesh.quaternion.copy(thrust);
   const hole = peephole(s, V(-0.32, 0.56, 0.115), 0.44);
-  stab(-0.5);
-  s.run(s.tween(0.045, (k) => stab(lerp(-0.3, 1.36, k)), "out"));
-  hole.uK.value = 0.35;
-  s.sound.play("snap", 1, V(0.3, 0.6, 0), { rate: 0.8 });
-  s.sound.play("draw", 1, V(0.3, 0.6, 0.5), { rate: 1.3 });
-  s.sound.play("thud", 1, V(0.3, 0.6, 0), { rate: 1.4 });
-  s.fx.splinters(V(-0.32, 0.56, 0.2), 34, 1.3, 0xa06a3a);
-  s.hit(0.05, 0.7);
-  blade.shine.value = 2.6;
-  s.run(s.tween(0.5, (k) => (blade.glint.value = lerp(0.3, 1.25, k)), "line"));
-  for (const a of [ninja, hime]) a.layer("sigh", null, 99);
-  const stiff: Part = { ...sit, bend: -0.06, nod: 0, pitch: -0.12 };
-  ninja.play(stiff, 0.02);
-  hime.play({ ...stiff, pitch: -0.2, lu: -0.55, ru: -0.55, lo: 0.75, ro: 0.75 }, 0.02);
-  ninja.p.blinks = hime.p.blinks = false;
-  ninja.feel({ ...looks.shock, open: 1.35, iris: 0.42, mouth: 0.12, gx: -0.75 }, 60);
-  hime.feel({ ...looks.shock, open: 1.4, iris: 0.4, mouth: 0.2, gx: 0 }, 60);
-  const ring = s.time;
-  const quiver = () => blade.held || (blade.mesh.position.y = 0.36 + 0.012 * Math.exp(-(s.time - ring) * 5) * Math.sin((s.time - ring) * 90));
-  s.each.add(quiver);
-  yield 1.25;
-  ninja.layer("slide", { turn: -0.32, tilt: 0.08 }, 5);
-  yield 0.65;
-  // Out it goes, slowly, with a sound like a promise.
-  s.sound.play("draw", 0.7, V(0.3, 0.6, 0), { rate: 0.55 });
-  yield* s.tween(0.4, (k) => stab(lerp(1.36, -0.4, k)), "in");
-  hole.uK.value = 1;
-  s.sound.play("snap", 0.7, V(0.3, 0.6, 0), { rate: 1.2 });
-  s.fx.splinters(V(-0.32, 0.56, 0.2), 12, 0.7, 0xa06a3a);
-  s.eye.cut(fixed([-0.62, 0.62, 1.55], [-0.33, 0.56, 0.1], 19, { creep: [0, 0, -0.08] }));
-  yield 0.35;
-  s.sound.play("drum", 0.8, undefined, { rate: 0.7 });
-  s.run(s.tween(0.16, (k) => hole.uEye.value.set(lerp(-1.3, -0.05, k), 0), "out"));
-  hole.uLook.value.set(-0.25, 0.02);
-  yield 0.5;
-  s.run(s.tween(0.09, (k) => hole.uLook.value.set(lerp(-0.25, 0.13, k), 0.02), "out"));
-  yield 0.42;
-  s.run(s.tween(0.07, (k) => (hole.uLook.value.set(lerp(0.13, -0.06, k), 0), (hole.uWide.value = lerp(0.8, 1.25, k))), "out"));
-  s.sound.play("drum", 1, undefined, { rate: 0.55 });
-  s.say("hii", hime);
-  yield 0.62;
+  yield* s.beat("cliff.door", function* () {
+    stab(-0.5);
+    s.run(s.tween(0.045, (k) => stab(lerp(-0.3, 1.36, k)), "out"));
+    hole.uK.value = 0.35;
+    s.sound.play("snap", 1, V(0.3, 0.6, 0), { rate: 0.8 });
+    s.sound.play("draw", 1, V(0.3, 0.6, 0.5), { rate: 1.3 });
+    s.sound.play("thud", 1, V(0.3, 0.6, 0), { rate: 1.4 });
+    s.fx.splinters(V(-0.32, 0.56, 0.2), 34, 1.3, 0xa06a3a);
+    s.hit(0.05, 0.7);
+    blade.shine.value = 2.6;
+    s.run(s.tween(0.5, (k) => (blade.glint.value = lerp(0.3, 1.25, k)), "line"));
+    for (const a of [ninja, hime]) a.layer("sigh", null, 99);
+    const stiff: Part = { ...sit, bend: -0.06, nod: 0, pitch: -0.12 };
+    ninja.play(stiff, 0.02);
+    hime.play({ ...stiff, pitch: -0.2, lu: -0.55, ru: -0.55, lo: 0.75, ro: 0.75 }, 0.02);
+    ninja.p.blinks = hime.p.blinks = false;
+    ninja.feel({ ...looks.shock, open: 1.35, iris: 0.42, mouth: 0.12, gx: -0.75 }, 60);
+    hime.feel({ ...looks.shock, open: 1.4, iris: 0.4, mouth: 0.2, gx: 0 }, 60);
+    const ring = s.time;
+    const quiver = () => blade.held || (blade.mesh.position.y = 0.36 + 0.012 * Math.exp(-(s.time - ring) * 5) * Math.sin((s.time - ring) * 90));
+    s.each.add(quiver);
+    yield 1.25;
+    ninja.layer("slide", { turn: -0.32, tilt: 0.08 }, 5);
+    yield 0.65;
+    // Out it goes, slowly, with a sound like a promise.
+    s.sound.play("draw", 0.7, V(0.3, 0.6, 0), { rate: 0.55 });
+    yield* s.tween(0.4, (k) => stab(lerp(1.36, -0.4, k)), "in");
+    hole.uK.value = 1;
+    s.sound.play("snap", 0.7, V(0.3, 0.6, 0), { rate: 1.2 });
+    s.fx.splinters(V(-0.32, 0.56, 0.2), 12, 0.7, 0xa06a3a);
+    s.eye.cut(fixed([-0.62, 0.62, 1.55], [-0.33, 0.56, 0.1], 19, { creep: [0, 0, -0.08] }));
+    yield 0.35;
+    s.sound.play("drum", 0.8, undefined, { rate: 0.7 });
+    s.run(s.tween(0.16, (k) => hole.uEye.value.set(lerp(-1.3, -0.05, k), 0), "out"));
+    hole.uLook.value.set(-0.25, 0.02);
+    yield 0.5;
+    s.run(s.tween(0.09, (k) => hole.uLook.value.set(lerp(-0.25, 0.13, k), 0.02), "out"));
+    yield 0.42;
+    s.run(s.tween(0.07, (k) => (hole.uLook.value.set(lerp(0.13, -0.06, k), 0), (hole.uWide.value = lerp(0.8, 1.25, k))), "out"));
+    s.sound.play("drum", 1, undefined, { rate: 0.55 });
+    s.say("hii", hime);
+    yield 0.62;
+  }, { blade, hole, stab });
 
   // --- PLAY: to the bridge
   ninja.layer("slide", null, 99);
@@ -247,102 +249,108 @@ export function* cliff(s: Stage): Script {
   ninja.play({ ...poses.halt, lo: 0.95, lu: 0.0, lf: -0.1 }, 0.01);
   hime.play("clutch", 0.01);
   s.eye.cut(fixed([0.02, 1.12, 10.9], [0, 1.2, 1.0], 36, { creep: [0, 0, -0.12] }));
-  yield 0.6;
-  const gash = (f: (x: number) => number, dir: number) => {
-    const a = V(-1.75 * dir, f(-1.75 * dir), 0.14),
-      b = V(1.75 * dir, f(1.75 * dir), 0.14),
-      m = new T.Mesh(new T.PlaneGeometry(1, 0.05).translate(0.5, 0, 0), new T.MeshBasicMaterial({ ...light, color: new T.Color(2.4, 2.8, 3.6) }));
-    const d = b.clone().sub(a);
-    m.position.copy(a);
-    m.rotation.z = Math.atan2(d.y, d.x);
-    s.add(m);
-    s.sound.play("sweep", 1, a, { rate: 1.3 });
-    s.sound.play("clash", 0.8, a, { rate: 0.9 });
-    s.eye.kick(0.35);
-    s.run(
-      (function* (): Script {
-        yield* s.tween(0.06, (k) => {
-          m.scale.set(d.length() * k, 1, 1);
-          for (let i = 0; i < 5; i++) s.fx.sparks.emit(a.clone().addScaledVector(d, k), V(R(-1, 1), R(-0.4, 2), R(1, 4)), { life: R(0.2, 0.5), w: 0.008, len: 0.05, power: 6, c: 0xffd9a0 });
-        }, "line");
-        yield* s.tween(0.5, (k) => m.scale.setY(1 - 0.92 * k));
-        m.visible = false;
-      })(),
-    );
-  };
-  gash(cutA, 1);
-  hime.layer("flinch", { y: -0.06, nod: 0.2, bend: 0.12 }, 30);
-  yield 0.34;
-  gash(cutB, -1);
-  yield 0.75;
-  // Three pieces of a gate, and then a great many.
-  node.gate.visible = false;
-  hole.uK.value = 0;
-  wreck.shown = true;
-  for (let i = 0; i < wreck.size; i++) {
-    const p = wreck.at(i);
-    wreck.push(i, V(p.x * 1.4 + R(-1.4, 1.4), R(0.4, 3.6), R(2.4, 7.4)), V(R(-9, 9), R(-5, 5), R(-7, 7)));
-  }
-  s.sound.play("crash", 1, V(0, 1, 0), { rate: 0.9 });
-  s.sound.play("burst", 1, V(0, 1, 0), { rate: 0.6 });
-  s.sound.play("drum", 1, undefined, { rate: 0.6 });
-  s.sound.cue("danger", { now: true });
-  s.sound.level(1, 0.1);
-  s.hit(0.06, 1);
-  s.fx.splinters(V(0, 1.3, 0.3), 60, 2, 0x7a4a30);
-  const inner = (s.fx.torch = { at: V(0, 1.9, -1.4), c: new T.Color(0xff8038), k: 3.4 });
-  for (let i = 0; i < 46; i++) s.fx.smoke.emit(V(R(-1.5, 1.5), R(0.1, 2.6), R(-0.4, 0.3)), V(R(-0.7, 0.7), R(0, 0.7), R(0.8, 4.2)), { life: R(1.6, 3.4), size: R(0.35, 0.7), grow: 0.9, alpha: 0.42, drag: 1.7, c: 0xc9b8a8 });
-  oni.shown = true;
-  oni.put([0.05, -1.7], 0);
-  oni.play(loom, 0.001);
-  oni.feel({ ...looks.calm }, 60);
-  oni.look();
-  blade.held = true;
-  blade.both = 0;
-  blade.shine.value = 1.2;
-  blade.lie.set(-0.5, -0.4, -0.75).normalize();
-  const step = oni.onStep;
-  oni.onStep = (_l, f) => {
-    s.sound.play("heavy", 0.6 * f, oni.pos, { vary: 0.1 });
-    s.eye.kick(clamp(0.5 - oni.pos.distanceTo(s.eye.cam.position) * 0.03, 0.1, 0.4) * f);
-    s.fx.dust(oni.pos, 3, { spread: 0.7, alpha: 0.2 });
-  };
-  for (const a of [ninja, hime]) {
-    a.layer("flinch", { y: -0.12, bend: 0.3, nod: 0.25, lu: 0.3, ru: 0.3, lf: 0.5, rf: 0.5 }, 40);
-    a.feel("shock", 60);
-  }
-  yield 0.35;
-  for (const a of [ninja, hime]) a.layer("flinch", null, 5);
-  oni.start([[0.05, 5.0]], { gait: "stomp", speed: 1.5, from: 1.2 });
-  yield 0.95;
+  yield* s.beat("cliff.gate", function* () {
+    yield 0.6;
+    const gash = (f: (x: number) => number, dir: number) => {
+      const a = V(-1.75 * dir, f(-1.75 * dir), 0.14),
+        b = V(1.75 * dir, f(1.75 * dir), 0.14),
+        m = new T.Mesh(new T.PlaneGeometry(1, 0.05).translate(0.5, 0, 0), new T.MeshBasicMaterial({ ...light, color: new T.Color(2.4, 2.8, 3.6) }));
+      const d = b.clone().sub(a);
+      m.position.copy(a);
+      m.rotation.z = Math.atan2(d.y, d.x);
+      s.add(m);
+      s.sound.play("sweep", 1, a, { rate: 1.3 });
+      s.sound.play("clash", 0.8, a, { rate: 0.9 });
+      s.eye.kick(0.35);
+      s.run(
+        (function* (): Script {
+          yield* s.tween(0.06, (k) => {
+            m.scale.set(d.length() * k, 1, 1);
+            for (let i = 0; i < 5; i++) s.fx.sparks.emit(a.clone().addScaledVector(d, k), V(R(-1, 1), R(-0.4, 2), R(1, 4)), { life: R(0.2, 0.5), w: 0.008, len: 0.05, power: 6, c: 0xffd9a0 });
+          }, "line");
+          yield* s.tween(0.5, (k) => m.scale.setY(1 - 0.92 * k));
+          m.visible = false;
+        })(),
+      );
+    };
+    gash(cutA, 1);
+    hime.layer("flinch", { y: -0.06, nod: 0.2, bend: 0.12 }, 30);
+    yield 0.34;
+    gash(cutB, -1);
+    yield 0.75;
+    // Three pieces of a gate, and then a great many.
+    node.gate.visible = false;
+    hole.uK.value = 0;
+    wreck.shown = true;
+    for (let i = 0; i < wreck.size; i++) {
+      const p = wreck.at(i);
+      wreck.push(i, V(p.x * 1.4 + R(-1.4, 1.4), R(0.4, 3.6), R(2.4, 7.4)), V(R(-9, 9), R(-5, 5), R(-7, 7)));
+    }
+    s.sound.play("crash", 1, V(0, 1, 0), { rate: 0.9 });
+    s.sound.play("burst", 1, V(0, 1, 0), { rate: 0.6 });
+    s.sound.play("drum", 1, undefined, { rate: 0.6 });
+    s.sound.cue("danger", { now: true });
+    s.sound.level(1, 0.1);
+    s.hit(0.06, 1);
+    s.fx.splinters(V(0, 1.3, 0.3), 60, 2, 0x7a4a30);
+    const inner = (s.fx.torch = { at: V(0, 1.9, -1.4), c: new T.Color(0xff8038), k: 3.4 });
+    for (let i = 0; i < 46; i++) s.fx.smoke.emit(V(R(-1.5, 1.5), R(0.1, 2.6), R(-0.4, 0.3)), V(R(-0.7, 0.7), R(0, 0.7), R(0.8, 4.2)), { life: R(1.6, 3.4), size: R(0.35, 0.7), grow: 0.9, alpha: 0.42, drag: 1.7, c: 0xc9b8a8 });
+    oni.shown = true;
+    oni.put([0.05, -1.7], 0);
+    oni.play(loom, 0.001);
+    oni.feel({ ...looks.calm }, 60);
+    oni.look();
+    blade.held = true;
+    blade.both = 0;
+    blade.shine.value = 1.2;
+    blade.lie.set(-0.5, -0.4, -0.75).normalize();
+    const step = oni.onStep;
+    oni.onStep = (_l, f) => {
+      s.sound.play("heavy", 0.6 * f, oni.pos, { vary: 0.1 });
+      s.eye.kick(clamp(0.5 - oni.pos.distanceTo(s.eye.cam.position) * 0.03, 0.1, 0.4) * f);
+      s.fx.dust(oni.pos, 3, { spread: 0.7, alpha: 0.2 });
+    };
+    for (const a of [ninja, hime]) {
+      a.layer("flinch", { y: -0.12, bend: 0.3, nod: 0.25, lu: 0.3, ru: 0.3, lf: 0.5, rf: 0.5 }, 40);
+      a.feel("shock", 60);
+    }
+    yield 0.35;
+    for (const a of [ninja, hime]) a.layer("flinch", null, 5);
+    oni.start([[0.05, 5.0]], { gait: "stomp", speed: 1.5, from: 1.2 });
+    yield 0.95;
+  }, { blade, hole, wreck });
 
   // --- he is in no hurry
-  s.subject = oni;
-  s.hud.boss("鬼面の武者");
+  let scrape: Job | undefined;
   // The point trails behind him and writes on the stones.
   const drag = () => {
     blade.mark.set(oni.pos.x - 1.25, 0.03, oni.pos.z - 1.75);
     blade.bite = 1;
   };
-  s.each.add(drag);
-  const scrape = s.run(
-    (function* (): Script {
-      for (let i = 0; ; i++) {
-        const p = blade.at(1);
-        for (let j = 0; j < 2; j++) s.fx.sparks.emit(p, V(R(-1.2, 0.6), R(0.3, 2.2), R(-2.4, -0.2)), { life: R(0.15, 0.45), w: R(0.004, 0.008), len: 0.03, power: R(3, 7), c: 0xffb45a });
-        if (i % 9 === 0) s.sound.play("draw", 0.4, p, { rate: 0.6, vary: 0.12 });
-        yield 0.035;
-      }
-    })(),
-  );
-  oni.put([0.05, 0.9], 0);
-  oni.start([[0.05, 5.1]], { gait: "stomp", speed: 1.35, from: 1.35 });
-  s.eye.cut(fixed([-2.5, 0.24, 5.3], [-0.1, 1.42, 2.2], 44, { creep: [0, 0, 0.3] }));
-  yield 0.5;
-  s.say("end", oni);
-  yield 1.75;
-  s.eye.cut(face(oni, [0.35, -0.5, 2.7], 32, { yaw: 0, lag: 9, creep: [0, 0, -0.18], aim: [0, 0.02, 0] }));
-  yield 1.45;
+  yield* s.beat("cliff.end", function* () {
+    s.subject = oni;
+    s.hud.boss("鬼面の武者");
+    s.each.add(drag);
+    scrape = s.run(
+      (function* (): Script {
+        for (let i = 0; ; i++) {
+          const p = blade.at(1);
+          for (let j = 0; j < 2; j++) s.fx.sparks.emit(p, V(R(-1.2, 0.6), R(0.3, 2.2), R(-2.4, -0.2)), { life: R(0.15, 0.45), w: R(0.004, 0.008), len: 0.03, power: R(3, 7), c: 0xffb45a });
+          if (i % 9 === 0) s.sound.play("draw", 0.4, p, { rate: 0.6, vary: 0.12 });
+          yield 0.035;
+        }
+      })(),
+    );
+    oni.put([0.05, 0.9], 0);
+    oni.start([[0.05, 5.1]], { gait: "stomp", speed: 1.35, from: 1.35 });
+    s.eye.cut(fixed([-2.5, 0.24, 5.3], [-0.1, 1.42, 2.2], 44, { creep: [0, 0, 0.3] }));
+    yield 0.5;
+    s.say("end", oni);
+    yield 1.75;
+    s.eye.cut(face(oni, [0.35, -0.5, 2.7], 32, { yaw: 0, lag: 9, creep: [0, 0, -0.18], aim: [0, 0.02, 0] }));
+    yield 1.45;
+  }, { blade, drag });
+  yield* s.linger();
 
   // --- the last thing he asks of her
   s.sound.level(0.3, 0.8);
@@ -379,8 +387,10 @@ export function* cliff(s: Stage): Script {
   ninja.look(hime, 0.35);
   ninja.feel({ ...looks.calm, open: 0.85, smile: 0.1, gx: -0.55 }, 7);
   ninja.play({ ...poses.stand, bend: 0.04, lo: 0.1, lu: -0.32, lf: 0.86, li: 0, lr: 1.2, lh: 0, lt: 0.3 }, 0.22);
-  s.say("trust", ninja);
-  yield 1.35;
+  yield* s.beat("cliff.trust", function* () {
+    s.say("trust", ninja);
+    yield 1.35;
+  });
   hime.look(ninja, 0.4);
   hime.feel({ ...looks.alert, mouth: 0.05, gx: 0.55 }, 8);
   yield 0.45;
@@ -397,7 +407,7 @@ export function* cliff(s: Stage): Script {
   hime.feel({ ...looks.soft, open: 0.72, iris: 1.25, smile: 0.7, blush: 0.75, wet: 0.9 }, 5);
   hime.play({ ...poses.stand, ro: 0.1, ru: -0.3, rf: 0.84, ri: 0.2, rr: 0.4, lo: 0.0, lu: -0.05, lf: 0.6 }, 0.2);
   yield 0.2;
-  yield* s.speak("always", 0.15, hime);
+  yield* s.beat("cliff.always", () => s.speak("always", 0.15, hime));
   ninja.shown = true;
 
   // --- and down
@@ -418,25 +428,8 @@ export function* cliff(s: Stage): Script {
   ninja.feel("keen", 60);
   hime.feel({ ...looks.alert, brow: -0.2 }, 60);
   s.link(ninja, "L", hime, "R").k = 1;
-  oni.put([0.0, 3.6], 0);
-  oni.start([[0.0, 5.35]], { gait: "run", speed: 4.2, from: 4.2, acc: 12 });
-  blade.both = 1;
-  const high: Part = { ...fists, y: 0.02, az: 0.2, bz: -0.2, bp: 0.6, pitch: -0.12, bend: -0.24, nod: 0.12, lo: 0.05, lu: 0.95, lf: -0.1, ro: 0.05, ru: 0.95, rf: -0.15 };
-  const felled: Part = { ...fists, y: -0.2, z: 0.06, ax: 0.14, bx: 0.14, az: 0.3, bz: -0.3, bp: 0.6, pitch: 0.26, bend: 0.42, nod: -0.5, lo: 0.05, lu: -0.45, lf: 0.85, ro: 0.05, ru: -0.45, rf: 0.88 };
-  s.run(
-    stroke(s, oni, blade, [
-      [0.3, high, [-0.1, 0.7, -0.75]],
-      [0.62, { ...high, bend: -0.3 }, [-0.08, 0.6, -0.85]],
-      [0.76, felled, [0.0, -0.34, 1], "in"],
-      [2.4, felled, [0.0, -0.36, 1]],
-    ]),
-  );
-  s.eye.cut(fixed([-3.9, 0.62, 12.0], [0.05, 0.72, 8.3], 46, { creep: [0, -0.06, 0.04] }));
-  yield 0.5;
-  s.slow(0.3, 1.0);
-  // Backwards, hand in hand, still looking at him.
-  const a0 = [ninja.pos.clone(), hime.pos.clone()];
-  let fell = 0;
+  let fell = 0,
+    a0 = [ninja.pos.clone(), hime.pos.clone()];
   const topple = (dt: number) => {
     fell += dt;
     const k = smoothstep(fell, 0, 0.6),
@@ -446,25 +439,46 @@ export function* cliff(s: Stage): Script {
       a.up.set(0, Math.cos(tilt), Math.sin(tilt)).normalize();
     });
   };
-  s.each.add(topple);
-  for (const a of [ninja, hime]) a.play({ ...poses.fall, lo: a === ninja ? 0.9 : 0.5, ro: a === ninja ? 0.5 : 0.9 }, 0.2);
-  hime.feel({ ...looks.shut, brow: 0.3, smile: 0.2 }, 10);
-  yield 0.26;
-  // The stump goes with them.
-  const drift: { at: T.Vector3; long: number; wide: number }[] = [];
-  for (let i = 0; i < 12; i++) drift.push({ at: V(R(-0.8, 0.8), -0.03, 8.5 + 0.13 * i), long: R(0.7, 1.9), wide: R(0.18, 0.26) });
-  const timber = new Wreck(s, drift, 0xc08a62);
-  for (let i = 0; i < timber.size; i++) timber.push(i, V(R(-1.4, 1.4), R(0.5, 3.4), R(0, 2.4)), V(R(-7, 7), R(-4, 4), R(-7, 7)));
-  s.each.add((dt) => timber.update(dt, -99));
-  stump.visible = false;
-  s.sound.play("crash", 1, V(0, 0, 8.6), { rate: 0.9 });
-  s.sound.play("clash", 1, V(0, 0, 8.6), { rate: 0.7 });
-  s.sound.play("snap", 1, V(0, 0, 8.6), { rate: 0.7 });
-  s.eye.kick(0.8);
-  s.fx.strike(V(0, 0.06, 8.5), V(0, 1, 1.0), 40, 1);
-  s.fx.dust(V(0, 0.05, 8.4), 14, { spread: 1.6, up: 0.6, alpha: 0.4, c: 0xaab2c0 });
-  s.fx.splinters(V(0, 0, 8.7), 30, 1.4, 0xb98055);
-  yield 0.34;
+  yield* s.beat("cliff.jump", function* () {
+    oni.put([0.0, 3.6], 0);
+    oni.start([[0.0, 5.35]], { gait: "run", speed: 4.2, from: 4.2, acc: 12 });
+    blade.both = 1;
+    const high: Part = { ...fists, y: 0.02, az: 0.2, bz: -0.2, bp: 0.6, pitch: -0.12, bend: -0.24, nod: 0.12, lo: 0.05, lu: 0.95, lf: -0.1, ro: 0.05, ru: 0.95, rf: -0.15 };
+    const felled: Part = { ...fists, y: -0.2, z: 0.06, ax: 0.14, bx: 0.14, az: 0.3, bz: -0.3, bp: 0.6, pitch: 0.26, bend: 0.42, nod: -0.5, lo: 0.05, lu: -0.45, lf: 0.85, ro: 0.05, ru: -0.45, rf: 0.88 };
+    s.run(
+      stroke(s, oni, blade, [
+        [0.3, high, [-0.1, 0.7, -0.75]],
+        [0.62, { ...high, bend: -0.3 }, [-0.08, 0.6, -0.85]],
+        [0.76, felled, [0.0, -0.34, 1], "in"],
+        [2.4, felled, [0.0, -0.36, 1]],
+      ]),
+    );
+    s.eye.cut(fixed([-3.9, 0.62, 12.0], [0.05, 0.72, 8.3], 46, { creep: [0, -0.06, 0.04] }));
+    yield 0.5;
+    s.slow(0.3, 1.0);
+    // Backwards, hand in hand, still looking at him.
+    a0 = [ninja.pos.clone(), hime.pos.clone()];
+    fell = 0;
+    s.each.add(topple);
+    for (const a of [ninja, hime]) a.play({ ...poses.fall, lo: a === ninja ? 0.9 : 0.5, ro: a === ninja ? 0.5 : 0.9 }, 0.2);
+    hime.feel({ ...looks.shut, brow: 0.3, smile: 0.2 }, 10);
+    yield 0.26;
+    // The stump goes with them.
+    const drift: { at: T.Vector3; long: number; wide: number }[] = [];
+    for (let i = 0; i < 12; i++) drift.push({ at: V(R(-0.8, 0.8), -0.03, 8.5 + 0.13 * i), long: R(0.7, 1.9), wide: R(0.18, 0.26) });
+    const timber = new Wreck(s, drift, 0xc08a62);
+    for (let i = 0; i < timber.size; i++) timber.push(i, V(R(-1.4, 1.4), R(0.5, 3.4), R(0, 2.4)), V(R(-7, 7), R(-4, 4), R(-7, 7)));
+    s.each.add((dt) => timber.update(dt, -99));
+    stump.visible = false;
+    s.sound.play("crash", 1, V(0, 0, 8.6), { rate: 0.9 });
+    s.sound.play("clash", 1, V(0, 0, 8.6), { rate: 0.7 });
+    s.sound.play("snap", 1, V(0, 0, 8.6), { rate: 0.7 });
+    s.eye.kick(0.8);
+    s.fx.strike(V(0, 0.06, 8.5), V(0, 1, 1.0), 40, 1);
+    s.fx.dust(V(0, 0.05, 8.4), 14, { spread: 1.6, up: 0.6, alpha: 0.4, c: 0xaab2c0 });
+    s.fx.splinters(V(0, 0, 8.7), 30, 1.4, 0xb98055);
+    yield 0.34;
+  }, { blade, stump, crumb });
 
   // --- a long way down
   s.hud.boss(null);
@@ -604,6 +618,7 @@ export function* cliff(s: Stage): Script {
   beast.speed = 10;
   s.subject = toad;
   s.eye.cut(fixed([-9.2, -15.6, 21.5], [0, -12.8, 13.8], 50, { creep: [0, 0.12, 0] }));
+  yield* s.beat("cliff.rise", undefined, { geyser });
   yield 0.22;
   s.sound.play("splash", 1, V(0, -14, 14), { rate: 0.55 });
   s.sound.play("burst", 1, V(0, -14, 14), { rate: 0.5 });
@@ -822,6 +837,7 @@ export function* cliff(s: Stage): Script {
     (o) => toad.p.where("jaw", o, 0, 0.12, 1.75),
     (o) => oni.head(o).add(V(0, -0.05, 0.3)),
   );
+  yield* s.beat("cliff.tongue", undefined, { tongue });
   s.hud.boss("鬼面の武者");
   s.eye.cut(fixed([-5.6, 1.45, 1.35], [0.0, 1.35, 2.0], 36));
   yield 0.55;
@@ -891,6 +907,7 @@ export function* cliff(s: Stage): Script {
   });
   s.sound.cue("hope", { now: true });
   s.sound.level(0.9, 0.4);
+  yield* s.beat("cliff.bye");
   yield* s.fade(1, 0.22);
   yield 0.25;
   ninja.layer("salute", { lo: 0.35, lu: 0.6, lf: 0.45, li: 0, lr: 1, lh: 1 }, 14);
