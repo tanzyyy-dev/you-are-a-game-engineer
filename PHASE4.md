@@ -95,7 +95,7 @@
 |---|---|---|
 | 曲（9本） | 本作のために `scripts/score.py` で作曲・演奏。楽器音は [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) と [VCSL](https://github.com/sgossner/VCSL) | CC0-1.0 |
 | 台詞（8行） | [Irodori-TTS-v5-Small](https://huggingface.co/Aratako/Irodori-TTS-v5-Small)。実在人物の声は不使用 | MIT（モデルの禁止事項に従う） |
-| 効果音・環境音 | [Stable Audio 3 Small-SFX](https://huggingface.co/stabilityai/stable-audio-3-optimized) | Stability AI Community License、Gemma 条件。**非商用のローカル評価用。公開・商用化の前に再確認が必要** |
+| 効果音・環境音 | [Stable Audio 3 Small-SFX](https://huggingface.co/stabilityai/stable-audio-3-optimized) | Stability AI Community License、Gemma 条件。仮の素材。所有者の判断で公開版に含め、のちに置き換える（2026-12-29） |
 | 3D・質感・表情 | 本作のコードで生成 | 外部素材なし |
 | Three.js 0.176.0 | npm | MIT（`public/three-LICENSE.txt`） |
 
@@ -108,4 +108,4 @@ Phase 3 まで使った ACE Music の曲は配信対象から外した。依存�
 - **未検証**：iPad（A16）とスマートフォンの実機での fps・発熱・メモリ・回転・着信による中断。Safari 本体（確認したのは同系エンジンの WebKit ビルド）。曲・声・定位・音量の人による試聴。
 - 足滑りと衣装のめり込みは静止画とコマ送りの目視だけで、数値では測っていない。
 - 第6項に挙げた減点箇所。
-- LICENSE、公開、効果音の商用条件は所有者の判断待ち。異常パターンは未着手。
+- LICENSE は所有者の判断待ち。異常パターンは未着手。

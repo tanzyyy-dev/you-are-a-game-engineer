@@ -158,7 +158,7 @@ export function prepare(names: string[] = list) {
       [0, 1, 2, 3].map(async () => {
         for (let name = queue.shift(); name; name = queue.shift())
           try {
-            const r = await fetch("/audio/" + name + ".mp3");
+            const r = await fetch("audio/" + name + ".mp3");
             if (!r.ok) throw Error(String(r.status));
             const data = await r.arrayBuffer();
             // The context may have been replaced by the mute button meanwhile.

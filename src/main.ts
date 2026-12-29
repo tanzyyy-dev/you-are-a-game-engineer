@@ -42,7 +42,7 @@ function start() {
   closeup = true;
   view(`<section class="intro"><small>新着依頼　 /　 001</small>
 	 <h1>あなたは優秀な<br><strong>ゲームエンジニア</strong><br>です。</h1>
-	 <img src="/print.svg" alt="月夜の屋根に潜む忍">
+	 <img src="print.svg" alt="月夜の屋根に潜む忍">
 	 <p>「忍が姫を救い、からくり屋敷から脱出する<br class="wide">ゲームを作ってください。二人とも無事で！」</p>
 	 <div>あなたは指揮役の AI。利用枠 100% で、六つの工程を任せよう。</div></section>`);
   action("依頼を引き受ける", () => {
@@ -243,7 +243,7 @@ function review(result: Outcome | "error", stills: Still[]) {
     pictures = ok ? album(stills, made) : [],
     used = records.at(-1)!.used,
     missed = records.reduce((n, r) => n + Math.abs(r.predicted - r.cost), 0);
-  view(`<section class="intro${pictures.length ? " verdict" : ""}"><small>納品評価　 /　 ${grade}</small><h2>${title}</h2>${pictures.length ? "" : '<img src="/print.svg" alt="">'}
+  view(`<section class="intro${pictures.length ? " verdict" : ""}"><small>納品評価　 /　 ${grade}</small><h2>${title}</h2>${pictures.length ? "" : '<img src="print.svg" alt="">'}
 	 ${said.length ? said.map((s) => `<p>「${s}」</p>`).join("") : "<p>描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。</p>"}
 	 <table><caption>AI 性能評価　　利用枠消費 ${used}%　／　見積もり誤差　計 ${missed} ポイント</caption>
 	 ${records.map((r) => `<tr><th>${job(r.job).title}</th><td>${makers[r.maker].name}</td><td>${efforts[r.effort]}</td><td>${r.predicted}% → ${r.cost}%${r.dry ? "　枯渇" : ""}</td></tr>`).join("")}</table></section>`);

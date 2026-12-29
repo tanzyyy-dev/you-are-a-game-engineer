@@ -53,7 +53,7 @@ export async function show(
   const gags = delivery ? crewed(delivery) : [],
     sound = dubbed(mixer(), gags),
     hud = new Hud(host),
-    stage = new Stage(gl, hud, sound, "/stage", pocket ? 2 : touch ? 1 : 0);
+    stage = new Stage(gl, hud, sound, "stage", pocket ? 2 : touch ? 1 : 0);
   stage.close = closeup;
   stage.gags = gags;
 

@@ -23,4 +23,4 @@ export const opening = [
   ...["ninja", "princess"].flatMap((n) => [`${n}.bin`, `${n}_c.webp`, `${n}_n.webp`, `${n}_m.webp`]),
   "props.bin",
   ...[".bin", "_moon.webp", "_lamp.webp", "_ao.webp"].map((e) => `sets/roof${e}`),
-].map((f) => "/stage/" + f);
+].map((f) => "stage/" + f);

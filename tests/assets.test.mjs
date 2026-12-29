@@ -71,5 +71,10 @@ test("the picture fits its download budget and the curtain does not wait for all
     sum = (list) => list.reduce((n, f) => n + size(`${f.parentPath}/${f.name}`), 0);
   assert(sum(all.filter((f) => !extra.test(f.name))) < 32 * 1024 * 1024);
   assert(sum(all.filter((f) => extra.test(f.name))) < 6 * 1024 * 1024);
-  assert(opening.reduce((n, f) => n + size("public" + f), 0) < 7 * 1024 * 1024);
+  assert(opening.reduce((n, f) => n + size("public/" + f), 0) < 7 * 1024 * 1024);
+});
+test("nothing is asked for from the root of the site, because the game lives in a folder of it", () => {
+  // Vite rewrites such addresses in stylesheets and in index.html, but cannot see them in a script.
+  for (const f of readdirSync("src", { recursive: true }).filter((f) => f.endsWith(".ts")))
+    assert.doesNotMatch(read("src/" + f), /["'`(]\/(audio|stage|portfolio|print\.svg)/, f);
 });

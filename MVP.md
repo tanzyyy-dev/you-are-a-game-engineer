@@ -14,7 +14,7 @@
 Node.js 24 以上を推奨。確認環境は Node 26.12.1、npm 11.20.0。初回は npm ci、以後は npm run dev で表示される localhost を開く。タッチまたはクリックで進行。音声は右上で切り替えられる。初期版のログは一行ずつ早送り。現行版は「報告まで送る」と「成果を取り込む」で進行する。試写後は同じ作品を再生するか、受注からやり直せる。途中セーブはない。
 
 - ZEN 4 Pro / High を続けると三工程目で枯渇する。四工程目は WILD Free 固定で Effort は選べる。最初から無料でも遊べる。
-- npm run build で型検査と dist 生成。静的ファイルだけで動き、Cloudflare への配置を想定。実行時の外部通信、モデル、鍵、サーバー側処理は不要。公開サービス未決定。
+- npm run build で型検査と dist 生成。静的ファイルだけで動く。実行時の外部通信、モデル、鍵、サーバー側処理は不要。公開先は 2026-12-29 に GitHub Pages に決まった。
 - npm test は Node の単体テスト。npm run dev -- --port 5183 --strictPort を起動し、別端末から npm run review で Chromium の通し試験。初回ブラウザ未導入なら npx playwright install chromium。末尾に -- pc / -- phone / -- tablet のいずれかを指定して分割できる。出力先は output/playwright。共有 Mac では事前に ~/.local/bin/agent-heavy --status で状態を確認し、描画試験を AGENT_FREE_GIB=6 ~/.local/bin/agent-heavy "月下の二人 試写" npm run review -- pc のように実行する。
 
 ## 判断と境界
