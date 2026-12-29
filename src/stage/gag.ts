@@ -21,9 +21,11 @@ export type Gag = {
   /** The one that must turn up wherever the habit shows at all. */
   lead?: boolean;
   beats?: Record<string, Beat>;
+  /** Beats in which this one comes first and has everybody else's version inside its own. */
+  outer?: string[];
   /** Another line in place of this one: words, voice and all. */
   lines?: Record<string, string>;
-  /** Another voice for this line. The subtitles stay as they are. */
+  /** Another voice for this line, or none for "". The subtitles stay as they are. */
   dub?: (line: string, who: Who) => string | undefined;
   /** Another sound in place of this one. */
   sounds?: Record<string, string | ((play: Play, gain: number, at?: Spot, o?: Parameters<Play>[3]) => void)>;
@@ -62,7 +64,8 @@ export function troupe({ parts }: Delivery, all: Gag[]) {
     if (weight && !dry) for (const g of lead) on.add(g);
     if (dry && !own.length && !relief.length) for (const g of lead) on.add(g);
   }
-  return [...on];
+  // In whatever order the work was handed out, the film is put together in one.
+  return all.filter((g) => on.has(g));
 }
 /** The sound files these gags ask for. */
 export const audible = (gags: Gag[]) => [

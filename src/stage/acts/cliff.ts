@@ -103,7 +103,8 @@ export function* cliff(s: Stage): Script {
   const thrust = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(1, 0, 0), V(0, 0, 1), V(0, -1, 0))),
     stab = (tip: number) => blade.mesh.position.set(-0.32, 0.36, tip - 1.78 * blade.size);
   blade.mesh.quaternion.copy(thrust);
-  const hole = peephole(s, V(-0.32, 0.56, 0.115), 0.44);
+  const hole = peephole(s, V(-0.32, 0.56, 0.115), 0.44),
+    hunt = { on: true }; // whoever is behind that gate means to come through it
   yield* s.beat("cliff.door", function* () {
     stab(-0.5);
     s.run(s.tween(0.045, (k) => stab(lerp(-0.3, 1.36, k)), "out"));
@@ -146,7 +147,7 @@ export function* cliff(s: Stage): Script {
     s.sound.play("drum", 1, undefined, { rate: 0.55 });
     s.say("hii", hime);
     yield 0.62;
-  }, { blade, hole, stab });
+  }, { blade, hole, stab, hunt });
 
   // --- PLAY: to the bridge
   ninja.layer("slide", null, 99);
@@ -170,6 +171,7 @@ export function* cliff(s: Stage): Script {
   s.eye.cut(follow(ninja, { back: 2.5, up: 1.45, side: 0.35, look: 1.12, ahead: 3.4, fov: 54, yaw: 0, lag: 6 }));
   s.say("bridge", ninja);
   const thump = (k: number) => {
+    if (!hunt.on) return;
     s.sound.play("crash", 0.8 * k, V(0, 1, 0), { rate: 0.8, vary: 0.1 });
     s.sound.play("heavy", k, V(0, 1, 0), { rate: 0.9 });
     s.eye.kick(0.55 * k);
@@ -321,6 +323,7 @@ export function* cliff(s: Stage): Script {
   }, { blade, hole, wreck });
 
   // --- he is in no hurry
+  s.sound.level(0.55, 0.6);
   let scrape: Job | undefined;
   // The point trails behind him and writes on the stones.
   const drag = () => {
@@ -427,7 +430,8 @@ export function* cliff(s: Stage): Script {
   hime.play({ ...poses.clutch }, 0.01);
   ninja.feel("keen", 60);
   hime.feel({ ...looks.alert, brow: -0.2 }, 60);
-  s.link(ninja, "L", hime, "R").k = 1;
+  const joined = s.link(ninja, "L", hime, "R");
+  joined.k = 1;
   let fell = 0,
     a0 = [ninja.pos.clone(), hime.pos.clone()];
   const topple = (dt: number) => {
@@ -438,6 +442,23 @@ export function* cliff(s: Stage): Script {
       a.pos.set(a0[i].x, a0[i].y - 0.5 * 9.8 * Math.max(0, fell - 0.24) ** 2, a0[i].z + 1.1 * k + Math.max(0, fell - 0.4) * 2.2);
       a.up.set(0, Math.cos(tilt), Math.sin(tilt)).normalize();
     });
+  };
+  /** Backwards, hand in hand, still looking at him. */
+  const fall = () => {
+    a0 = [ninja.pos.clone(), hime.pos.clone()];
+    fell = 0;
+    s.each.add(topple);
+    for (const a of [ninja, hime]) a.play({ ...poses.fall, lo: a === ninja ? 0.9 : 0.5, ro: a === ninja ? 0.5 : 0.9 }, 0.2);
+    hime.feel({ ...looks.shut, brow: 0.3, smile: 0.2 }, 10);
+  };
+  /** And back up again, for those who want to see it once more. */
+  const back = function* (time: number): Script {
+    s.each.delete(topple);
+    const from = fell;
+    yield* s.tween(time, (k) => {
+      fell = from * (1 - k);
+      topple(0);
+    }, "line");
   };
   yield* s.beat("cliff.jump", function* () {
     oni.put([0.0, 3.6], 0);
@@ -456,12 +477,7 @@ export function* cliff(s: Stage): Script {
     s.eye.cut(fixed([-3.9, 0.62, 12.0], [0.05, 0.72, 8.3], 46, { creep: [0, -0.06, 0.04] }));
     yield 0.5;
     s.slow(0.3, 1.0);
-    // Backwards, hand in hand, still looking at him.
-    a0 = [ninja.pos.clone(), hime.pos.clone()];
-    fell = 0;
-    s.each.add(topple);
-    for (const a of [ninja, hime]) a.play({ ...poses.fall, lo: a === ninja ? 0.9 : 0.5, ro: a === ninja ? 0.5 : 0.9 }, 0.2);
-    hime.feel({ ...looks.shut, brow: 0.3, smile: 0.2 }, 10);
+    fall();
     yield 0.26;
     // The stump goes with them.
     const drift: { at: T.Vector3; long: number; wide: number }[] = [];
@@ -478,7 +494,7 @@ export function* cliff(s: Stage): Script {
     s.fx.dust(V(0, 0.05, 8.4), 14, { spread: 1.6, up: 0.6, alpha: 0.4, c: 0xaab2c0 });
     s.fx.splinters(V(0, 0, 8.7), 30, 1.4, 0xb98055);
     yield 0.34;
-  }, { blade, stump, crumb });
+  }, { blade, stump, crumb, hands: joined, fall, back });
 
   // --- a long way down
   s.hud.boss(null);

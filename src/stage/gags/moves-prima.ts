@@ -8,8 +8,8 @@ import type { Gag } from "../gag";
 import { clip, poses } from "../moves";
 import { flip, type Part } from "../puppet";
 import type { Stage } from "../stage";
-import { lerp, R, setDown, smoothstep, V } from "../acts/kit";
-import { secs } from "./kit";
+import { lerp, setDown, smoothstep, V } from "../acts/kit";
+import { secs, shower } from "./kit";
 
 const me = { job: "moves", maker: "PRIMA" } as const;
 const fists = { li: 0.15, lr: 0.5, lh: 0.3, ri: 0.15, rr: 0.5, rh: 0.3 };
@@ -36,32 +36,7 @@ export function lift(host: Actor, load: Actor) {
   return joy;
 }
 /** A handful of paper, thrown from the cheap seats. */
-export function confetti(s: Stage, at: T.Vector3, n = 60) {
-  const colours = [0xe8564a, 0xf6c445, 0xf7efe0, 0x6db48c, 0xf08fae];
-  const m = new T.InstancedMesh(new T.PlaneGeometry(0.045, 0.032), new T.MeshBasicMaterial({ side: T.DoubleSide }), n),
-    q = new T.Quaternion(),
-    e = new T.Euler(),
-    M = new T.Matrix4(),
-    one = V(1, 1, 1),
-    c = new T.Color();
-  m.frustumCulled = false;
-  const bits = Array.from({ length: n }, (_, i) => {
-    m.setColorAt(i, c.set(colours[i % colours.length]).multiplyScalar(R(0.5, 0.75)));
-    return { p: V(at.x + R(-0.9, 0.9), at.y + R(0, 0.5), at.z + R(-0.9, 0.9)), w: R(1.5, 4), a: R(0, 6), f: R(0.35, 0.7) };
-  });
-  s.add(m);
-  s.each.add((dt) => {
-    bits.forEach((b, i) => {
-      b.a += b.w * dt;
-      if (b.p.y > 0.02) b.p.set(b.p.x + Math.sin(b.a) * 0.25 * dt, b.p.y - b.f * dt, b.p.z + Math.cos(b.a * 0.8) * 0.2 * dt);
-      else e.set(-Math.PI / 2, 0, b.a);
-      if (b.p.y > 0.02) e.set(b.a, b.a * 0.7, b.a * 0.4);
-      m.setMatrixAt(i, M.compose(b.p, q.setFromEuler(e), one));
-    });
-    m.instanceMatrix.needsUpdate = true;
-  });
-  return m;
-}
+export const confetti = (s: Stage, at: T.Vector3, n = 60) => shower(s, at, n, { size: [0.045, 0.032], colours: [0xe8564a, 0xf6c445, 0xf7efe0, 0x6db48c, 0xf08fae] });
 
 export const movesPrima: Gag[] = [
   {

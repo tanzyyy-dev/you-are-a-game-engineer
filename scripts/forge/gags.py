@@ -8,6 +8,7 @@ import sys
 import numpy as np
 
 import kit
+import sdf
 from build import Set
 from kit import lathe, mixc, rgb, sculpt, sweep
 from props import begin, blade, spear
@@ -52,11 +53,11 @@ def bead(at, r, n=8, m=5, squash=(1, 1, 1)):
     return kit.Part("bead", P + V(*at), T, norm(N / V(*squash)), one(P), None)
 
 
-def eye(s, at, r, out, look=(0, 0.02, 1), mat="lacquer", n=10):
+def eye(s, at, r, out, look=(0, 0.02, 1), mat="lacquer", n=10, m=6):
     """White, black, and a spark: enough to be looked at by. out: which way the white bulges."""
     at, d = V(*at), norm(V(*look) + V(*out) * 0.25)
-    s.solid(bead(at, r, n, 6), mat, 0xFFFFFF, vary=0)
-    s.solid(bead(at + d * r * 0.5, r * 0.62, n, 6), mat, 0x0D0A0C, vary=0)
+    s.solid(bead(at, r, n, m), mat, 0xFFFFFF, vary=0)
+    s.solid(bead(at + d * r * 0.5, r * 0.62, n, m), mat, 0x0D0A0C, vary=0)
     s.solid(bead(at + d * r * 0.98 + V(0, 1, 0) * r * 0.3 + V(*out) * r * 0.1, r * 0.17, 5, 3), "lamp", 0xFFFFFF, vary=0)
 
 
@@ -115,6 +116,43 @@ def spearball(s):
 
 
 # --- Wild Computing ----------------------------------------------------------------------------
+def both_sides(p):
+    return kit.Part(p.name, np.concatenate([p.P, p.P - p.N * 0.0008]), np.concatenate([p.T, p.T[:, ::-1] + len(p.P)]), np.concatenate([p.N, -p.N]), one(np.zeros(2 * len(p.P))), None)
+
+
+def spot(at, u, a, ru, ra, m=6, rings=1):
+    """A stain on something long: at(lengths, angles) tells where its skin is, and which way is out."""
+    q = np.array([(0, 0)] + [(np.cos(t) * ra * k / rings, np.sin(t) * ru * k / rings) for k in range(1, rings + 1) for t in np.linspace(0, 2 * np.pi, m, endpoint=False)], F)
+    P, n = at(u + q[:, 1], a + q[:, 0])
+    P = P + n * 0.0014
+    T = [(0, 1 + j, 1 + (j + 1) % m) for j in range(m)]
+    for k in range(rings - 1):
+        i = 1 + k * m
+        T += [t for j in range(m) for t in ((i + j, i + m + j, i + m + (j + 1) % m), (i + j, i + m + (j + 1) % m, i + (j + 1) % m))]
+    T = np.array(T)
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    return P, (T if (fn * n[0]).sum() > 0 else T[:, ::-1]), n
+
+
+def freckle(shape, c, r, m=8):
+    """The same on something sculpted: whatever lies nearest to c."""
+    c = sdf.snap(shape, c[None], 0.01, 12)
+    n = shape.grad(c, 0.001)[0]
+    x = norm(np.cross(n, V(0.2, 0.3, 1)))
+    a = np.linspace(0, 2 * np.pi, m, endpoint=False)[:, None]
+    P = sdf.snap(shape, np.concatenate([c, c + r * (np.cos(a) * x + np.sin(a) * np.cross(n, x))]).astype(F), 0.004)
+    T = np.array([(0, 1 + j, 1 + (j + 1) % m) for j in range(m)])
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    N = shape.grad(P, 0.001)
+    return P + N * 0.0011, (T if (fn * n).sum() > 0 else T[:, ::-1]), N
+
+
+def together(name, bits):
+    base = np.cumsum([0] + [len(b[0]) for b in bits])
+    P, T, N = np.concatenate([b[0] for b in bits]), np.concatenate([b[1] + k for b, k in zip(bits, base)]), np.concatenate([b[2] for b in bits])
+    return kit.Part(name, P.astype(F), T, N.astype(F), one(P), None)
+
+
 def spine(y):
     """How a garden eel stands: a lazy line, then a sudden interest in something."""
     y = np.asarray(y, F)
@@ -152,33 +190,83 @@ def eel(s, name="eel", striped=False):
     if striped:
         return
     # Freckles, and three large ones.
-    def spot(y, a, ry, ra, m=6, rings=1):
-        q = np.array([(0, 0)] + [(np.cos(t) * ra * k / rings, np.sin(t) * ry * k / rings) for k in range(1, rings + 1) for t in np.linspace(0, 2 * np.pi, m, endpoint=False)], F)
-        C, A = spine(y + q[:, 1]), a + q[:, 0]
+    def skin_at(y, A):
         n = np.stack([np.sin(A), 0 * A, np.cos(A)], 1).astype(F)
-        P = C + n * (0.0445 + 0.0014)
-        T = [(0, 1 + j, 1 + (j + 1) % m) for j in range(m)]
-        for k in range(rings - 1):
-            i = 1 + k * m
-            T += [t for j in range(m) for t in ((i + j, i + m + j, i + m + (j + 1) % m), (i + j, i + m + (j + 1) % m, i + (j + 1) % m))]
-        T = np.array(T)
-        fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
-        return P, (T if (fn * n[0]).sum() > 0 else T[:, ::-1]), n
+        return spine(y) + n * 0.0445, n
 
-    marks = [spot(y, a, 0.05, 1.0, 10, 3) for y, a in ((1.06, 0.2), (1.42, -0.5), (1.72, 0.3))]
+    marks = [spot(skin_at, y, a, 0.05, 1.0, 10, 3) for y, a in ((1.06, 0.2), (1.42, -0.5), (1.72, 0.3))]
     for _ in range(74):
         z = r.uniform(0.02, 1)
-        marks.append(spot(0.62 + 1.2 * z, r.uniform(0, 6.283), r.uniform(0.006, 0.013), r.uniform(0.09, 0.2), 5))
-    base = np.cumsum([0] + [len(m[0]) for m in marks])
-    P, T, N = np.concatenate([m[0] for m in marks]), np.concatenate([m[1] + b for m, b in zip(marks, base)]), np.concatenate([m[2] for m in marks])
-    s.solid(kit.Part("spots", P, T, N, one(P), None), "lacquer", 0x2B201C, vary=0)
+        marks.append(spot(skin_at, 0.62 + 1.2 * z, r.uniform(0, 6.283), r.uniform(0.006, 0.013), r.uniform(0.09, 0.2), 5))
+    s.solid(together("spots", marks), "lacquer", 0x2B201C, vary=0)
+
+
+def eel1(s):
+    """The one that comes up under his nose: a face that works from the side as well as from the front."""
+    begin(s, "eel1")
+    r = np.random.default_rng(11)
+    Y0, R, END = 1.79, 0.2, np.radians(84)  # straight up to Y0, then over, into a level gaze
+    thick = lambda u: 0.049 + 0.007 * step(0, 0.9, u) - 0.005 * step(1.5, 1.95, u)
+
+    def line(u):
+        """Where the body runs at the length u, and which way its belly looks there."""
+        u = np.atleast_1d(np.asarray(u, F))
+        a, h, lazy = np.clip((u - Y0) / R, 0, END), np.minimum(u, Y0), 1 - step(1.1, 1.75, u)
+        return np.stack([0.016 * np.sin(h * 3.4) * lazy, h + R * np.sin(a), R * (1 - np.cos(a)) - 0.014 * np.sin(h * 2.6) * lazy], 1), np.stack([0 * a, -np.sin(a), np.cos(a)], 1).astype(F)
+
+    def length(P):
+        """The other way about: which length a point of the skin belongs to."""
+        return np.where(P[:, 1] > Y0, Y0 + R * np.arctan2(P[:, 1] - Y0, np.maximum(R - P[:, 2], 1e-3)), P[:, 1])
+
+    def skin_at(u, A):
+        C, belly = line(u)
+        n = (V(1, 0, 0) * np.sin(A)[:, None] + belly * np.cos(A)[:, None]).astype(F)
+        return C + n * thick(u)[:, None], n
+
+    def skin(P, N):
+        """Paler in front, as if it had only ever been lit from the side it looks to."""
+        back = -(N * line(length(P))[1]).sum(1)
+        return mixc(np.broadcast_to(rgb(0xF0E7D4), P.shape), rgb(0xCDBB92), 0.75 * step(0.1, 1.0, back))
+
+    u = np.concatenate([[0, 0.3, 0.5], np.linspace(0.6, Y0, 24), np.linspace(Y0, Y0 + R * END, 13)[1:]])
+    s.solid(rod("body", line(u)[0], thick(u), 22), "lacquer", vary=0, paint=skin)
+
+    E = line([Y0 + R * END])[0][0]
+    at = lambda x, y, z: E + V(x, y, z)
+    head = ball(0.07, 0.066, 0.086).at(*at(0, 0.004, 0.022)).join(ball(0.05, 0.036, 0.052).at(*at(0, -0.01, 0.082)), 0.05).join(ball(0.044, 0.024, 0.052).at(*at(0, -0.043, 0.076)), 0.016)
+    top = lambda P, N: mixc(np.broadcast_to(rgb(0xF0E7D4), P.shape), rgb(0xCDBB92), 0.75 * step(0.35, 1.0, N[:, 1]))
+    s.solid(sculpt("head", head, 0.0045, 3200, None, bone="a"), "lacquer", vary=0, paint=top)
+    for x in (-1, 1):
+        c, look = at(0.05 * x, 0.036, 0.05), V(0.6 * x, 0.02, 0.8)
+        s.solid(bead(c - look * 0.017, 0.0415, 36, 24), "lacquer", 0x2A1C18, vary=0)  # a rim, or white would sit on white
+        eye(s, c, 0.038, (x, 0, 0), look, n=36, m=24)
+        s.solid(bead(at(0.014 * x, 0.004, 0.131), 0.0034, 6, 4), "lacquer", 0x2A1C18, vary=0)
+        # A fin about the size of a thumbnail. It does what it can.
+        fin = ball(0.0045, 0.021, 0.034).at(*(line([Y0 + 0.13])[0][0] + V(0.062 * x, -0.008, -0.012)), r=(-28, -26 * x, 0))
+        s.solid(sculpt("fin", fin, 0.003, 220, None, bone="a"), "lacquer", 0xEBCB7A, vary=0)
+    # Not cross. That is how the mouth goes.
+    b = np.linspace(-1, 1, 25)
+    lips = np.stack([0.056 * np.sin(b * 2.0), -0.027 - 0.017 * np.abs(b) ** 2.2, 0.072 + 0.062 * np.cos(b * 2.0)], 1).astype(F) + E
+    s.solid(sweep("mouth", sdf.snap(head, lips, 0.004), lambda t: (0.0036, 0.0036), None, "a", n=48, ring=6), "lacquer", 0x2E1512, vary=0)
+    # The fin along its back is what says fish.
+    m = 150
+    u = np.linspace(0.72, Y0 + R * END * 0.86, m)
+    C, belly = line(u)
+    tall = 0.05 * step(0, 0.09, u[-1] - u) * step(0, 0.35, u - u[0]) * (0.86 + 0.14 * np.abs(np.sin(u * 60)))
+    rows = [C - belly * (thick(u) * 0.9)[:, None], C - belly * (thick(u) + tall * 0.55)[:, None] + V(1, 0, 0) * (0.004 * np.sin(u * 23))[:, None], C - belly * (thick(u) + tall)[:, None] + V(1, 0, 0) * (0.011 * np.sin(u * 23))[:, None]]
+    P = np.concatenate(rows).astype(F)
+    T = kit.tris(np.array([[k * m + j, k * m + j + 1, (k + 1) * m + j + 1, (k + 1) * m + j] for k in range(2) for j in range(m - 1)]))
+    rays = lambda P, N: mixc(np.broadcast_to(rgb(0xF6DF9A), P.shape), rgb(0xD98F2E), step(0.25, 0.8, np.sin(length(P) * 190) * 0.5 + 0.5))
+    s.solid(both_sides(kit.Part("back", P, T, kit.smooth_normals(P, T), one(P), None)), "lacquer", vary=0, paint=rays)
+    marks = [spot(skin_at, y, a, ry, ra, 16, 4) for y, a, ry, ra in ((Y0 + 0.015, 1.5, 0.036, 0.62), (Y0 + 0.015, -1.5, 0.036, 0.62), (1.4, 0.7, 0.05, 0.9), (1.1, -0.6, 0.05, 0.9))]
+    for _ in range(170):
+        marks.append(spot(skin_at, r.uniform(0.62, Y0 + R * END - 0.05), np.pi + r.normal(0, 1.15), r.uniform(0.005, 0.011), r.uniform(0.1, 0.2), 7))
+    for _ in range(26):
+        marks.append(freckle(head, at(r.uniform(-0.05, 0.05), 0.07, r.uniform(-0.03, 0.1)), r.uniform(0.0025, 0.0055)))
+    s.solid(together("spots", marks), "lacquer", 0x2B201C, vary=0)
 
 
 # --- Sixth Finger Studio: things to fight with. The guard would be at the origin, the point is up. --
-def both_sides(p):
-    return kit.Part(p.name, np.concatenate([p.P, p.P - p.N * 0.0008]), np.concatenate([p.T, p.T[:, ::-1] + len(p.P)]), np.concatenate([p.N, -p.N]), one(np.zeros(2 * len(p.P))), None)
-
-
 def daikon(s):
     begin(s, "daikon")
     pts = np.array([(0.0, -0.11), (0.05, -0.1), (0.092, -0.04), (0.108, 0.08), (0.114, 0.3), (0.108, 0.6), (0.092, 0.95), (0.062, 1.3), (0.03, 1.6), (0.012, 1.8), (0.002, 1.86)])
@@ -390,7 +478,7 @@ def duckling(s):
         eye(s, (0.031 * x, 0.15, 0.057), 0.0092, (x, 0, 0), (0.75 * x, 0.04, 0.7), n=8)
 
 
-ALL = (spearcoil, spearcoil1, goldcoil, spearball, eel, daikon, bream, umbrella, kasa, bundle, drake, web, duckling)
+ALL = (spearcoil, spearcoil1, goldcoil, spearball, eel, eel1, daikon, bream, umbrella, kasa, bundle, drake, web, duckling)
 if __name__ == "__main__":
     s = Set("gags", 9)
     for f in ALL:

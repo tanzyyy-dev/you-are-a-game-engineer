@@ -14,6 +14,14 @@ const only = process.argv.slice(2).find((a) => !a.startsWith("--")),
 const best = ["GOMA.0", "NONO.0", "RUSH.2", "NONO.0", "PRIMA.1", "ZEN.0"];
 const scenes = ["roof", "cell", "corridor", "hide", "deadend", "shaft", "hall", "cliff", "away"];
 const browser = await chromium.launch({ args: ["--use-angle=metal"] });
+/** Everything the page complains about, except the loss of the graphics card, which is asked for below. */
+const complaints = (p) => {
+  const list = [];
+  p.on("pageerror", (e) => list.push(e.stack));
+  p.on("response", (r) => r.status() >= 400 && list.push(r.status() + " " + r.url()));
+  p.on("console", (m) => m.type() === "error" && !/context lost/i.test(m.text()) && list.push(m.text()));
+  return list;
+};
 try {
   for (const [name, width, height] of [
     ["pc", 1280, 720],
@@ -22,9 +30,7 @@ try {
   ]) {
     if (only && name !== only) continue;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: name !== "pc" });
-    const errors = [];
-    p.on("pageerror", (e) => errors.push(e.stack));
-    p.on("response", (r) => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
+    const errors = complaints(p);
     const snap = async (key, fullPage = true) => {
       await p.screenshot({ path: `${dir}/${name}-${key}.jpg`, quality: 84, fullPage });
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), key + " scrolls sideways");
@@ -100,8 +106,7 @@ try {
   }
   if (!only || only === "team") {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } }),
-      errors = [];
-    p.on("pageerror", (e) => errors.push(e.stack));
+      errors = complaints(p);
     const url = process.env.GAME_URL ?? "http://localhost:5199/",
       go = () => p.locator(".go").first().click();
     // Always the dearest: the money runs out, and the one who asks for none carries on.

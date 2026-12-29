@@ -1,8 +1,22 @@
 // 仕上げ × MORE 9. There was all that empty space on the screen.
 import type { Gag } from "../gag";
+import type { Stage } from "../stage";
 import { secs } from "./kit";
 
 const me = { job: "finish", maker: "MORE" } as const;
+let house: HTMLCanvasElement | undefined;
+/** What is to let, with nobody trespassing on it. */
+function survey(s: Stage) {
+  const { ninja, princess: hime } = s.cast,
+    away = [ninja.root, hime.root, ...s.scene.children.filter((o) => o.userData.side)],
+    was = away.map((o) => o.visible);
+  for (const o of away) o.visible = false;
+  s.snap("castle", me);
+  s.draw();
+  away.forEach((o, i) => (o.visible = was[i]));
+  house = s.stills.find((p) => p.name === "castle")?.picture;
+  s.stills = s.stills.filter((p) => p.name !== "castle");
+}
 export const finishMore: Gag[] = [
   {
     ...me,
@@ -10,21 +24,15 @@ export const finishMore: Gag[] = [
     lead: true,
     audio: ["say_a_ad", "say_a_small", "attention", "blip"],
     beats: {
-      // The house, photographed on the way in, with nobody trespassing on it.
+      // The house, photographed on the way in.
       *"roof.title"(s, play) {
-        const { ninja } = s.cast,
-          away = [ninja.root, ...s.scene.children.filter((o) => o.userData.side)],
-          was = away.map((o) => o.visible);
-        for (const o of away) o.visible = false;
-        s.snap("castle", me);
-        s.draw();
-        away.forEach((o, i) => (o.visible = was[i]));
-        house = s.stills.find((p) => p.name === "castle")?.picture;
-        s.stills = s.stills.filter((p) => p.name !== "castle");
+        survey(s);
         yield* play();
       },
       // The pebble has come to rest. Not a sound.
       *"corridor.hush"(s) {
+        // Somebody in a hurry may have come in another way.
+        if (!house) survey(s);
         const { hud, sound } = s,
           brake = s.slow(0.02, 60),
           // It has the good manners to wait for its own sentence to end.
@@ -70,7 +78,6 @@ export const finishMore: Gag[] = [
     },
   },
 ];
-let house: HTMLCanvasElement | undefined;
 
 /** The same leaflet, for the photograph. */
 function poster(g: CanvasRenderingContext2D, w: number, h: number) {

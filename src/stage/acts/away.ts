@@ -274,7 +274,7 @@ export function* away(s: Stage): Script {
     s.sound.play("croak", 0.7, toad.pos, { rate: 1.05 });
     yield 0.95;
     beast.look = { x: 0, y: 0 };
-  }, { hop, aside });
+  }, { hop, aside, reseat, rest: () => s.stop(ride) });
 
   // --- until next time
   s.stop(ride);

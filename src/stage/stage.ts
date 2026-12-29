@@ -396,6 +396,7 @@ export class Stage extends Clock {
     this.near = 1;
     this.murk.k = 0;
     this.subject = undefined;
+    this.eye.other = undefined;
     this.slows = [];
     this.hud.tool(null);
     for (const a of Object.values(this.cast)) {
@@ -428,7 +429,7 @@ export class Stage extends Clock {
   /** A moment in the script that a gag may play with. A gag that breaks is dropped on the spot, and
    *  the moment goes ahead as written. */
   *beat(name: string, as: () => Script = nothing, kit?: unknown): Script {
-    const who = this.gags.filter((g) => g.beats?.[name]);
+    const who = this.gags.filter((g) => g.beats?.[name]).sort((a, b) => +!!b.outer?.includes(name) - +!!a.outer?.includes(name));
     const from = (i: number): (() => Script) => {
       if (i === who.length) return as;
       const next = from(i + 1),
@@ -444,6 +445,8 @@ export class Stage extends Clock {
         };
         try {
           yield* who[i].beats![name](s, play, kit);
+          // Everybody gets to furnish a new room.
+          if (!played && name.endsWith(".set")) yield* next();
         } catch (why) {
           if (!theirs) throw why;
           console.error(name, why);

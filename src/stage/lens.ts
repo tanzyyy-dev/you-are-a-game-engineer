@@ -32,14 +32,16 @@ export type Tier = {
   occlusion: boolean;
   focus: boolean;
   samples: number;
+  /** Is there room for more of somebody than the story needs? */
+  crowd: boolean;
 };
 // Chosen by trial before the film begins, then lowered if frames run long.
 export const tiers: Tier[] = [
-  { pixels: 2.3e6, shadow: 2048, occlusion: true, focus: true, samples: 4 },
-  { pixels: 1.7e6, shadow: 1536, occlusion: true, focus: true, samples: 4 },
-  { pixels: 1.4e6, shadow: 1024, occlusion: true, focus: true, samples: 2 },
-  { pixels: 1.1e6, shadow: 1024, occlusion: false, focus: true, samples: 2 },
-  { pixels: 0.75e6, shadow: 1024, occlusion: false, focus: false, samples: 0 },
+  { pixels: 2.3e6, shadow: 2048, occlusion: true, focus: true, samples: 4, crowd: true },
+  { pixels: 1.7e6, shadow: 1536, occlusion: true, focus: true, samples: 4, crowd: true },
+  { pixels: 1.4e6, shadow: 1024, occlusion: true, focus: true, samples: 2, crowd: true },
+  { pixels: 1.1e6, shadow: 1024, occlusion: false, focus: true, samples: 2, crowd: false },
+  { pixels: 0.75e6, shadow: 1024, occlusion: false, focus: false, samples: 0, crowd: false },
 ];
 export class Lens {
   fade = 1;

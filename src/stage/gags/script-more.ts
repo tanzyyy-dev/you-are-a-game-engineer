@@ -19,7 +19,9 @@ export const scriptMore: Gag[] = [
     beats: {
       *"roof.title"(s, play) {
         yield* play();
-        s.say("p_sponsor");
+        const slate = s.hud.panel("slate", "<i>提供</i><b>全国竹槍組合</b>");
+        yield s.say("p_sponsor") + 0.1;
+        slate.gone();
       },
     },
   },

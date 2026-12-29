@@ -12,7 +12,7 @@ const remarks: Record<JobId, Partial<Record<Maker, string>>> = {
   },
   house: {
     POO: "いちばん質感が良いのが、あれでした。なぜですか。",
-    VIVID: "月は一つで、鬼は刀でお願いしました。",
+    VIVID: "鬼には、刀を持たせてください。鯛は、おいしそうでした。",
     NONO: "誰も怪我をしませんでした。誰もドキドキもしませんでした。",
     WILD: "動物愛護の方からは、好評でした。",
   },
@@ -36,7 +36,7 @@ const remarks: Record<JobId, Partial<Record<Maker, string>>> = {
   },
   finish: {
     ZEN: "動作確認の様子が、本編に入っています。",
-    MIX: "続きが気になります。鬼ルートの。",
+    MIX: "『ひと晩、考える』を選ぶと、どうなりますか。",
     MORE: "請求額を見て、二度見しました。鬼より怖いです。",
     WILD: "鴨が無事で、本当によかったです。……ところで、姫は？",
   },

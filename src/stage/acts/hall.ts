@@ -12,16 +12,16 @@ import { Aim, clamp, Fissure, hold, kindle, lerp, pick, pool, R, release, rings,
 import { hall as place } from "./places";
 
 /** How the ogre carries himself. */
-const fists: Part = { li: 1, lr: 1, lh: 0.8, ri: 1, rr: 1, rh: 0.8 };
-const seat: Part = { ...fists, y: -0.46, z: -0.05, ax: 0.12, az: 0.3, ay: 0.02, aw: 0.9, bx: 0.12, bz: 0.28, by: 0.02, bw: 0.9, lo: 0.5, lu: -0.6, lf: 0.5, ro: 0.72, ru: -0.4, rf: 0.42, bend: 0.1, nod: 0.12 };
-const loom: Part = { ...fists, ax: 0.1, bx: 0.1, az: 0.12, bz: -0.12, lo: 0.6, lu: -0.4, lf: 0.3, ro: 0.5, ru: -0.3, rf: 0.5, bend: 0.08 };
-const bellow: Part = { ...fists, ax: 0.16, bx: 0.16, az: 0.1, bz: -0.06, y: -0.06, lo: 0.9, lu: -0.25, lf: 0.2, ro: 0.8, ru: -0.2, rf: 0.3, bend: -0.22, nod: -0.12 };
+export const fists: Part = { li: 1, lr: 1, lh: 0.8, ri: 1, rr: 1, rh: 0.8 };
+export const seat: Part = { ...fists, y: -0.46, z: -0.05, ax: 0.12, az: 0.3, ay: 0.02, aw: 0.9, bx: 0.12, bz: 0.28, by: 0.02, bw: 0.9, lo: 0.5, lu: -0.6, lf: 0.5, ro: 0.72, ru: -0.4, rf: 0.42, bend: 0.1, nod: 0.12 };
+export const loom: Part = { ...fists, ax: 0.1, bx: 0.1, az: 0.12, bz: -0.12, lo: 0.6, lu: -0.4, lf: 0.3, ro: 0.5, ru: -0.3, rf: 0.5, bend: 0.08 };
+export const bellow: Part = { ...fists, ax: 0.16, bx: 0.16, az: 0.1, bz: -0.06, y: -0.06, lo: 0.9, lu: -0.25, lf: 0.2, ro: 0.8, ru: -0.2, rf: 0.3, bend: -0.22, nod: -0.12 };
 const wound: Part = { ...fists, y: -0.14, z: -0.04, ax: 0.1, bx: 0.1, az: 0.16, bz: -0.2, bp: 0.5, pitch: 0.12, bend: 0.2, nod: -0.25, lo: 0.1, lu: 0.5, lf: 0.4, ro: 0.1, ru: 0.6, rf: 0.35 };
 const raised: Part = { ...fists, y: 0.05, ay: 0.16, az: 0.14, ap: 0.3, by: 0.1, bz: -0.2, bp: 0.9, pitch: -0.1, bend: -0.22, nod: 0.05, lo: 0.05, lu: 0.95, lf: -0.1, ro: 0.05, ru: 0.95, rf: -0.15 };
 const cleft: Part = { ...fists, y: -0.2, z: 0.06, ax: 0.14, bx: 0.14, az: 0.3, bz: -0.3, bp: 0.6, pitch: 0.24, bend: 0.4, nod: -0.5, lo: 0.05, lu: -0.4, lf: 0.85, ro: 0.05, ru: -0.4, rf: 0.88 };
 
 /** Down, both of us. */
-const cower: Part = { y: -0.24, z: -0.02, pitch: 0.12, bend: 0.34, nod: 0.06, ax: 0.06, bx: 0.06, az: 0.1, bz: 0.02, ap: 0.5, bp: 0.6, lo: 0.34, lu: 0.62, lf: 0.36, ro: 0.34, ru: 0.62, rf: 0.36, li: 0.4, lr: 0.4, ri: 0.4, rr: 0.4, le: 0.5, re: 0.5 };
+export const cower: Part = { y: -0.24, z: -0.02, pitch: 0.12, bend: 0.34, nod: 0.06, ax: 0.06, bx: 0.06, az: 0.1, bz: 0.02, ap: 0.5, bp: 0.6, lo: 0.34, lu: 0.62, lf: 0.36, ro: 0.34, ru: 0.62, rf: 0.36, li: 0.4, lr: 0.4, ri: 0.4, rr: 0.4, le: 0.5, re: 0.5 };
 const coil: Part = { ...fists, y: -0.1, ax: 0.14, bx: 0.14, az: 0.14, bz: -0.18, yaw: 0.2, twist: 0.75, turn: -0.7, bend: 0.16, nod: -0.1, ro: -0.4, ru: -0.12, rf: 0.6, lo: 0.42, lu: -0.12, lf: 0.45 };
 const reap: Part = { ...fists, y: -0.13, ax: 0.14, bx: 0.14, az: 0.2, bz: -0.2, yaw: -0.2, twist: -0.75, turn: 0.6, bend: 0.2, nod: -0.1, ro: 0.72, ru: -0.05, rf: 0.45, lo: -0.1, lu: -0.08, lf: 0.75 };
 
@@ -526,7 +526,9 @@ export function* hall(s: Stage): Script {
   s.eye.cut(fixed([-0.85, 0.95, 7.5], [-0.05, 1.45, 12.6], 52, { creep: [0.03, 0, 0.1] }));
   yield 0.85;
   hime.feel({ ...looks.shock, mouth: 0.4 }, 20);
+  s.sound.level(0.4, 0.12); // he is whispering
   yield* s.cutin({ who: ninja, line: "hush", shout: "煙玉！", mood: "keen", side: 1 });
+  s.sound.level(1, 0.2);
   s.hud.ask("煙", "煙玉をたたきつける", 0.6, true);
   s.run(stroke(s, oni, blade, [[0.4, { ...raised, y: 0, ay: 0, by: 0, az: 0.2, bz: -0.2, ap: 0 }, [0, 0.35, -1]], [1.2, { ...raised, y: 0, ay: 0, by: 0, az: 0.2, bz: -0.2, ap: 0 }, [0, 0.3, -1]]]));
   ninja.play(clip([[0, "pouch"], [0.34, { ...poses.aim, lu: 0.5, lf: 0.4, ru: 0.95, rf: 0.05, ro: 0.4, bend: -0.2, y: 0.02 }], [0.52, { ...poses.aim, lu: 0.5, lf: 0.4, ru: 0.98, rf: 0, ro: 0.4, bend: -0.24, y: 0.03 }], [0.62, "slam", "in"], [1.4, "slam"]]), 0.05);
@@ -1205,7 +1207,7 @@ export function* hall(s: Stage): Script {
       hime.feel({ ...looks.shut, mouth: 0.2 }, 60);
       ninja.play({ ...prone, nod: -0.2, lo: 0.8, lu: 0.6, ro: 0.8, ru: 0.6 }, 0.05);
       yield 0.42;
-    }, { door, under, prone, flat });
+    }, { door, under, prone, flat, blade });
   }, { blade, door, works, prone });
 
   // --- and nothing at all

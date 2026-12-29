@@ -12,7 +12,10 @@ import { book, sounds, spare } from "../src/stage/needs.ts";
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, appType: "custom", logLevel: "error" });
 after(() => vite.close());
 const { gags, crewed, heard } = await vite.ssrLoadModule("/src/stage/gags/index.ts");
+const { finales } = await vite.ssrLoadModule("/src/stage/gags/finale.ts");
 const { audible } = await vite.ssrLoadModule("/src/stage/gag.ts");
+/** The gags, and whatever comes out of the water at the end. */
+const all = [...gags, ...Object.values(finales).flat()];
 
 const best = ["GOMA0", "NONO0", "RUSH2", "NONO0", "PRIMA1", "ZEN0"];
 const deliver = (who) => delivery(who.reduce((all, w, i) => [...all, assign(all, jobs[i].id, w.slice(0, -1), +w.at(-1))], []));
@@ -22,7 +25,7 @@ const code = (dir) => readdirSync(dir, { recursive: true }).filter((f) => f.ends
 const shipped = new Set(readdirSync("public/audio").filter((f) => f.endsWith(".mp3")).map((f) => f.slice(0, -4)));
 
 /** Recorded for the gags of PHASE6.md that are still to come. A name leaves this list when its gag arrives. */
-const waiting = `bell board box chime flap1 flap2 flap3 flush goat moo peep1 peep2 peep3 quack1 quack2 quack3 r_bofu r_boom r_don r_gero r_gii r_goro r_hyu r_kacha r_kin r_pata r_pechi r_shu r_ta1 r_ta2 r_ta3 r_zapa r_zubo refuse rooster song_oni sparkle toot1 toot2 toot3 tootbig tootlong`.split(" ");
+const waiting = ["flush"];
 
 test("the film the client had in mind has nobody's gags in it", () => {
   const d = deliver(best);
@@ -31,16 +34,36 @@ test("the film the client had in mind has nobody's gags in it", () => {
   assert.deepEqual(heard(), sounds);
 });
 test("wherever a habit shows at all, its best gag is on board; where it does not, none is", () => {
-  const leads = gags.filter((g) => g.lead);
-  assert(leads.length >= 7);
-  for (const g of leads)
+  for (const g of gags.filter((x) => x.lead))
     for (const e of [0, 1, 2]) {
       const d = but(g.job, g.maker + e),
         { weight } = d.parts[g.job],
         on = crewed(d);
       assert.equal(on.includes(g), weight > 0, `${g.job} ${g.maker}${e}`);
-      assert.deepEqual(on.filter((x) => x.size > weight && x !== g), [], `${g.job} ${g.maker}${e}`);
+      assert.deepEqual(on.filter((x) => x.size > weight && x !== g && !x.finale), [], `${g.job} ${g.maker}${e}`);
     }
+});
+test("every pairing of job and maker has one gag that must turn up", () => {
+  const pairs = jobs.flatMap((j) => crew(j.id).map((m) => `${j.id} ${m}`));
+  assert.equal(pairs.length, 24);
+  assert.deepEqual(gags.filter((g) => g.lead).map((g) => `${g.job} ${g.maker}`).sort(), pairs.sort());
+});
+test("the film does not depend on the order in which the work was handed out", () => {
+  const team = { script: "MIX", house: "VIVID", moves: "RUSH", minds: "ZEN", sound: "POO", finish: "WILD" },
+    hand = (order) => delivery(order.reduce((sofar, id) => [...sofar, assign(sofar, id, team[id], 1)], [])),
+    usual = jobs.map((j) => j.id);
+  assert.deepEqual(crewed(hand([...usual.slice(0, -1).reverse(), "finish"])), crewed(hand(usual)));
+});
+test("what comes out of the water is a matter of who left the deepest mark", () => {
+  for (const [who, list] of Object.entries(finales)) {
+    const d = { ...deliver(best), ending: who };
+    assert.deepEqual(crewed(d), list, who);
+    assert(list.every((g) => g.finale && g.guise?.toad), who);
+  }
+  // Three of their jobs at full Effort, and nobody else out of line.
+  const d = deliver(["GOMA0", "POO2", "RUSH2", "NONO0", "POO2", "ZEN0"]);
+  assert.equal(d.ending, "POO");
+  assert(crewed(d).includes(finales.POO[0]));
 });
 test("a gag only asks for lines, sounds, things and moments that exist", () => {
   const header = (f) => { const b = gunzipSync(readFileSync(f)); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()).meshes.map((m) => m.name.split(/[.:/]/)[0]); };
@@ -48,18 +71,28 @@ test("a gag only asks for lines, sounds, things and moments that exist", () => {
     acts = code("src/stage/acts"),
     beats = new Set([...acts.matchAll(/s\.beat\("([\w.]+)"/g)].map((m) => m[1]));
   for (const [, set] of acts.matchAll(/^ {2}set: "(\w+)"/gm)) beats.add(set + ".set");
-  for (const g of gags) {
-    const who = `${g.job} ${g.maker} ${g.size}`;
-    assert(crew(g.job).includes(g.maker), who);
+  const film = acts + code("src/stage/gags") + readFileSync("src/stage/hud.ts", "utf8");
+  for (const g of all) {
+    const who = `${g.finale ? "finale" : g.job} ${g.maker} ${g.size}`;
+    assert(g.finale || crew(g.job).includes(g.maker), who);
+    for (const n of Object.keys(g.stills ?? {})) assert(acts.includes(`s.snap("${n}"`), `${who}: ${n}`);
+    for (const w of Object.keys(g.words ?? {})) assert(film.includes(`"${w}"`), `${who}: ${w}`);
+    for (const b of g.outer ?? []) assert(g.beats?.[b], `${who}: ${b}`);
     for (const [was, now] of Object.entries(g.lines ?? {})) assert(book[was] && spare[now], `${who}: ${was} → ${now}`);
     for (const [was, now] of Object.entries(g.props ?? {})) assert(props.has(was) && props.has(now), `${who}: ${was} → ${now}`);
     for (const b of Object.keys(g.beats ?? {})) assert(beats.has(b), `${who}: ${b}`);
     for (const a of audible([g])) assert(shipped.has(a), `${who}: ${a}`);
     for (const f of Object.values(g.guise ?? {})) assert(existsSync(`public/stage/${f}.bin`), `${who}: ${f}`);
   }
-  const have = new Set([...sounds, ...audible(gags)].flatMap((s) => [s, s.replace(/\d$/, "")]));
-  for (const [, s] of code("src/stage/gags").matchAll(/sound\.play\("(\w+)"/g)) assert(have.has(s), s);
-  for (const [, l] of code("src/stage/gags").matchAll(/(?:\b(?:say|speak)\(|line: )"(\w+)"/g)) assert(book[l] || (spare[l] && have.has("say_" + l)), l);
+  // Each brings its own: that somebody else on the team may have the same thing along is no help.
+  for (const f of readdirSync("src/stage/gags").filter((f) => f.endsWith(".ts"))) {
+    const text = readFileSync("src/stage/gags/" + f, "utf8"),
+      [, job, maker] = text.match(/const me = \{ job: "(\w+)", maker: "(\w+)" \}/) ?? [],
+      own = f === "finale.ts" ? Object.values(finales).flat() : gags.filter((g) => g.job === job && g.maker === maker),
+      have = new Set([...sounds, ...audible(own)].flatMap((s) => [s, s.replace(/\d$/, "")]));
+    for (const [, s] of text.matchAll(/sound\.play\("(\w+)"/g)) assert(have.has(s), `${f}: ${s}`);
+    for (const [, l] of text.matchAll(/(?:\b(?:say|speak)\(|line: )"(\w+)"/g)) assert(book[l] || (spare[l] && have.has("say_" + l)), `${f}: ${l}`);
+  }
 });
 test("every recorded gag line can be read and mouthed", () => {
   for (const [id, l] of Object.entries(spare)) {
@@ -68,7 +101,7 @@ test("every recorded gag line can be read and mouthed", () => {
   }
 });
 test("every sound that ships is played by somebody, or is on the list of those still waiting", () => {
-  const used = new Set([...files, ...sounds, ...audible(gags)]),
+  const used = new Set([...files, ...sounds, ...audible(all)]),
     lines = Object.keys(spare).map((l) => "say_" + l);
   assert.deepEqual([...shipped].sort(), [...new Set([...used, ...lines, ...waiting])].sort());
   assert.deepEqual(waiting.filter((w) => used.has(w)), []);

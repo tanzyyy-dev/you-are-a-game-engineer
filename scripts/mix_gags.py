@@ -1,10 +1,11 @@
 """Dialogue for whatever goes wrong: the same four voices through the same desk as mix_best.py, a
 few newcomers through desks of their own, and the princess again, four at a time.
 
-  ~/.cache/game-forge/bl/bin/python scripts/mix_gags.py     # reads output/gags/say, writes public/audio + src/stage/gags/lines.json
+  ~/.cache/game-forge/bl/bin/python scripts/mix_gags.py [id ...]    # reads output/gags/say, writes public/audio + src/stage/gags/lines.json
 """
 import json
 import subprocess as sp
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -15,8 +16,8 @@ from voices_gags import LINES
 
 SRC, BEST = Path("output/gags/say"), Path("output/best/say")
 # Which take. The third is what we use unless the other was better.
-OTHER = {"a_ad", "a_small", "d_yo", "f_yet", "g_care", "g_guest", "m_skewer", "m_steam", "z_why", "r_pechi", "r_kin", "r_dinner", "r_gii", "t_hang", "w_o1", "m_pinch"}
-TAKE = {"m_notdone": "m_notdonea-19"}
+OTHER = {"a_ad", "a_small", "d_yo", "f_yet", "g_care", "g_guest", "m_skewer", "m_steam", "z_why", "r_pechi", "r_kin", "r_dinner", "r_gii", "t_hang", "t_growl", "t_hiss", "t_spit", "t_long", "w_o1", "m_pinch"}
+TAKE = {"m_notdone": "m_notdonea-19", "t_yowl": "t_yowl-41"}
 # Shouted from down the hall, like the lines they stand in for.
 AWAY = {"g_hurt": 0.45, "g_guest": 0.35, "w_g3": 0.35, "d_yo": 0.45}
 # Broken off in the middle of a word.
@@ -112,9 +113,12 @@ def write(name, x, loud=0.15, cut=False, rate="72k"):
 
 
 if __name__ == "__main__":
-    book, total = {}, 0
+    BOOK, only = Path("src/stage/gags/lines.json"), sys.argv[1:]
+    book, total = json.loads(BOOK.read_text()) if only else {}, 0
     take = lambda name: read(SRC / f"{TAKE.get(name, f'{name}-{19 if name in OTHER else 3}')}.wav")
     for name, who, text, _ in LINES:
+        if only and name not in only:
+            continue
         x = desk(trim(take(name), 0.0 if name in CUT else 0.09), who)
         if name in AWAY:
             k = AWAY[name]
@@ -136,12 +140,14 @@ if __name__ == "__main__":
             book[name] = dict(who="far" if name == "g_hurt" else who, text=text, **lips_)
     script = {n: t for n, _, t, _ in SCRIPT} | {n: t for n, _, t, _ in LINES}
     for i, name in enumerate(CHORUS):
+        if only:
+            break
         x = take(name) if name.startswith("v_") else read(BEST / f"{name}-{19 if name in SECOND else 3}.wav")
         lips_, size = write("say_c_" + name.removeprefix("v_"), many(desk(trim(x), "princess"), i), rate="96k")
         total += size
         book["c_" + name.removeprefix("v_")] = dict(who="princess", text=script[name], **lips_)
     # Nobody answers this one alone.
-    del book["v_what"]
-    (OUT / "say_v_what.mp3").unlink()
-    Path("src/stage/gags/lines.json").write_text(json.dumps(book, ensure_ascii=False, indent=0) + "\n")
+    if book.pop("v_what", None):
+        (OUT / "say_v_what.mp3").unlink()
+    BOOK.write_text(json.dumps(book, ensure_ascii=False, indent=0) + "\n")
     print(len(book), "lines", total // 1024, "KB")

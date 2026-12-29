@@ -1,6 +1,9 @@
 // What several of them carry in the same van: boards with writing on, windows for the glass, a hand
 // that knows what it wants, and how long a line takes.
 import * as T from "three";
+import { R } from "../acts/kit";
+import type { Actor } from "../actor";
+import type { Rig } from "../camera";
 import type { Stage } from "../stage";
 import { book, spare } from "../needs";
 import "./gags.css";
@@ -30,6 +33,61 @@ export const samples = (s: Stage) => {
   const dot = s.paint("dot", 4, 4, () => {});
   return [slab(s.matter(), [0.1, 0.1, 0.1], [0, 0, 0]), print(s, dot, 0.1, 0.1), print(s, dot, 0.1, 0.1, 0.1, { transparent: true, depthWrite: false })];
 };
+
+/** Something for somebody to wear. Like everything else it comes off at the end of the act. */
+export function wear(a: Actor, bone: string, thing: T.Object3D, at: [number, number, number], o: { size?: number; turn?: [number, number, number] } = {}) {
+  thing.position.set(...at);
+  thing.rotation.set(...(o.turn ?? [0, 0, 0]));
+  thing.scale.setScalar(o.size ?? 1);
+  a.p.bones[bone]?.add(thing);
+  return thing;
+}
+/** Takes the camera for a while, unless somebody else has it already. Returns how to give it back. */
+export function borrow(s: Stage, rig: Rig) {
+  if (s.eye.other) return () => {};
+  s.eye.other = rig;
+  return () => {
+    if (s.eye.other === rig) s.eye.other = undefined;
+  };
+}
+/** Small flat things let go of in mid-air, which take their time: paper, petals, feathers. With a
+ *  `curl` they are locks of hair, pointed at both ends and bent by that much. */
+export function shower(s: Stage, at: T.Vector3, n: number, o: { size: [number, number]; colours: number[]; dim?: [number, number]; spread?: [number, number, number]; fall?: [number, number]; floor?: number; curl?: number }) {
+  const g = new T.PlaneGeometry(...o.size, 1, o.curl ? 7 : 1);
+  if (o.curl) {
+    const { position: p } = g.attributes;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getY(i) / o.size[1] + 0.5;
+      p.setXYZ(i, p.getX(i) * Math.max(0, Math.sin(Math.PI * t)) ** 0.7 + o.curl * (4 * (t - 0.5) ** 2 - 0.5), p.getY(i), o.curl * 0.6 * Math.sin(5 * t));
+    }
+  }
+  const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }), n),
+    [sx, sy, sz] = o.spread ?? [0.9, 0.5, 0.9],
+    floor = (o.floor ?? 0) + 0.02,
+    q = new T.Quaternion(),
+    e = new T.Euler(),
+    M = new T.Matrix4(),
+    one = new T.Vector3(1, 1, 1),
+    c = new T.Color();
+  m.frustumCulled = false;
+  const bits = Array.from({ length: n }, (_, i) => {
+    m.setColorAt(i, c.set(o.colours[i % o.colours.length]).multiplyScalar(R(...(o.dim ?? [0.5, 0.75]))));
+    return { p: new T.Vector3(at.x + R(-sx, sx), at.y + R(0, sy), at.z + R(-sz, sz)), w: R(1.5, 4), a: R(0, 6), f: R(...(o.fall ?? [0.35, 0.7])) };
+  });
+  s.add(m);
+  s.each.add((dt) => {
+    bits.forEach((b, i) => {
+      b.a += b.w * dt;
+      if (b.p.y > floor) {
+        b.p.set(b.p.x + Math.sin(b.a) * 0.25 * dt, b.p.y - b.f * dt, b.p.z + Math.cos(b.a * 0.8) * 0.2 * dt);
+        e.set(b.a, b.a * 0.7, b.a * 0.4);
+      } else e.set(-Math.PI / 2, 0, b.a);
+      m.setMatrixAt(i, M.compose(b.p, q.setFromEuler(e), one));
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return m;
+}
 
 export const gothic = `"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", "Noto Sans JP", sans-serif`;
 export const round = `"Hiragino Maru Gothic ProN", ${gothic}`;

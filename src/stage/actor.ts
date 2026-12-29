@@ -10,6 +10,7 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const { clamp, damp } = T.MathUtils;
 export type Point = [x: number, z: number] | [x: number, y: number, z: number] | T.Vector3;
 export const vec = (p: Point) => (p instanceof T.Vector3 ? p.clone() : p.length === 2 ? V(p[0], 0, p[1]) : V(p[0], p[1], p[2]));
+const paint = (o: T.Object3D) => ((o as T.Mesh).material as T.MeshStandardMaterial | undefined)?.color;
 const turnTo = (a: number, b: number) => ((((b - a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 
 type Track = { curve: T.Curve<T.Vector3>; length: number; s: number; want: number; stop: boolean; acc: number; face?: number };
@@ -47,7 +48,7 @@ export class Actor {
     readonly p: Puppet,
     readonly name: string,
   ) {
-    p.root.traverse((o) => void this.own.add(o));
+    p.root.traverse((o) => void this.own.set(o, { visible: o.visible, scale: o.scale.clone(), color: paint(o)?.clone() }));
   }
   get root() {
     return this.p.root;
@@ -83,9 +84,15 @@ export class Actor {
     const stray: T.Object3D[] = [];
     this.root.traverse((o) => void (this.own.has(o) || stray.push(o)));
     for (const o of stray) o.removeFromParent();
+    // What was done to their looks goes no further than the room it was done in.
+    for (const [o, { visible, scale, color }] of this.own) {
+      o.visible = visible;
+      o.scale.copy(scale);
+      if (color) paint(o)!.copy(color);
+    }
     this.shown = false;
   }
-  private own = new Set<T.Object3D>();
+  private own = new Map<T.Object3D, { visible: boolean; scale: T.Vector3; color?: T.Color }>();
   start(points: Point[], o: GoOptions = {}) {
     const list = [this.pos.clone(), ...points.map(vec)];
     const curve = new T.CatmullRomCurve3(list, false, "centripetal");

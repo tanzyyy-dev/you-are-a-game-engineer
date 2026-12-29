@@ -64,7 +64,7 @@ function wire(a: AudioContext): Desk {
   const music = gain(0.84),
     sfx = gain(),
     bed = gain(),
-    voice = gain(1.12),
+    voice = gain(1.25),
     room = gain(0.3);
   music.connect(duck);
   bed.connect(duck);
@@ -320,7 +320,7 @@ export function mixer() {
         const g = desk.duck.gain,
           t = ctx.currentTime;
         g.cancelScheduledValues(t);
-        g.setTargetAtTime(0.42, t, 0.06);
+        g.setTargetAtTime(0.34, t, 0.05);
         g.setTargetAtTime(1, t + length, 0.35);
       }
       return length;
