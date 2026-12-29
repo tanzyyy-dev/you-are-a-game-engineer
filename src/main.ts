@@ -190,17 +190,16 @@ async function play(dream?: () => void) {
     rushed = !dream && made.ending === "draft",
     plain = dream || made.ending === "best";
   document.body.classList.add("demo");
-  view(
-    rushed
-      ? '<canvas></canvas><div id="card"><span>忍者からくり屋敷脱出劇</span></div><div id="sub" aria-live="polite"></div><div id="end"></div>'
-      : "<canvas></canvas>",
-  );
+  // The veil lifts by itself when the canvas goes live.
+  view(`<canvas></canvas><div class="veil"><svg viewBox="-20 -20 40 40"><path d="M0-19 5-5 19 0 5 5 0 19-5 5-19 0-5-5z"/><circle r="3.2"/></svg><b>忍者からくり屋敷</b><span>支度中</span></div>${
+    rushed ? '<div id="card"><span>忍者からくり屋敷脱出劇</span></div><div id="sub" aria-live="polite"></div><div id="end"></div>' : ""
+  }`);
   let done = false,
     stop = () => {},
-    last = performance.now();
+    last = performance.now() + 78000; // on a thin line the film's own code takes its time; ninety seconds in all
   const watch = setInterval(() => {
     if (!document.hidden && performance.now() - last > 12000) finish("error");
-    if (document.hidden) last = performance.now();
+    if (document.hidden) last = Math.max(last, performance.now());
   }, 1000);
   function finish(result: Outcome | "error", stills: Still[] = []) {
     if (done) return;
@@ -218,6 +217,7 @@ async function play(dream?: () => void) {
       team = plain ? undefined : made;
     await Promise.race([prepare(stage ? stage[1].heard(team) : files), new Promise((r) => setTimeout(r, 4000))]);
     if (done) return;
+    last = performance.now();
     const alive = () => void (last = performance.now()),
       close = early ? await early.show(alive, finish, closeup, () => done) : await (stage as Exclude<typeof stage, false>)[0].show(alive, finish, closeup, () => done, team);
     if (done) close();

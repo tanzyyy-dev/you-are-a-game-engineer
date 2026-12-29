@@ -12,7 +12,7 @@ import { Hud } from "./hud";
 import { tiers } from "./lens";
 import { Stage } from "./stage";
 
-const PATIENCE = 45; // seconds to wait for anything to arrive before giving up
+const PATIENCE = 90; // seconds to wait for anything to arrive before giving up
 /** The effects desk, with somebody else's hands on it. */
 function dubbed(desk: ReturnType<typeof mixer>, gags: Gag[]): typeof desk {
   const { play } = desk,
@@ -40,11 +40,6 @@ export async function show(
   const touch = matchMedia("(pointer: coarse)").matches,
     pocket = touch && Math.min(screen.width, screen.height) < 700;
   let level = pocket ? 2 : touch ? 1 : 0;
-
-  const veil = document.createElement("div");
-  veil.className = "veil";
-  veil.innerHTML = `<svg viewBox="-20 -20 40 40"><path d="M0-19 5-5 19 0 5 5 0 19-5 5-19 0-5-5z"/><circle r="3.2"/></svg><b>忍者からくり屋敷</b><span>支度中</span>`;
-  host.append(veil);
 
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   gl.setPixelRatio(1);
@@ -81,7 +76,6 @@ export async function show(
     sound.stop();
     stage.free();
     hud.free();
-    veil.remove();
     reins.remove();
     gl.dispose();
     gl.forceContextLoss();
@@ -199,7 +193,7 @@ export async function show(
       hud.wait(live && stage.busy);
       if (stuck > PATIENCE * 1000) throw new Error("a room never arrived");
       if (!live && !stage.busy) {
-        // Still behind the veil. The busiest rooms cost half as much again as this first one.
+        // Still behind the host's veil. The busiest rooms cost half as much again as this first one.
         while (lap() > 12.5 && level < tiers.length - 1) {
           level++;
           fit();
@@ -207,7 +201,6 @@ export async function show(
         prev = performance.now();
         live = true;
         canvas.classList.add("live");
-        veil.classList.add("gone");
       }
       pace(ms);
     } catch (err) {

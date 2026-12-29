@@ -58,6 +58,7 @@ try {
     }
     await snap("ready");
     await go();
+    assert(await p.locator(".veil").isVisible(), "nothing covers the screen while the stage is on its way");
     await p.waitForSelector("canvas.live", { timeout: 40000 });
     await p.evaluate(() => (window.peak = 0));
     const started = Date.now(),

@@ -692,3 +692,43 @@ main > canvas.live {
 #mission canvas[hidden] {
   display: none;
 }
+/* Down from the moment the film is asked for: on a slow line the stage itself is still on its way. */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: radial-gradient(circle at 50% 42%, #1a1c33, #06060d 62%);
+  color: #f7ecd2;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  transition: opacity 0.6s, visibility 0.6s;
+}
+main > canvas.live ~ .veil {
+  opacity: 0;
+  visibility: hidden;
+}
+.veil svg {
+  width: 62px;
+  fill: #e6b95c;
+  animation: veil-spin 0.9s linear infinite;
+}
+.veil circle {
+  fill: #06060d;
+}
+.veil b {
+  font-size: clamp(22px, 3.4vw, 38px);
+}
+.veil span {
+  font-size: 13px;
+  opacity: 0.7;
+}
+@keyframes veil-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
