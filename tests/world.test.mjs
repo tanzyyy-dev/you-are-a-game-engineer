@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { World, premiere } from "../src/world.ts";
+import { World, premiere } from "../src/early/world.ts";
 function run(rules = {}, change = () => {}) {
   const w = new World(rules),
     trail = [];

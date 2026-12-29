@@ -1,34 +1,70 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-const src = readFileSync("src/audio.ts", "utf8");
-const block = (name, open, close) => {
-  const i = src.indexOf("const " + name);
-  return src.slice(src.indexOf(open, i) + 1, src.indexOf(close, src.indexOf(open, i)));
-};
-const keys = (s) => [...s.matchAll(/(\w+):/g)].map((m) => m[1]);
-const words = (s) => [...s.matchAll(/"(\w+)"/g)].map((m) => m[1]);
-const wanted = [
-  ...keys(block("cues", "{", "}")),
-  ...keys(block("beds", "{", "}")),
-  ...words(block("singles", "[", "]")),
-  ...words(block("lines", "[", "]")).map((l) => "say_" + l),
-  ...[...block("variants", "{", "}").matchAll(/(\w+): (\d+)/g)].flatMap(([, k, n]) =>
-    Array.from({ length: Number(n) }, (_, i) => k + (i + 1)),
-  ),
-].map((n) => n + ".mp3");
-const shipped = readdirSync("public/audio").filter((f) => f.endsWith(".mp3"));
-test("every sound the mixer asks for ships, and nothing unused does", () => {
-  assert.deepEqual([...shipped].sort(), [...wanted].sort());
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { files } from "../src/audio.ts";
+import { book, opening, sounds } from "../src/stage/needs.ts";
+const read = (f) => readFileSync(f, "utf8");
+const size = (f) => statSync(f).size;
+const code = (dir) => readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".ts")).map((f) => read(dir + "/" + f)).join("\n");
+const found = (text, re) => new Set([...text.matchAll(re)].map((m) => m[1]));
+const finished = code("src/stage"),
+  hurried = code("src/early");
+const shipped = readdirSync("public/audio").filter((f) => f.endsWith(".mp3")).map((f) => f.slice(0, -4));
+
+test("every sound either build asks for ships, and nothing unused does", () => {
+  assert.deepEqual([...shipped].sort(), [...new Set([...files, ...sounds])].sort());
 });
-test("audio stays within its download budget", () => {
-  const total = shipped.reduce((n, f) => n + statSync("public/audio/" + f).size, 0);
-  assert(total < 5 * 1024 * 1024, String(total));
+test("the finished build fetches every sound its scenes play", () => {
+  const have = new Set(sounds.map((s) => s.replace(/\d$/, "")));
+  for (const name of found(finished, /sound\.(?:play|cue|bed)\("(\w+)"/g)) assert(have.has(name), name);
+  for (const name of found(finished, /tread: "(\w+)"/g)) assert(have.has(name), name);
 });
-test("every line of dialogue has a subtitle and a cue", () => {
-  const show = readFileSync("src/show.ts", "utf8");
-  for (const l of words(block("lines", "[", "]"))) {
-    assert.match(show, new RegExp(`\\n  ${l}: "`));
-    assert.match(show, new RegExp(`say\\("${l}"\\)`));
+test("each build's sound stays within its download budget", () => {
+  for (const [list, most] of [[files, 5], [sounds, 6]]) {
+    const total = list.reduce((n, f) => n + size(`public/audio/${f}.mp3`), 0);
+    assert(total < most * 1024 * 1024, String(total));
   }
+});
+test("every recorded line is spoken once written, and every spoken line is recorded", () => {
+  const spoken = found(finished, /(?:\b(?:say|speak)\(|line: )"(\w+)"/g);
+  assert.deepEqual([...spoken].sort(), Object.keys(book).sort());
+  for (const [id, l] of Object.entries(book)) {
+    assert(l.text && l.who, id);
+    // The mouth is drawn thirty times a second for as long as the line lasts.
+    assert(Math.abs(l.loud.length / 30 - l.sec) < 0.1 && l.loud.length === l.vowel.length, id);
+  }
+});
+test("every line of the hurried build has a subtitle and a cue", () => {
+  for (const l of files.filter((f) => f.startsWith("say_")).map((f) => f.slice(4))) {
+    assert.match(hurried, new RegExp(`\\n  ${l}: "`));
+    assert.match(hurried, new RegExp(`say\\("${l}"\\)`));
+  }
+});
+
+/** The gzipped header in front of every mesh file. */
+function header(file) {
+  const b = gunzipSync(readFileSync(file));
+  return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString());
+}
+test("every room, figure and prop the scenes name has been built", () => {
+  const dir = "public/stage/",
+    sets = found(finished, /^ {2}set: "(\w+)"/gm);
+  assert.equal(sets.size, 8);
+  for (const set of sets) for (const e of [".bin", "_moon.webp", "_lamp.webp", "_ao.webp"]) assert(existsSync(`${dir}sets/${set}${e}`), set + e);
+  for (const who of ["ninja", "princess", ...found(finished, /s\.(?:call|soon)\("(\w+)"/g)]) for (const e of [".bin", "_c.webp", "_n.webp", "_m.webp"]) assert(existsSync(dir + who + e), who + e);
+  const props = new Set(header(dir + "props.bin").meshes.map((m) => m.name.split(/[.:/]/)[0])),
+    wanted = found(finished, /props\.(?:make|many|field)\("(\w+)"/g);
+  assert(wanted.size > 10, String(wanted.size));
+  for (const p of wanted) assert(props.has(p), p);
+  // Rooms are made of named materials, and each of those wears a shared texture.
+  const known = new Map([...read("src/stage/set.ts").matchAll(/^ {2}(\w+): \{ tex: "(\w+)"/gm)].map((m) => [m[1], m[2]]));
+  assert(known.size > 10, String(known.size));
+  for (const f of readdirSync(dir + "sets").filter((f) => f.endsWith(".bin"))) for (const m of header(dir + "sets/" + f).meshes) assert(known.has(m.mat), f + " " + m.mat);
+  for (const t of known.values()) assert(existsSync(`${dir}tex/${t}_c.webp`), t);
+});
+test("the picture fits its download budget and the curtain does not wait for all of it", () => {
+  const all = readdirSync("public/stage", { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).reduce((n, f) => n + size(`${f.parentPath}/${f.name}`), 0);
+  assert(all < 32 * 1024 * 1024, String(all));
+  assert(opening.reduce((n, f) => n + size("public" + f), 0) < 7 * 1024 * 1024);
 });

@@ -123,28 +123,37 @@ const cues = {
 export type Cue = keyof typeof cues;
 const beds = { hall: 12.5, flame: 10.5, river: 14.5, night: 14.5 };
 export type Bed = keyof typeof beds;
-const variants = { wood: 5, mat: 5, gravel: 5, bridge: 4, armor: 4, clash: 2 };
+const variants = { wood: 5, mat: 5, gravel: 5, bridge: 4, armor: 4, clash: 2, tile: 4 };
 export type Tread = keyof typeof variants;
+/** Every take of the sounds that vary. */
+export const takes = (kinds: Tread[]) => kinds.flatMap((k) => Array.from({ length: variants[k] }, (_, i) => k + (i + 1)));
 const singles = [
   "draw", "whoosh", "sweep", "pendulum", "fall", "spears", "grille", "panel", "gate", "gears", "silk",
 ] as const;
 const lines = ["come", "who", "behind", "unhurt", "fine", "thanks", "moon", "home"] as const;
 export type Line = (typeof lines)[number];
-const files = [
+/** Everything the hurried build (src/early) plays. */
+export const files = [
   ...Object.keys(cues),
   ...Object.keys(beds),
   ...singles,
   ...lines.map((l) => "say_" + l),
-  ...Object.entries(variants).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => k + (i + 1))),
+  ...takes(["wood", "mat", "gravel", "bridge", "armor", "clash"]),
 ];
 const buffers = new Map<string, AudioBuffer>();
-let loading: Promise<void> | undefined;
-export function prepare() {
+let loading: Promise<void> | undefined,
+  list: string[] = files;
+/** Fetch and decode what a reel needs; calling again with the same list costs nothing. */
+export function prepare(names: string[] = list) {
   const a = ctx;
+  if (names !== list) {
+    list = names;
+    loading = undefined;
+  }
   if (!a) return;
   return (loading ??= (async () => {
     // Four at a time keeps decoding from stalling a tablet.
-    const queue = [...files];
+    const queue = names.filter((n) => !buffers.has(n));
     await Promise.all(
       [0, 1, 2, 3].map(async () => {
         for (let name = queue.shift(); name; name = queue.shift())
@@ -262,7 +271,7 @@ export function mixer() {
       Object.assign(ear, { x, y, z, rx, rz });
     },
     /** One-shot placed in the scene. */
-    play(name: (typeof singles)[number] | Tread, gain: number, at?: Spot, o: { rate?: number; wet?: number; vary?: number } = {}) {
+    play(name: string, gain: number, at?: Spot, o: { rate?: number; wet?: number; vary?: number } = {}) {
       if (!ctx || !desk) return;
       let file: string = name;
       if (name in variants) {
@@ -305,7 +314,7 @@ export function mixer() {
       };
     },
     /** Dialogue leads: music and ambience step back for exactly its length. */
-    say(line: Line, gain = 1) {
+    say(line: string, gain = 1) {
       const length = buffers.get("say_" + line)?.duration ?? 1.5;
       if (desk && ctx && start("say_" + line, desk.voice, gain)) {
         const g = desk.duck.gain,

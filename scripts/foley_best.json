@@ -1,0 +1,31 @@
+{
+  "defaults": { "dit": "sm-sfx", "decoder": "same-s", "dit_dtype": "fp16", "steps": 8, "seed": 41, "cfg": 1.0, "free_models": true },
+  "items": [
+    { "id": "creak", "category": "set", "title": "床鳴り", "filename": "creak.wav", "seconds": 3, "prompt": "One slow creak of an old wooden floorboard under a foot, squeaking wood, close microphone, isolated foley, quiet room, no music." },
+    { "id": "pebble", "category": "set", "title": "小石", "filename": "pebble.wav", "seconds": 3, "prompt": "Small stone dropped on wooden floor, bouncing tok tok tok tok, faster and quieter, isolated foley, no music." },
+    { "id": "burst", "category": "set", "title": "竹槍", "filename": "burst.wav", "seconds": 3, "prompt": "Bamboo poles smashing up through a wooden floor one after another, violent wood cracking and splintering, rapid impacts, loud foley, no music." },
+    { "id": "poof", "category": "set", "title": "煙玉", "filename": "poof.wav", "seconds": 4, "prompt": "Smoke bomb explosion, deep soft boom followed by a long hiss of thick smoke, cinematic sound effect, no music." },
+    { "id": "thud", "category": "set", "title": "巨漢の足音", "filename": "thud.wav", "seconds": 3, "prompt": "One gigantic heavy footstep on a wooden floor, very deep boom, armor plates rattle, cinematic, isolated, no music." },
+    { "id": "heavy", "category": "set", "title": "大太刀", "filename": "heavy.wav", "seconds": 3, "prompt": "Huge heavy sword swing, very deep fast whoosh of air, single swipe, cinematic, isolated, no music." },
+    { "id": "crash", "category": "set", "title": "床割れ", "filename": "crash.wav", "seconds": 4, "prompt": "Wooden floor smashed by an enormous blow, planks breaking, big impact, debris falling, cinematic sound effect, no music." },
+    { "id": "revolve", "category": "set", "title": "どんでん返し", "filename": "revolve.wav", "seconds": 4, "prompt": "Heavy wooden wall panel rotating on a pivot, low rumbling wood groan, then a solid thump as it closes, isolated foley, no music." },
+    { "id": "ignite", "category": "set", "title": "灯", "filename": "ignite.wav", "seconds": 2, "prompt": "Torch flame bursting alight, one short soft fire whoosh, isolated sound effect, no music." },
+    { "id": "keys", "category": "set", "title": "鍵束", "filename": "keys.wav", "seconds": 3, "prompt": "Small bunch of old iron keys jingling softly, delicate metal tinkles, close microphone, isolated foley, no music." },
+    { "id": "lock", "category": "set", "title": "錠前", "filename": "lock.wav", "seconds": 2, "prompt": "Old iron padlock opening, key turns, one clear metallic click and clunk, isolated foley, no music." },
+    { "id": "cage", "category": "set", "title": "牢の戸", "filename": "cage.wav", "seconds": 3, "prompt": "Heavy wooden lattice prison door sliding open, wood rubbing on wood, slow, isolated foley, no music." },
+    { "id": "rope", "category": "set", "title": "縄", "filename": "rope.wav", "seconds": 3, "prompt": "Thick rope snapping tight and creaking under weight, swinging, isolated foley, no music." },
+    { "id": "lever", "category": "set", "title": "開門", "filename": "lever.wav", "seconds": 4, "prompt": "Heavy wooden lever knocked down with a clunk, iron chain rattling fast through a pulley, counterweight dropping, isolated sound effect, no music." },
+    { "id": "stick", "category": "set", "title": "刺さる", "filename": "stick.wav", "seconds": 2, "prompt": "Throwing knife thunks into hard wood and vibrates, twang, single hit, isolated foley, no music." },
+    { "id": "splash", "category": "set", "title": "水柱", "filename": "splash.wav", "seconds": 5, "prompt": "Enormous explosion of water, a giant creature bursting out of a lake, huge splash and heavy water raining down, cinematic, no music." },
+    { "id": "croak", "category": "set", "title": "大蝦蟇", "filename": "croak.wav", "seconds": 4, "prompt": "Gigantic bullfrog croak, extremely deep monster frog, one long rumbling ribbit, cinematic creature sound, no music." },
+    { "id": "gust", "category": "set", "title": "跳躍の風", "filename": "gust.wav", "seconds": 4, "prompt": "Rushing wind of a giant leap into the sky, strong whoosh rising then falling, cinematic, isolated, no music." },
+    { "id": "land", "category": "set", "title": "着地", "filename": "land.wav", "seconds": 4, "prompt": "Gigantic creature landing on earth, massive deep ground impact, stones and dirt scattering, cinematic sound effect, no music." },
+    { "id": "slurp", "category": "set", "title": "舌", "filename": "slurp.wav", "seconds": 2, "prompt": "Cartoon frog tongue shooting out and snapping back, wet whip slap, single, isolated sound effect, no music." },
+    { "id": "draught", "category": "set", "title": "すきま風", "filename": "draught.wav", "seconds": 4, "prompt": "Thin draught of wind whistling softly through a narrow crack in a wooden wall, quiet, isolated, no music." },
+    { "id": "snore", "category": "set", "title": "いびき", "filename": "snore.wav", "seconds": 5, "prompt": "Fat man snoring, one long comic snore in and a whistling breath out, close microphone, isolated, no music." },
+    { "id": "drum", "category": "set", "title": "大太鼓", "filename": "drum.wav", "seconds": 4, "prompt": "One single hit on a giant taiko drum, deep powerful boom with long decay in a large hall, isolated." },
+    { "id": "clap", "category": "set", "title": "拍子木", "filename": "clap.wav", "seconds": 3, "prompt": "Japanese hyoshigi wooden clappers struck together once, sharp bright wooden clack echoing in a theatre, isolated." },
+    { "id": "tile", "category": "set", "title": "瓦", "filename": "tile.wav", "seconds": 5, "prompt": "Light quick footsteps running over clay roof tiles, clacking ceramic tiles, distinct steps, close microphone, night, no music." },
+    { "id": "snap", "category": "set", "title": "足場折れ", "filename": "snap.wav", "seconds": 3, "prompt": "Thick wooden beam cracking and snapping in two, sharp loud break, splinters, isolated foley, no music." }
+  ]
+}

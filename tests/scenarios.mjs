@@ -1,4 +1,5 @@
-// Intercept only the dev build in this browser. No player-facing cheats.
+// The hurried build's other endings. Intercepts the dev server in this browser only; players
+// get no such switches.  npm run dev -- --port 5199 &  node tests/scenarios.mjs [--dom-only]
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -12,12 +13,12 @@ try {
     ["sealed", { secret: false }, "脱出経路"],
     ["steel", { gateOpen: true, reach: 4 }, "罠で負傷"],
     ["sentry", { guardSpeed: 4 }, "脱出経路"],
-    ["direct", { gateOpen: true }, "BEST END"],
+    ["direct", { gateOpen: true }, "B END"],
   ]) {
     const page = await browser.newPage({
       viewport: { width: 730, height: 470 },
     });
-    await page.route("**/src/show.ts*", async (route) => {
+    await page.route("**/src/early/show.ts*", async (route) => {
       const response = await route.fetch();
       let src = await response.text();
       // Keep navigation, simulation, camera and result evaluation live on a busy GPU.
@@ -35,11 +36,13 @@ try {
       const frame = requestAnimationFrame;
       window.requestAnimationFrame = (fn) => frame((ts) => fn(ts * 8));
     });
-    await page.goto("http://localhost:5183/");
+    await page.goto(process.env.GAME_URL ?? "http://localhost:5199/");
     await page.locator("#sound").click();
     const go = () => page.locator(".go").first().click();
     await go();
     for (let j = 0; j < 4; j++) {
+      // Hurry everyone and this is what they hand in.
+      await page.locator('[data-e="0"]').click();
       await go();
       while (await page.locator(".log").count()) await go();
     }
@@ -48,7 +51,7 @@ try {
       .getByText(expected, { exact: false })
       .waitFor({ timeout: 40000 });
     await page
-      .getByText(label === "direct" ? "BEST END" : "GAME OVER", {
+      .getByText(label === "direct" ? "B END" : "GAME OVER", {
         exact: false,
       })
       .waitFor();

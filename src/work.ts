@@ -2,44 +2,44 @@ import { models, efforts, jobs, assign } from "./job.ts";
 type Receipt = ReturnType<typeof assign>;
 const plans = [
   {
-    file: "house.ts",
+    file: "mansion.ts",
     read: "brief.md",
     test: "route",
-    check: "牢から橋まで二人が通れるか",
-    issue: "正面の格子を閉じると、探索が終了しました。",
-    fix: "東西の部屋を探索対象に追加。絵戸の裏まで接続。",
-    pass: "牢 → 分かれ道 → 中庭 → 月見橋",
-    note: "西の蔵は未調査。偵察中は姫を残せること。",
+    check: "座敷牢から断崖まで、五つの間がつながるか",
+    issue: "袋小路で行き止まり。探索が終了しました。",
+    fix: "壁の一枚を回転扉に変更。継ぎ目は、風でだけ分かります。",
+    pass: "座敷牢 → 廊下 → 袋小路 → 歯車の間 → 鬼面の間 → 断崖",
+    note: "断崖に橋は架けていません。渡り方は次の担当へ。",
   },
   {
     file: "escort.ts",
-    read: "house.ts",
+    read: "mansion.ts",
     test: "follow",
-    check: "曲がり角で姫が忍を追い越さないか",
-    issue: "最短距離で追従すると、姫だけ壁を抜けます。",
+    check: "姫が忍の手を離さずに走れるか",
+    issue: "全力で走らせると、姫だけ壁を抜けます。",
     fix: "忍が通った足跡を追うよう修正。壁抜けの術は返却しました。",
-    pass: "待機 → 誘導 → 合流",
-    note: "姫の歩幅は忍より小さい。巡回の隙は二人分必要。",
+    pass: "救出 → 手つなぎ → 二人乗り",
+    note: "二人乗りの試走は、手近な蝦蟇で済ませました。少し大きいです。",
   },
   {
-    file: "patrol.ts",
+    file: "traps.ts",
     read: "escort.ts",
     test: "ambush",
-    check: "巡回と振り子を二人とも抜けられるか",
-    issue: "忍の通過後、見張りが姫に気づきます。",
-    fix: "忍が姫の速度で安全時間を計算。刃の先には停止レバーを設置。",
-    pass: "捕縛 0　刃との接触 0",
-    note: "巡回中は音を絞る。刃の停止を待って姫を誘導。",
+    check: "竹槍と大太刀を、二人とも抜けられるか",
+    issue: "床の竹槍が見えすぎて、誰も踏みません。",
+    fix: "床板の下へ移設。踏む前に、忍が息づかいで気づきます。",
+    pass: "捕縛 0　刃との接触 0（手甲を除く）",
+    note: "鬼面の武者は倒さないこと。これは逃げる話です。",
   },
   {
     file: "cut.ts",
-    read: "patrol.ts",
+    read: "traps.ts",
     test: "premiere",
     check: "字幕と足音が縦画面でも伝わるか",
     issue: "縦画面の端で飛び込む忍が見切れました。",
     fix: "二人の中点へ寄せ、足音の手前で伴奏を落としました。",
-    pass: "橋に到着 2 / 2　負傷 0",
-    note: "納品可能です。無傷の条件に忍も含めておきました。",
+    pass: "里に到着 2 / 2　負傷 0",
+    note: "納品可能です。蝦蟇の出演料は別途。",
   },
 ];
 export function session(
@@ -64,8 +64,8 @@ export function session(
     add(
       "指示",
       closeup
-        ? "刃を抜ける忍の踏み込みに寄る。"
-        : "突破の間も刃と二人を同じ画面に収める。",
+        ? "大太刀を受ける忍の顔に寄る。"
+        : "大太刀の切っ先を、最後まで追う。",
     );
   const read = () => add("READ", p.read + " → " + p.file);
   if (m === 0) {
@@ -111,13 +111,13 @@ export function session(
     add(
       "再検",
       [
-        "正面の格子を閉じて迂回を確認",
+        "継ぎ目を知らない担当に、壁を探させて確認",
         "歩幅を半分にして追従を再試行",
-        "巡回開始を半拍ずらして再試行",
+        "小石を持たせずに踏ませて再試行",
         "横・縦を切り替えてブラウザ再生",
       ][j],
     );
-  if (j === 3) add("BUILD", "build --release　→ 月下の二人");
+  if (j === 3) add("BUILD", "build --release　→ 忍、参る。");
   test(["--smoke", "--scene", "--all"][e]);
   add("PASS", p.pass);
   add(

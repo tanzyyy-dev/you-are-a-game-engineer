@@ -1,8 +1,9 @@
-import type { Outcome } from "./world";
+/// <reference types="vite/client" />
+import type { Outcome } from "./early/world";
 import { session } from "./work";
 import "./style.css";
-import { assign, jobs, models, efforts, estimate } from "./job";
-import { hit, enabled, toggle, unlock, prepare } from "./audio";
+import { assign, delivery, jobs, models, efforts, estimate } from "./job";
+import { hit, enabled, files, toggle, unlock, prepare } from "./audio";
 const main = document.querySelector("main")!;
 const sound = document.querySelector<HTMLButtonElement>("#sound")!;
 function label() {
@@ -46,9 +47,21 @@ function start() {
  <p>「忍が姫を救い、からくり屋敷から脱出する<br class="wide">ゲームを作ってください。二人とも無事で！」</p>
  <div>あなたは指揮役の AI。利用枠 100% で、四つの工程を任せよう。</div></section>`);
   action("依頼を引き受ける", () => {
-    void prepare();
+    ready();
     panel();
   });
+}
+/** Bring in the opening while the team works, one file at a time, so the curtain rises promptly. */
+let warm = false;
+function ready() {
+  if (warm) return;
+  warm = true;
+  void import("./stage/needs")
+    .then(async ({ sounds, opening }) => {
+      await prepare(sounds);
+      for (const f of opening) await fetch(f).then((r) => r.arrayBuffer());
+    })
+    .catch(() => (warm = false));
 }
 function panel() {
   const j = records.length,
@@ -56,7 +69,7 @@ function panel() {
   if (u === 100) m = 3;
   view(`<section><div class="meter">利用枠　消費済み <progress value="${u}" max="100"></progress> ${u}%</div>
  <small>${j === 4 ? "納品準備完了" : "制作工程　0" + (j + 1) + " / 04"}</small>
- <h2>${jobs[j]?.[0] ?? "月下の二人"}</h2>
+ <h2>${jobs[j]?.[0] ?? "忍、参る。"}</h2>
  <p>${jobs[j]?.[1] ?? "忍者からくり屋敷脱出劇　／　自動攻略"}</p>
  <article></article></section>
  <aside><b>実装計画　／　${j} 件取込済み</b>
@@ -75,7 +88,7 @@ function panel() {
       .insertAdjacentHTML(
         "beforebegin",
         "<small>撮影指示　" +
-          (closeup ? "忍の踏み込みに寄る" : "刃を追う") +
+          (closeup ? "忍の顔に寄る" : "切っ先を追う") +
           "</small>",
       );
   if (j === 4) {
@@ -135,7 +148,7 @@ function panel() {
         if (j === 2) {
           const choice = document.createElement("div");
           choice.innerHTML =
-            '<b>仕上げ担当への撮影指示</b><div class="effort"><button aria-pressed="true">忍の踏み込みに寄る</button><button aria-pressed="false">刃を追う</button></div>';
+            '<b>仕上げ担当への撮影指示</b><div class="effort"><button aria-pressed="true">忍の顔に寄る</button><button aria-pressed="false">切っ先を追う</button></div>';
           choice.className = "choice";
           area.append(choice);
           const buttons = choice.querySelectorAll("button");
@@ -168,8 +181,13 @@ function panel() {
   });
 }
 async function play() {
+  const rushed = delivery(records) === "hurried";
   document.body.classList.add("demo");
-  view('<canvas></canvas><div id="card"><span>忍者からくり屋敷脱出劇</span></div><div id="sub" aria-live="polite"></div><div id="end"></div>');
+  view(
+    rushed
+      ? '<canvas></canvas><div id="card"><span>忍者からくり屋敷脱出劇</span></div><div id="sub" aria-live="polite"></div><div id="end"></div>'
+      : "<canvas></canvas>",
+  );
   let done = false,
     stop = () => {},
     last = performance.now();
@@ -177,7 +195,7 @@ async function play() {
     if (!document.hidden && performance.now() - last > 12000) finish("error");
     if (document.hidden) last = performance.now();
   }, 1000);
-  function finish(result: Outcome | "error") {
+  function finish(result: Outcome | "error", stills: { name: string; picture: HTMLCanvasElement }[] = []) {
     const ok = result === "escape",
       failure = result !== "error" && !ok;
     if (done) return;
@@ -190,15 +208,46 @@ async function play() {
       (total, r) => total + Math.abs(r.predicted - r.cost),
       0,
     );
-    view(`<section class="intro"><small>納品評価　 /　 ${ok ? "BEST END" : failure ? "GAME OVER" : "再試写が必要"}</small><h2>${ok ? "二人、生還。" : failure ? "任務失敗" : "上映中断"}</h2><img src="/print.svg" alt="">
- <p>${ok ? "「刃を抜けて、姫のために止める。<br>……最後の月、もう一回観ていいですか。」" : result === "caught" ? "「姫が見張りに捕まってしまいました。」" : result === "injured" ? "「罠で負傷。二人とも無事とはいきませんでした。」" : result === "blocked" ? "「先へ進めません。脱出経路を再確認してください。」" : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。"}</p>
- <p>AI 性能評価　${ok ? "指示達成 4 / 4　護衛成功" : failure ? "護衛未達" : "判定保留"}<br>見積もり誤差　計 ${error} ポイント<br>利用枠消費 ${used}%　${ok ? "予算効率 " + (used < 50 ? "S" : used < 85 ? "A" : "B") : ""}</p></section>`);
+    const grade = ok ? (rushed ? "B END" : "BEST END") : failure ? "GAME OVER" : "再試写が必要";
+    const title = ok ? (rushed ? "脱出は、した。" : "二人、生還。") : failure ? "任務失敗" : "上映中断";
+    const words = ok
+      ? rushed
+        ? "「脱出はしてます。してますけど……屋敷の地図、最初から全部見えてません？<br>罠も『ここです』って立ってるし、忍者はずっときょろきょろしてるし、最後、なんで戦ったんですか。」"
+        : "「竹槍で声が出て、回転扉で笑って、鬼が吹っ飛んだところで立ち上がりました。<br>……あのガマ、うちにも一匹もらえませんか。」"
+      : result === "caught"
+        ? "「姫が見張りに捕まってしまいました。」"
+        : result === "injured"
+          ? "「罠で負傷。二人とも無事とはいきませんでした。」"
+          : result === "blocked"
+            ? "「先へ進めません。脱出経路を再確認してください。」"
+            : "描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。";
+    const score = ok ? (rushed ? "指示達成 1 / 4　仮素材のまま納品" : "指示達成 4 / 4　護衛成功") : failure ? "護衛未達" : "判定保留";
+    const shown = ok && stills.length > 0;
+    view(`<section class="intro${shown ? " verdict" : ""}"><small>納品評価　 /　 ${grade}</small><h2>${title}</h2>${shown ? "" : '<img src="/print.svg" alt="">'}
+ <p>${words}</p>
+ <p>AI 性能評価　${score}<br>見積もり誤差　計 ${error} ポイント<br>利用枠消費 ${used}%　${ok ? "予算効率 " + (used < 50 ? "S" : used < 85 ? "A" : "B") : ""}</p></section>`);
+    if (shown) {
+      // The last picture large, the ones the client will not stop talking about under it.
+      const album = document.createElement("figure");
+      stills.forEach(({ name, picture }) => {
+        const frame = document.createElement("div"),
+          note = document.createElement("span");
+        note.textContent = name;
+        frame.append(picture, note);
+        album.append(frame);
+      });
+      album.prepend(album.lastElementChild!);
+      main.querySelector("section")!.append(album);
+    }
     action("もう一度制作する", start);
     action("同じ作品を再試写", play);
   }
   try {
-    const { show } = await import("./show");
-    await Promise.race([prepare(), new Promise((r) => setTimeout(r, 4000))]);
+    // Two builds of the same commission: the one it deserved, and the one a hurried team hands in.
+    const [{ show }, sounds] = rushed
+      ? [await import("./early/show"), files]
+      : await Promise.all([import("./stage"), import("./stage/needs").then((m) => m.sounds)]);
+    await Promise.race([prepare(sounds), new Promise((r) => setTimeout(r, 4000))]);
     if (done) return;
     const close = await show(() => (last = performance.now()), finish, closeup, () => done);
     if (done) close();
@@ -208,4 +257,12 @@ async function play() {
     finish("error");
   }
 }
-start();
+// For whoever is working on the film: /?film goes straight to the screening room,
+// /?film=early to the hurried build. Not part of the published game.
+const film = import.meta.env.DEV ? new URLSearchParams(location.search).get("film") : null;
+if (film === null) start();
+else {
+  jobs.forEach((_, j) => records.push(assign(records.at(-1)?.used ?? 0, 0, film === "early" ? 0 : 1, j)));
+  ready();
+  panel();
+}

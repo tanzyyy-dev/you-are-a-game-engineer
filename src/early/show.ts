@@ -7,7 +7,7 @@ import { Lens, tiers } from "./post";
 import { frame, moods, moodAt, type Mood, type Shot } from "./director";
 import { hero, lady, sentry, INTRO, ROOF, BAR, type Film } from "./acting";
 import { World, premiere, nodes, links, labels, type Outcome, type Point } from "./world";
-import { mixer, type Cue, type Line, type Tread } from "./audio";
+import { mixer, type Cue, type Line, type Tread } from "../audio";
 
 const mix = T.MathUtils.lerp;
 const ramp = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);

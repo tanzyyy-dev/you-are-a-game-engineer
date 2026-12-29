@@ -1,15 +1,19 @@
 export const jobs = [
   [
     "屋敷を建てる",
-    "牢から月見橋までの脱出路を設計",
-    "牢・東西の間・中庭・月見橋",
+    "座敷牢から断崖まで、五つの間をつなぐ",
+    "座敷牢・廊下・袋小路・歯車の間・鬼面の間",
   ],
-  ["忍と姫を動かす", "姫を救い、歩幅を合わせて移動", "救出と二人の追従動作"],
-  ["警備を仕込む", "見張りと刃の罠を隠密で突破", "巡回・竹槍・往復刃"],
+  ["忍と姫を動かす", "姫を救い、手を引いて走る", "救出・手つなぎ・二人乗り"],
+  [
+    "仕掛けと敵を仕込む",
+    "竹槍、回転扉、そして鬼面の武者",
+    "竹槍・回転扉・鬼面の武者",
+  ],
   [
     "仕上げて納品する",
     "照明・音響・カメラを統合して試走",
-    "月明かりと効果音・試走済み",
+    "月明かり・声・カットイン・試走済み",
   ],
 ];
 export const models = [
@@ -36,4 +40,8 @@ export function assign(used: number, m: number, e: number, j: number) {
   const cost =
     m === 3 ? 0 : Math.min(100 - used, predicted + variation + e - 1);
   return { m, e, predicted, cost, used: used + cost, artifact: jobs[j][2] };
+}
+/** What this team ends up handing over. Hurry nearly everyone and you get the first thing that ran. */
+export function delivery(records: { e: number }[]): "finished" | "hurried" {
+  return records.filter((r) => r.e === 0).length > 2 ? "hurried" : "finished";
 }
