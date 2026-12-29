@@ -9,7 +9,7 @@ import { clip, gaits, poses } from "../moves";
 import type { Part } from "../puppet";
 import type { Stage } from "../stage";
 import { hold, lerp, smoothstep, stroke, V } from "../acts/kit";
-import { fists, loom } from "../acts/hall";
+import { coil, fists, loom, raised } from "../acts/hall";
 import { astride, clasp } from "../acts/mount";
 import { samples, slab, wear } from "./kit";
 import { disarm, raise, regard, stiffen } from "./peace";
@@ -44,6 +44,85 @@ export const mindsNono: Gag[] = [
         const { guard } = s.cast;
         guard.feel({ ...looks.calm, open: 0.55, wink: 0.9, squint: 0.3, brow: -0.1, mouth: 0.05 }, 9);
         yield* s.speak("n_break", 0.35, guard);
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    audio: ["say_n_may", "say_n_no", "say_n_side", "say_n_neither"],
+    beats: {
+      // It is in the handbook. One asks first.
+      *"hall.first"(s, play) {
+        const { ninja, princess: hime, oni } = s.cast;
+        s.hud.film(true);
+        s.sound.level(0.3, 0.3);
+        oni.put([0, 14.2], Math.PI);
+        oni.halt();
+        oni.play({ ...raised, y: 0, ay: 0, by: 0, az: 0.14, bz: -0.1, ap: 0, bp: 0 }, 0.01);
+        ninja.shown = hime.shown = false;
+        s.subject = oni;
+        s.eye.cut(fixed([0.35, 0.62, 10.6], [0.02, 1.62, 14.2], 47, { creep: [0, 0, 0.06] }));
+        yield 0.55;
+        const may = s.say("n_may", oni);
+        yield 2.75;
+        oni.layer("ask", { bend: 0.3, nod: 0.3, tilt: 0.14 }, 6);
+        yield may - 2.75 + 0.1;
+        // No.
+        ninja.shown = hime.shown = true;
+        s.subject = hime;
+        ninja.put([0.34, 11.1], 0);
+        hime.put([-0.36, 11.2], 0);
+        ninja.play("ready", 0.01);
+        hime.play({ ...poses.stand, lo: 0.4, lu: -0.5, lf: 0.3, ro: 0.4, ru: -0.5, rf: 0.3, bend: 0.12 }, 0.01);
+        hime.feel({ ...looks.roar, mouth: 0.8 }, 60);
+        ninja.look(hime);
+        const two = fixed([-0.1, 0.92, 13.3], [-0.04, 0.92, 11.1], 38, { creep: [0, 0, -0.04], blur: 0.08 });
+        s.eye.cut(two);
+        yield* s.speak("n_no", 0.35, hime);
+        // He takes note of that.
+        ninja.shown = hime.shown = false;
+        s.subject = oni;
+        s.eye.cut(fixed([-0.5, 0.7, 10.7], [0.02, 1.5, 14.2], 46, { creep: [0, 0, 0.05] }));
+        oni.layer("ask", { nod: 0.2 }, 9);
+        yield 0.45;
+        const side = s.say("n_side", oni);
+        yield 0.7;
+        oni.play({ ...coil, y: -0.03 }, 0.16);
+        s.sound.play("armor", 0.5, oni.pos, { rate: 0.9 });
+        yield 0.75;
+        s.snap("よろしいですか", me);
+        oni.layer("ask", { nod: 0.12, tilt: -0.24, turn: 0.2 }, 6);
+        yield side - 1.45 + 0.1;
+        ninja.shown = hime.shown = true;
+        s.subject = hime;
+        hime.feel({ ...looks.roar, mouth: 1, blush: 0.5 }, 60);
+        hime.layer("stamp", (t) => ({ ay: 0.16 * Math.max(0, Math.sin(Math.min(1, t * 3) * Math.PI)), bend: 0.2 }), 40);
+        s.eye.cut(two);
+        s.run(s.after(0.33, () => s.sound.play("thud", 0.5, hime.pos, { rate: 1.5 })));
+        yield* s.speak("n_neither", 0.4, hime);
+        // He thinks this over. There is a third box, marked "other".
+        ninja.shown = hime.shown = false;
+        s.subject = oni;
+        s.eye.cut(fixed([0.2, 0.85, 11.3], [0.0, 1.62, 14.2], 34, { creep: [0, 0, 0.05] }));
+        oni.play({ ...loom, bend: 0.12, nod: 0.3 }, 0.2);
+        yield 1.3;
+        oni.look(hime);
+        oni.layer("ask", { nod: -0.1 }, 20);
+        yield 0.35;
+        oni.layer("ask", null, 99);
+        ninja.shown = hime.shown = true;
+        hime.layer("stamp", null, 99);
+        ninja.look(oni);
+        hime.look(oni);
+        hime.feel("fear", 60);
+        ninja.put([0.05, 11.1], 0);
+        hime.put([0.82, 10.75], 0);
+        hime.play("clutch", 0.01);
+        s.subject = ninja;
+        s.sound.level(1, 0.1);
+        s.hud.film(false);
+        yield* play();
       },
     },
   },

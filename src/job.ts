@@ -69,11 +69,14 @@ export function assign(records: Receipt[], id: JobId, maker: Maker, effort: Effo
   return { job: id, maker, effort, predicted: forecast[effort], cost, used: before + cost, weight: dry ? Math.min(thick, 2) : thick, dry };
 }
 
-/** What rises out of the water at the end is up to whoever left the deepest mark on the film. */
-export type Ending = "best" | "draft" | Maker;
+/** What rises out of the water at the end is up to whoever left the deepest mark on the film. Some
+ *  films never get that far: one breaks off half-way, and of another nobody sees anything at all. */
+export type Ending = "best" | "draft" | "halt" | "curtain" | Maker;
 export type Delivery = {
   parts: Record<JobId, Pick<Receipt, "maker" | "weight" | "dry">>;
   ending: Ending;
+  /** Whose name comes up when somebody has to apologise. */
+  blame?: Maker;
 };
 export function delivery(records: Receipt[]): Delivery {
   const parts = Object.fromEntries(records.map(({ job, maker, weight, dry }) => [job, { maker, weight, dry }])) as Delivery["parts"];
@@ -87,5 +90,9 @@ export function delivery(records: Receipt[]): Delivery {
     if (r.dry) mark("WILD", 1, at);
   }
   const [top] = [...marks].sort(([, a], [, b]) => b.sum - a.sum || b.last - a.last);
+  // Everything that was crammed into it, and then nobody took the time to see whether it would open.
+  const last = records.find((r) => r.job === "finish"),
+    crammed = records.reduce((n, r) => n + (r === last ? 0 : r.weight), 0);
+  if (last?.effort === 0 && !last.dry && crammed >= 11) return { parts, ending: crammed >= 14 ? "curtain" : "halt", blame: top[0] };
   return { parts, ending: top?.[0] ?? "best" };
 }

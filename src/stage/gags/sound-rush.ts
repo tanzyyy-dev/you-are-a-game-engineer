@@ -7,9 +7,14 @@ import { poses } from "../moves";
 import { cower } from "../acts/hall";
 
 const me = { job: "sound", maker: "RUSH" } as const;
-/** Said out loud, at more or less the right moment. One mouth can only do so much at a time. */
+/** One mouth can only do so much at a time. */
 const busy = new WeakMap<Play, number>();
-const aloud = (word: string, o: { every?: number; loud?: number; pitch?: number } = {}): NonNullable<Gag["sounds"]>[string] => (play, gain, at, how) => {
+/** The first half of the film has its sound effects. The search went on until the floor. */
+let gaveUp = true;
+type Aloud = NonNullable<Gag["sounds"]>[string];
+/** Said out loud, at more or less the right moment. */
+const aloud = (word: string, o: { every?: number; loud?: number; pitch?: number } = {}) => (name: string): Aloud => (play, gain, at, how) => {
+  if (!gaveUp) return play(name, gain, at, how);
   const now = performance.now(),
     free = busy.get(play) ?? 0;
   if (o.every && now < free) return;
@@ -17,23 +22,63 @@ const aloud = (word: string, o: { every?: number; loud?: number; pitch?: number 
   play(`r_${word}`, Math.min(1, 0.35 + gain * (o.loud ?? 0.9)), at, { vary: 0.06, wet: how?.wet, rate: o.pitch ?? 1 });
 };
 let foot = 0;
-const step: NonNullable<Gag["sounds"]>[string] = (play, gain, at) => play(`r_ta${1 + (foot = (foot + 1) % 3)}`, Math.min(1, 0.25 + gain * 1.6), at, { vary: 0.05 });
-const mouths = {
-  spears: aloud("zubo"), burst: aloud("boom"), crash: aloud("boom", { pitch: 0.94 }), creak: aloud("gii"), panel: aloud("gii", { pitch: 1.12 }), draw: aloud("gii", { pitch: 1.3 }),
-  thud: aloud("don", { pitch: 1.1 }), heavy: aloud("don", { every: 260 }), drum: aloud("don", { pitch: 0.9 }), poof: aloud("bofu"), splash: aloud("zapa"), clash: aloud("kin"),
-  stick: aloud("pechi", { pitch: 0.95 }), clap: aloud("pechi"), lock: aloud("kacha"), lever: aloud("kacha", { pitch: 0.92 }), keys: aloud("kacha", { pitch: 1.15 }), cage: aloud("kacha"),
-  whoosh: aloud("shu"), sweep: aloud("shu", { pitch: 0.92 }), gust: aloud("hyu"), fall: aloud("hyu", { pitch: 0.92 }), draught: aloud("hyu", { pitch: 1.08 }),
-  gears: aloud("goro", { loud: 1.2 }), revolve: aloud("goro", { pitch: 1.1 }), croak: aloud("gero"), snap: aloud("pata", { pitch: 0.9 }), gate: aloud("goro", { pitch: 0.9 }),
-  tile: step, mat: step, wood: step, patter: step,
-};
+const step: Aloud = (play, gain, at) => play(`r_ta${1 + (foot = (foot + 1) % 3)}`, Math.min(1, 0.25 + gain * 1.6), at, { vary: 0.05 });
+const mouths = Object.fromEntries(
+  Object.entries({
+    spears: aloud("zubo"), burst: aloud("boom"), crash: aloud("boom", { pitch: 0.94 }), creak: aloud("gii"), panel: aloud("gii", { pitch: 1.12 }), draw: aloud("gii", { pitch: 1.3 }),
+    thud: aloud("don", { pitch: 1.1 }), heavy: aloud("don", { every: 260 }), drum: aloud("don", { pitch: 0.9 }), poof: aloud("bofu"), splash: aloud("zapa"), clash: aloud("kin"),
+    stick: aloud("pechi", { pitch: 0.95 }), clap: aloud("pechi"), lock: aloud("kacha"), lever: aloud("kacha", { pitch: 0.92 }), keys: aloud("kacha", { pitch: 1.15 }), cage: aloud("kacha"),
+    whoosh: aloud("shu"), sweep: aloud("shu", { pitch: 0.92 }), gust: aloud("hyu"), fall: aloud("hyu", { pitch: 0.92 }), draught: aloud("hyu", { pitch: 1.08 }),
+    gears: aloud("goro", { loud: 1.2 }), revolve: aloud("goro", { pitch: 1.1 }), croak: aloud("gero"), snap: aloud("pata", { pitch: 0.9 }), gate: aloud("goro", { pitch: 0.9 }),
+  }).map(([name, make]) => [name, make(name)]),
+);
 
 export const soundRush: Gag[] = [
   {
     ...me,
+    size: 1,
+    // Feet it could do straight away.
+    sounds: { tile: step, mat: step, wood: step, patter: step },
+    audio: ["r_ta1", "r_ta2", "r_ta3"],
+    beats: {
+      // One of them at least had to be right on the picture.
+      *"roof.dash"(s, play) {
+        yield* play();
+        const { ninja } = s.cast;
+        s.run(
+          (function* (): Script {
+            yield () => ninja.pos.z > 15.2;
+            s.snap("たったったっ", me);
+          })(),
+        );
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    sounds: mouths,
+    audio: ["r_boom", "r_zubo", "r_shu", "r_kin", "r_gii", "r_pata", "r_bofu", "r_gero", "r_zapa", "r_hyu", "r_goro", "r_don", "r_kacha", "r_pechi"],
+    beats: {
+      *"roof.set"() {
+        gaveUp = false;
+      },
+      *"cell.set"() {
+        gaveUp = false;
+      },
+      // The loudest moment so far, and the first for which nothing could be found.
+      *"corridor.burst"(s, play) {
+        gaveUp = true;
+        yield* play();
+        s.snap("どーん。", me);
+      },
+    },
+  },
+  {
+    ...me,
     size: 3,
     lead: true,
-    sounds: mouths,
-    audio: ["r_ta1", "r_ta2", "r_ta3", "r_boom", "r_zubo", "r_shu", "r_kin", "r_gii", "r_pata", "r_bofu", "r_gero", "r_zapa", "r_hyu", "r_goro", "r_don", "r_kacha", "r_pechi", "say_r_dinner", "say_r_taking"],
+    audio: ["say_r_dinner", "say_r_taking"],
     beats: {
       // The pillar has been cut through. Not a sound. This was the quietest place in the house, and
       // he had waited until late for it.

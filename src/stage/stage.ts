@@ -380,6 +380,8 @@ export class Stage extends Clock {
     tone.uFogAt.value.set(near, far);
     this.lens.fog.set(Math.min(h0, near), Math.min(h1, far));
   }
+  /** Somebody has stopped the film in the middle of an act: it goes on with the next one. */
+  halted = false;
   /** True while a room is still arriving. */
   busy = false;
   leave() {
@@ -789,8 +791,31 @@ export class Stage extends Clock {
   }
   /** Small round portraits for the interface, taken from the figures themselves. */
   portrait(a: Actor, mood: Mood, size = 192) {
+    const parent = a.root.parent;
+    for (const m of a.p.meshes) m.receiveShadow = false;
+    a.shown = true;
+    a.put([0, 0], 0);
+    a.feel(mood);
+    a.act(0);
+    a.p.snap();
+    a.p.update(0);
+    a.p.follow(0.01);
+    a.root.visible = true;
+    const h = a.p.where("head", V(), 0, 0.23, 0),
+      url = this.likeness(a.root, V(h.x + 0.75, h.y + 0.05, h.z + 2.7), h, size);
+    for (const m of a.p.meshes) m.receiveShadow = true;
+    parent?.add(a.root);
+    a.shown = false;
+    return url;
+  }
+  /** The same of a thing, seen from its front and a little above. `big`: how far across it is. */
+  icon(o: T.Object3D, big: number, size = 192) {
+    const c = new T.Box3().setFromObject(o).getCenter(V());
+    return this.likeness(o, c.clone().add(V(0.42, 0.3, 1).normalize().multiplyScalar(big * 3.3)), c, size, 1.6);
+  }
+  private likeness(o: T.Object3D, from: T.Vector3, to: T.Vector3, size: number, solid = 1) {
     const rt = new T.WebGLRenderTarget(size, size, { samples: 4, type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace });
-    const cam = new T.PerspectiveCamera(18, 1, 0.1, 10);
+    const cam = new T.PerspectiveCamera(18, 1, 0.02, 60);
     // As many lights of each kind as the stage has, so that no new programs are needed.
     const world = new T.Scene(),
       key = new T.DirectionalLight(0xfff0dc, 2.3),
@@ -799,21 +824,10 @@ export class Stage extends Clock {
     key.castShadow = true;
     sky.position.set(0, 3, 0);
     world.add(key, sky, new T.DirectionalLight(0, 0), new T.PointLight(0, 0), new T.PointLight(0, 0), new T.AmbientLight(0x9a98a8, 0.7));
-    for (const m of a.p.meshes) m.receiveShadow = false;
     this.gl.shadowMap.autoUpdate = false;
-    const parent = a.root.parent;
-    a.shown = true;
-    a.put([0, 0], 0);
-    a.feel(mood);
-    a.act(0);
-    a.p.snap();
-    a.p.update(0);
-    a.p.follow(0.01);
-    world.add(a.root);
-    a.root.visible = true;
-    const h = a.p.where("head", V(), 0, 0.23, 0);
-    cam.position.set(h.x + 0.75, h.y + 0.05, h.z + 2.7);
-    cam.lookAt(h.x, h.y, h.z);
+    world.add(o);
+    cam.position.copy(from);
+    cam.lookAt(to);
     this.gl.setRenderTarget(rt);
     this.gl.setClearColor(0, 0);
     this.gl.clear();
@@ -822,9 +836,7 @@ export class Stage extends Clock {
     this.gl.readRenderTargetPixels(rt, 0, 0, size, size, px);
     this.gl.setRenderTarget(null);
     this.gl.shadowMap.autoUpdate = true;
-    for (const m of a.p.meshes) m.receiveShadow = true;
-    parent?.add(a.root);
-    a.shown = false;
+    o.removeFromParent();
     rt.dispose();
     const c = document.createElement("canvas");
     c.width = c.height = size;
@@ -832,7 +844,7 @@ export class Stage extends Clock {
       im = g.createImageData(size, size);
     for (let y = 0; y < size; y++) {
       const row = px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4);
-      for (let i = 0; i < size * 4; i++) im.data[y * size * 4 + i] = i % 4 === 3 ? row[i] : 255 * Math.min(1, row[i] / 255) ** (1 / 2.05);
+      for (let i = 0; i < size * 4; i++) im.data[y * size * 4 + i] = i % 4 === 3 ? Math.min(255, row[i] * solid) : 255 * Math.min(1, row[i] / 255) ** (1 / 2.05);
     }
     g.putImageData(im, 0, 0);
     return c.toDataURL();

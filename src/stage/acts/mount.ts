@@ -35,7 +35,8 @@ export class Hop {
     private s: Stage,
     readonly toad: Actor,
     readonly riders: Actor[],
-    readonly way: (u: number, at: T.Vector3) => number,
+    /** Whoever has moved the road may say so. */
+    public way: (u: number, at: T.Vector3) => number,
   ) {
     const jog = (): Part => ({ y: 0.05 * this.give.x, squash: 0.05 * this.give.x, bend: -0.12 * this.give.x, nod: 0.1 * this.give.x });
     for (const a of riders) a.layer("jog", jog, 60);

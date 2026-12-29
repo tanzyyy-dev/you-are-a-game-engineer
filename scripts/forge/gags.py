@@ -478,7 +478,177 @@ def duckling(s):
         eye(s, (0.031 * x, 0.15, 0.057), 0.0092, (x, 0, 0), (0.75 * x, 0.04, 0.7), n=8)
 
 
-ALL = (spearcoil, spearcoil1, goldcoil, spearball, eel, eel1, daikon, bream, umbrella, kasa, bundle, drake, web, duckling)
+# --- the second delivery ---------------------------------------------------------------------------
+def coil(s):
+    """The common sort, for the middle of a plank."""
+    begin(s, "coil")
+    s.solid(swirl(3.2, 0.62, 0.98, 0.3, 150, 18), "lacquer", vary=0, paint=BROWN)
+
+
+def mallard(s):
+    """The drake again for a crowd of them: a tenth of the faces, and nobody will count."""
+    begin(s, "mallard")
+    body = ball(0.108, 0.098, 0.175).at(0, 0.162, -0.015, r=(-9, 0, 0)).join(ball(0.088, 0.088, 0.09).at(0, 0.17, 0.085), 0.07)
+    body = body.join(limb((0, 0.185, -0.12), (0, 0.25, -0.26), 0.055, 0.014).squash(1.25, 1, 1), 0.06)
+    b = body.join(limb((0, 0.2, 0.09), (0, 0.32, 0.13), 0.056, 0.045), 0.05).join(ball(0.06, 0.056, 0.07).at(0, 0.343, 0.146), 0.025)
+
+    def coat(P, N):
+        c = mixc(np.broadcast_to(rgb(0xB9B2A4), P.shape), rgb(0x7A2F18), step(0.062, 0.088, P[:, 2] + 0.25 * (P[:, 1] - 0.17)))
+        c = mixc(c, rgb(0x171419), step(-0.16, -0.18, P[:, 2]))
+        c = mixc(c, rgb(0xF2EEE4), step(-0.45, -0.95, N[:, 1]) * 0.6)
+        up = P[:, 1] - 0.55 * (0.13 - P[:, 2])
+        c = mixc(c, rgb(0xFFFFFF), step(0.226, 0.238, up))
+        return np.clip(mixc(c, mixc(np.broadcast_to(rgb(0x0E5A3A), P.shape), rgb(0x2FA36B), step(0.1, 0.95, N[:, 1])), step(0.262, 0.268, up)), 0, 1)
+
+    s.solid(sculpt("coat", b, 0.013, 620, None, bone="a"), "paper", vary=0, paint=coat)
+    s.solid(sculpt("bill", ball(0.034, 0.013, 0.055).at(0, 0.325, 0.228, r=(7, 0, 0)), 0.008, 60, None, bone="a"), "lacquer", 0xF0B62C, vary=0)
+    for x in (-1, 1):
+        s.solid(sculpt("wing", ball(0.026, 0.06, 0.15).at(0.1 * x, 0.182, -0.045, r=(-13, 5 * x, -10 * x)), 0.012, 90, None, bone="a"), "paper", vary=0, paint=lambda P, N: mixc(np.broadcast_to(rgb(0x8C8172), P.shape), rgb(0x2A57C8), step(-0.13, -0.12, P[:, 2]) * step(-0.05, -0.06, P[:, 2])))
+        s.solid(bead((0.05 * x, 0.357, 0.166), 0.0125, 6, 4), "lacquer", 0x0D0A0C, vary=0)
+        s.solid(bead((0.0585 * x, 0.362, 0.171), 0.0042, 4, 3), "lamp", 0xFFFFFF, vary=0)
+        s.solid(sculpt("foot", slab([(-0.01, -0.02), (0.01, -0.02), (0.042, 0.066), (0, 0.08), (-0.042, 0.066)], 0.012, 0.004).at(0.045 * x, 0.012, 0.0, r=(90, 0, 0)), 0.009, 40, None, bone="a"), "lacquer", 0xF08A1E, vary=0)
+        s.solid(rod("leg", [(0.045 * x, 0.01, -0.005), (0.045 * x, 0.09, 0)], 0.009, 5), "lacquer", 0xF08A1E, vary=0)
+
+
+def donabe(s):
+    """An earthen pot for a large family. Rim at y = 0.62, one across from the middle to the edge."""
+    begin(s, "donabe")
+    glaze, clay = rgb(0xEFE6D2), rgb(0x5A4032)
+
+    def side(P, N):
+        t = fbm(P, 7, 3)
+        y = P[:, 1]
+        a = np.arctan2(P[:, 0], P[:, 2])
+        c = np.broadcast_to(glaze, P.shape) * (0.92 + 0.14 * t)[:, None]
+        # A row of flowers between two lines, stamped before firing.
+        u, v = (a * 14 / (2 * np.pi)) % 1 - 0.5, (y - 0.42) / 0.12
+        d, w = np.hypot(u * 1.0, v * 0.5), np.arctan2(v * 0.5, u)
+        flower = (d < 0.2 + 0.09 * np.cos(5 * w)) & (d > 0.07)
+        line = (np.abs(y - 0.315) < 0.012) | (np.abs(y - 0.525) < 0.012)
+        c = np.where((flower | line)[:, None], rgb(0x3D5A78), c)
+        c = mixc(c, clay * (0.75 + 0.5 * t)[:, None], step(0.27, 0.245, y + 0.02 * np.sin(a * 9) + 0.012 * np.sin(a * 23)))
+        # Soot, from the last time.
+        return np.clip(mixc(c, rgb(0x1A1210), step(0.12, 0.0, y) * 0.7), 0, 1)
+
+    out = [(0, 0), (0.34, 0), (0.42, 0.02)] + [(0.42 + 0.56 * np.sin(a), 0.02 + 0.45 * (1 - np.cos(a))) for a in np.linspace(0.12, 1.5, 22)] + [(0.995, 0.5), (1.0, 0.56), (1.02, 0.6), (1.0, 0.62), (0.94, 0.615)]
+    s.solid(lathe("outside", out, None, "a", 96), "lacquer", vary=0, paint=side)
+    inn = [(0.94, 0.615), (0.91, 0.57), (0.9, 0.5)] + [(0.9 - 0.42 * (1 - np.cos(a)) * 1.0, 0.5 - 0.42 * np.sin(a)) for a in np.linspace(0.15, 1.45, 10)] + [(0, 0.07)]
+    s.solid(lathe("inside", inn, None, "a", 48), "lacquer", vary=0, paint=lambda P, N: np.clip(np.broadcast_to(rgb(0xD9CDB2), P.shape) * (0.75 + 0.3 * fbm(P, 9, 2))[:, None], 0, 1))
+    for x in (-1, 1):
+        ear = slab([(0, -0.24), (0.16, -0.2), (0.23, -0.09), (0.23, 0.09), (0.16, 0.2), (0, 0.24)], 0.12, 0.035).at(0, 0, 0, r=(90, 0, 0)).cut(limb((0.1, -0.2, -0.07), (0.1, -0.2, 0.07), 0.06, 0.06), 0.02)
+        ear = ear.at(0.94, 0.43, 0) if x > 0 else ear.at(0, 0, 0, r=(0, 180, 0)).at(-0.94, 0.43, 0)
+        s.solid(sculpt("ear", ear, 0.016, 700, None, bone="a"), "lacquer", vary=0, paint=lambda P, N: np.clip(np.broadcast_to(clay, P.shape) * (0.8 + 0.5 * fbm(P, 9, 2))[:, None], 0, 1))
+
+
+def futa(s):
+    """Its lid. The rim is at y = 0."""
+    begin(s, "futa")
+    prof = [(0, 0.3), (0.12, 0.297), (0.3, 0.28), (0.5, 0.24), (0.7, 0.17), (0.85, 0.09), (0.93, 0.02), (0.94, 0.0), (0.9, -0.01)]
+    fine = [(float(np.interp(k, np.linspace(0, 1, 9), [q[0] for q in prof])), float(np.interp(k, np.linspace(0, 1, 9), [q[1] for q in prof]))) for k in np.linspace(0, 1, 40)]
+
+    def top(P, N):
+        r, a = np.hypot(P[:, 0], P[:, 2]), np.arctan2(P[:, 0], P[:, 2])
+        c = np.broadcast_to(rgb(0xEFE6D2), P.shape) * (0.92 + 0.14 * fbm(P, 7, 3))[:, None]
+        u, v = (a * 11 / (2 * np.pi)) % 1 - 0.5, (r - 0.6) / 0.19
+        d, w = np.hypot(u, v * 0.5), np.arctan2(v * 0.5, u)
+        ink = ((d < 0.24 + 0.1 * np.cos(5 * w)) & (d > 0.08)) | (np.abs(r - 0.44) < 0.01) | (np.abs(r - 0.76) < 0.01) | ((np.abs(r - 0.32) < 0.03) & (np.sin(a * 30) > 0))
+        c = np.where(ink[:, None], rgb(0x3D5A78), c)
+        return np.clip(mixc(c, rgb(0x6A4B38), step(0.88, 0.93, r)), 0, 1)
+
+    s.solid(lathe("top", fine, None, "a", 96), "lacquer", vary=0, paint=top)
+    s.solid(lathe("under", [(0.9, -0.01), (0.86, 0.05), (0.6, 0.17), (0.3, 0.25), (0, 0.27)], None, "a", 40), "lacquer", 0xCFC2A6, vary=0)
+    s.solid(lathe("knob", [(0.09, 0.28), (0.085, 0.33), (0.15, 0.37), (0.16, 0.4), (0.13, 0.43), (0.06, 0.4), (0, 0.39)], None, "a", 28), "lacquer", 0x6A4B38, vary=0)
+    s.solid(bead((0.36, 0.268, 0.36), 0.028, 10, 6, (1, 0.3, 1)), "lacquer", 0x120C0A, vary=0)
+
+
+def tawashi(s):
+    """A scrubbing brush: palm fibre, bent round into a ring. It is what one usually gets."""
+    begin(s, "tawashi")
+    r = np.random.default_rng(8)
+    ring = lambda a: np.stack([0.115 * np.sin(a), 0.062 + 0 * a, 0.17 * np.cos(a)], 1)
+    a = np.linspace(0, 2 * np.pi, 29)
+    s.solid(rod("core", ring(a), 0.045, 9, (0, 1, 0)), "straw", vary=0, paint=lambda P, N: np.clip(np.broadcast_to(rgb(0x5B3315), P.shape) * (0.7 + 0.6 * noise(P, 60, 2))[:, None], 0, 1))
+    P, T, N = [], [], []
+    for k in range(620):
+        u, v = r.uniform(0, 6.283), r.uniform(0, 6.283)
+        c = ring(np.array([u]))[0]
+        out = norm(V(np.sin(u) * 1.4, 0, np.cos(u)))
+        n = norm(out * np.cos(v) + V(0, 1, 0) * np.sin(v) + r.normal(0, 0.22, 3))
+        side = norm(np.cross(n, r.normal(0, 1, 3))) * 0.0032
+        b, tip = c + n * 0.036, c + n * r.uniform(0.056, 0.074)
+        i = len(P)
+        P += [b - side, b + side, tip]
+        T += [(i, i + 1, i + 2)]
+        N += [n, n, n]
+    s.solid(both_sides(kit.Part("bristles", np.array(P, F), np.array(T), np.array(N, F), one(np.zeros(len(P))), None)), "straw", vary=0, paint=lambda P, N: np.clip(np.broadcast_to(rgb(0x9A5E2C), P.shape) * (0.55 + 0.9 * noise(P, 70, 2))[:, None], 0, 1))
+    for z in (-0.03, 0.0, 0.03):
+        s.solid(sweep("wire", [(0.155 * np.cos(q) * 0.42 + 0.115, 0.062 + 0.056 * np.sin(q), z) for q in np.linspace(0, 6.283, 17)], lambda t: (0.003, 0.003), None, "a", n=20, ring=4, cap=False), "iron", 0xD8D8DC, vary=0)
+    s.solid(sweep("loop", [(0.0, 0.07, 0.2), (0.03, 0.08, 0.27), (0.0, 0.085, 0.32), (-0.03, 0.08, 0.27), (0.0, 0.07, 0.2)], lambda t: (0.006, 0.006), None, "a", n=26, ring=6), "cloth", 0xF1ECDC, vary=0)
+
+
+def helmet(s):
+    """Safety first. The rim of it is at y = 0, the peak looks along z."""
+    begin(s, "helmet")
+    shell = ball(0.5, 0.46, 0.54).cut(box(1.4, 0.8, 1.4, 0.01).at(0, -0.4, 0), 0.012)
+    peak = ball(0.44, 0.03, 0.3).at(0, 0.035, 0.42, r=(9, 0, 0))
+    ribs = limb((0, 0.44, -0.3), (0, 0.45, 0.24), 0.035, 0.035)
+    for x in (-0.1, 0.1):
+        ribs = ribs.join(limb((x, 0.42, -0.3), (x, 0.43, 0.22), 0.026, 0.026), 0.01)
+    whole = shell.join(peak, 0.03).join(ribs, 0.035).cut(ball(0.455, 0.42, 0.495).at(0, -0.01, 0), 0.012)
+    s.solid(sculpt("shell", whole, 0.017, 2600, None, bone="a"), "lacquer", 0xFFC61A, vary=0)
+    # A green cross in front, on a white field.
+    for z, w, h, tint, d in ((0.0, 0.2, 0.2, 0xFFFFFF, 0.02), (0.006, 0.15, 0.052, 0x12914A, 0.02), (0.006, 0.052, 0.15, 0x12914A, 0.02)):
+        s.solid(sculpt("badge", box(w, h, d, 0.008).at(0, 0.245, 0.462 + z, r=(-29, 0, 0)), 0.008, 90, None, bone="a"), "lacquer", tint, vary=0)
+    s.solid(sweep("strap", [(0.47, 0.03, 0.05), (0.46, -0.28, 0.12), (0.26, -0.55, 0.22), (0, -0.62, 0.26), (-0.26, -0.55, 0.22), (-0.46, -0.28, 0.12), (-0.47, 0.03, 0.05)], lambda t: (0.02, 0.008), None, "a", n=40, ring=6), "cloth", 0x2C3A55, vary=0)
+
+
+def mat(s):
+    """What one jumps onto in gymnasiums, only more so. Six across, four deep, one high."""
+    begin(s, "mat")
+    b = box(6, 1.0, 4, 0.16).at(0, 0.5, 0).push(lambda P: 0.03 * np.sin(P[:, 0] * 3.1) * np.sin(P[:, 2] * 3.3) * step(0.5, 1.0, P[:, 1]) - 0.05 * step(0.07, 0.0, np.abs(P[:, 1] - 0.5)), 0.05)
+    paint = lambda P, N: np.where((P[:, 1] > 0.86)[:, None], rgb(0x2F6FD0), np.where((np.abs(P[:, 1] - 0.5) < 0.05)[:, None], rgb(0xF6F3EA), rgb(0xE8552A)))
+    s.solid(sculpt("mat", b, 0.075, 2600, None, bone="a"), "cloth", vary=0, paint=paint)
+
+
+def rose(s):
+    """Facing the camera: it opens along z, one across."""
+    begin(s, "rose")
+    P0, T0, N0 = [], [], []
+    r = np.random.default_rng(6)
+    n = 0
+    for ring, (count, rad, deep, wide, lean) in enumerate(((3, 0.1, 0.3, 0.2, 0.1), (4, 0.18, 0.28, 0.27, 0.35), (5, 0.28, 0.22, 0.33, 0.7), (6, 0.38, 0.14, 0.38, 1.05))):
+        for j in range(count):
+            a0 = ring * 0.7 + j / count * 2 * np.pi + r.normal(0, 0.06)
+            u, v = np.meshgrid(np.linspace(-1, 1, 6), np.linspace(0, 1, 6))
+            w = wide / max(rad, 0.12) * 0.62
+            a = a0 + u * w * (0.35 + 0.65 * np.sin(np.pi * np.clip(v * 0.62 + 0.12, 0, 1)))
+            q = rad * (0.35 + 0.65 * v) + np.sin(lean) * 0.16 * v**2.5 + 0.03 * np.abs(u) ** 3 * v
+            z = deep * (0.15 + 0.85 * v ** 0.8) * np.cos(lean * 0.55) - 0.09 * v**6 * (1 + lean) - 0.05 * u**2 * v
+            pts = np.stack([np.cos(a) * q, np.sin(a) * q, z], 2).reshape(-1, 3)
+            t = kit.tris(np.array([[i * 6 + k, i * 6 + k + 1, (i + 1) * 6 + k + 1, (i + 1) * 6 + k] for i in range(5) for k in range(5)]))
+            nn = kit.smooth_normals(pts.astype(F), t)
+            P0.append(pts)
+            T0.append(t + n)
+            N0.append(nn)
+            n += len(pts)
+    part = both_sides(kit.Part("petals", np.concatenate(P0).astype(F), np.concatenate(T0), np.concatenate(N0).astype(F), one(np.zeros(n)), None))
+    s.solid(part, "cloth", vary=0, paint=lambda P, N: mixc(np.broadcast_to(rgb(0x6E0016), P.shape), rgb(0xF0304E), np.clip(np.hypot(P[:, 0], P[:, 1]) * 1.7 + 0.25 * P[:, 2], 0, 1)))
+    for a in (0.5, 2.7, 4.6):
+        d = V(np.cos(a), np.sin(a), 0)
+        pts = V(0, 0, -0.02) + d * np.linspace(0.3, 0.78, 6)[:, None] + V(0, 0, 1) * (0.05 * np.sin(np.linspace(0, 3.1, 6)))[:, None]
+        s.solid(both_sides(blade("leaf", pts, lambda t: 0.15 * np.sin(np.pi * (0.08 + 0.9 * t)) ** 0.9 + 0.001, V(-d[1], d[0], 0))), "cloth", 0x2E7A3A, vary=0.05)
+
+
+def mic(s):
+    """A table microphone on a bent neck; the foot is at the origin and it looks along -z."""
+    begin(s, "mic")
+    s.solid(lathe("foot", [(0, 0.028), (0.045, 0.028), (0.062, 0.016), (0.064, 0.0), (0, 0)], None, "a", 20), "iron", 0x24262C, vary=0)
+    s.solid(sweep("neck", [(0, 0.02, 0), (0, 0.13, 0.012), (0, 0.22, -0.02), (0, 0.27, -0.075)], lambda t: (0.006, 0.006), None, "a", n=18, ring=6), "iron", 0x5B5F68, vary=0)
+    s.solid(bead((0, 0.281, -0.095), 0.03, 14, 10, (1, 1, 1.25)), "iron", 0x15161A, vary=0)
+    s.solid(sweep("band", [(np.cos(a) * 0.03, 0.281 + np.sin(a) * 0.03, -0.085) for a in np.linspace(0, 6.283, 17)], lambda t: (0.004, 0.004), None, "a", n=20, ring=5, cap=False), "gold", vary=0)
+
+
+ALL = (spearcoil, spearcoil1, goldcoil, spearball, eel, eel1, daikon, bream, umbrella, kasa, bundle, drake, web, duckling, coil, mallard, donabe, futa, tawashi, helmet, mat, rose, mic)
 if __name__ == "__main__":
     s = Set("gags", 9)
     for f in ALL:

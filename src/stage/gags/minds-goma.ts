@@ -6,9 +6,10 @@ import { looks } from "../face";
 import type { Gag } from "../gag";
 import type { Part } from "../puppet";
 import type { Stage } from "../stage";
-import { V } from "../acts/kit";
+import { pole, V } from "../acts/kit";
 import { loom } from "../acts/hall";
-import { samples, slab } from "./kit";
+import { poses } from "../moves";
+import { samples, slab, watchWheel, wear } from "./kit";
 import { disarm, grip, raise, regard, stiffen } from "./peace";
 
 const me = { job: "minds", maker: "GOMA" } as const;
@@ -16,6 +17,7 @@ const me = { job: "minds", maker: "GOMA" } as const;
 const atlas: Part = { y: -0.06, z: -0.02, bend: -0.06, nod: 0.12, ax: 0.14, bx: 0.14, az: 0.05, bz: -0.05, aw: 0.35, bw: 0.35, lo: 0.42, lu: 0.86, lf: 0.18, li: 0.2, lr: 0.2, lh: 0, ro: 0.42, ru: 0.86, rf: 0.18, ri: 0.2, rr: 0.2, rh: 0 };
 /** Something held out in both hands, the way one hands back what is not one's own. */
 const offer: Part = { y: -0.03, bend: 0.2, nod: 0.08, lo: 0.06, lu: -0.12, lf: 0.86, li: 0.3, lr: 0.3, lh: 0, lt: -0.9, ro: 0.06, ru: -0.12, rf: 0.86, ri: 0.3, rr: 0.3, rh: 0, rt: -0.9 };
+const tidy = (f: number, i = 0.35): Part => ({ bend: 0.6, pitch: 0.14, y: -0.12, nod: 0.12, ro: 0.0, ru: -0.42, rf: f, ri: i, rr: i, rh: 0 });
 /** The cloth they hid behind, pressed and folded, still pretending to be a wall. */
 function folded(s: Stage) {
   const map = s.paint("folded-wall", 512, 256, (g) => {
@@ -45,6 +47,202 @@ function* knock(s: Stage, n: number): Script {
 }
 
 export const mindsGoma: Gag[] = [
+  {
+    ...me,
+    size: 1,
+    audio: ["say_k_go"],
+    beats: {
+      // The keys have slipped to the very end of the hook. One does not like to see that.
+      *"cell.wake"(s, play, { loose }) {
+        const { guard, ninja } = s.cast,
+          hook = V();
+        yield* play();
+        const nose = () => guard.p.where("head", hook, -0.13, 0.4, 0.44);
+        s.sound.play("keys", 0.4, guard.pos, { rate: 1.35 });
+        yield* s.tween(0.22, (k) => Object.assign(loose, { x: 0.035 * k, y: -0.05 * k, roll: 0.85 * k }), "in");
+        guard.look(nose().clone());
+        guard.feel({ ...looks.alert, open: 1.0, gy: 0.2, brow: 0.5, mouth: 0.12 }, 16);
+        s.eye.cut(face(guard, [-0.62, 0.02, 1.5], 31, { creep: [0, 0, -0.03], aim: [-0.06, -0.02, 0.2], blur: 0.12 }));
+        yield 0.6;
+        // Up comes the hand with the dumplings, and gives it a push with one finger.
+        const reach = guard.p.grasp.R,
+          low = guard.p.where("handR", V());
+        reach.at.copy(low);
+        yield* s.tween(0.5, (k) => {
+          reach.k = Math.min(1, k * 3);
+          reach.at.lerpVectors(low, nose().clone().add(V(-0.02, -0.2, 0.02)), k);
+        }, "soft");
+        s.run(s.tween(0.18, (k) => Object.assign(loose, { x: 0.035 * (1 - k), y: -0.05 * (1 - k) + 0.02 * Math.sin(Math.PI * k), roll: 0.85 * (1 - k) }), "out"));
+        yield* s.tween(0.16, (k) => reach.at.copy(nose()).add(V(-0.02, -0.2 + 0.09 * Math.sin(Math.PI * k), 0.02)), "line");
+        s.sound.play("keys", 0.5, guard.pos, { rate: 1.1 });
+        s.sound.play("lock", 0.25, guard.pos, { rate: 1.6 });
+        Object.assign(loose, { x: 0, y: 0, roll: 0 });
+        guard.feel({ ...looks.soft, open: 0, happy: 0.8, smile: 0.9, blush: 0.5 }, 12);
+        const sec = s.say("k_go", guard);
+        guard.layer("go", { nod: 0.2 }, 6);
+        yield 0.5;
+        s.snap("鍵を、掛け直す", me);
+        const from = reach.at.clone();
+        s.run(s.tween(0.6, (k) => ((reach.k = 1 - k), reach.at.lerpVectors(from, low, k)), "soft"));
+        yield Math.max(0.3, sec - 1.1);
+        // Up there somebody bows, as far as one can bow with one's head down.
+        s.subject = ninja;
+        s.eye.cut(face(ninja, [-0.3, -0.6, -1.3], 34, { yaw: 0 }));
+        ninja.feel({ ...looks.alert, open: 1.1, mouth: 0.05, wet: 0.2 }, 20);
+        yield 0.5;
+        ninja.layer("thanks", (t) => ({ nod: -0.4 - 0.4 * Math.sin(Math.PI * Math.min(1, t / 0.6)) }), 30);
+        yield 0.75;
+        ninja.layer("thanks", null, 9);
+        reach.k = 0;
+        guard.look();
+        guard.layer("go", null, 6);
+        s.subject = guard;
+        s.eye.cut(face(guard, [-0.18, 0, 1.45], 30, { creep: [0, 0, -0.06], aim: [0, -0.04, 0] }));
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    audio: ["say_k_forgot"],
+    beats: {
+      // The hem has come away from the wall. He would not feel right, leaving it like that.
+      *"hide.leave"(s, play, { veil, span, staff }) {
+        const { guard } = s.cast,
+          ear = V(-1.0, 0.34, span[1] - 0.04),
+          cloth = new T.Mesh(new T.PlaneGeometry(0.46, 0.4, 8, 1).translate(-0.23, 0, 0), s.matter({ color: 0x8f7d5e, roughness: 0.95, side: T.DoubleSide }));
+        const p = cloth.geometry.attributes.position,
+          flat = p.clone();
+        /** How far that corner has curled over. */
+        const curl = (k: number) => {
+          for (let i = 0; i < p.count; i++) {
+            const a = -flat.getX(i) / 0.46,
+              w = 2.3 * k * a;
+            p.setXYZ(i, -(k > 0.01 ? Math.sin(w) / (2.3 * k) : a) * 0.46, flat.getY(i) * (1 - 0.35 * a * k), (k > 0.01 ? (1 - Math.cos(w)) / (2.3 * k) : 0) * 0.46);
+          }
+          p.needsUpdate = true;
+          cloth.geometry.computeVertexNormals();
+          cloth.visible = k > 0.02;
+        };
+        cloth.position.copy(ear);
+        cloth.rotation.y = Math.PI / 2;
+        curl(1);
+        s.add(cloth);
+        s.eye.cut(fixed([1.05, 0.88, 28.15], [-0.66, 0.6, 26.72], 41, { creep: [-0.02, 0, -0.03], blur: 0.05 }));
+        guard.look(ear);
+        guard.feel({ ...looks.alert, open: 0.95, brow: 0.5, mouth: 0.05 }, 9);
+        yield 0.35;
+        guard.start([[-0.22, 26.66]], { gait: "tiptoe", speed: 1.5, face: -Math.PI / 2 });
+        yield () => !guard.moving;
+        // This takes a free hand. The staff can stand by itself for a moment.
+        staff.free();
+        const prop = s.props.make("staff");
+        prop.position.set(-1.2, 0.93, 27.6);
+        prop.rotation.set(0, 0, 0.27);
+        s.add(prop);
+        guard.layer("tidy", tidy(0.8), 8);
+        yield 0.45;
+        s.sound.play("silk", 0.5, ear);
+        yield* s.tween(0.45, (k) => curl(1 - k), "soft");
+        for (let i = 0; i < 2; i++) {
+          guard.layer("tidy", tidy(0.96, 0), 30);
+          yield 0.09;
+          s.sound.play("silk", 0.35, ear, { rate: 1.6 });
+          veil.jolt = 0.5;
+          guard.layer("tidy", tidy(0.78, 0), 24);
+          yield 0.14;
+        }
+        s.snap("端を、直す", me);
+        guard.feel({ ...looks.soft, open: 0, happy: 0.8, smile: 1, blush: 0.4 }, 9);
+        guard.layer("tidy", null, 6);
+        yield 0.55;
+        // Sorry to have troubled you.
+        guard.layer("bow", { bend: 0.5, nod: 0.3 }, 7);
+        yield 0.6;
+        guard.layer("bow", null, 7);
+        guard.look();
+        yield 0.3;
+        cloth.removeFromParent();
+        prop.removeFromParent();
+        pole(s, guard);
+        yield* play();
+      },
+      // They have left something behind.
+      *"hide.alarm"(s, _play, { veil, under }) {
+        const { guard, ninja, princess: hime } = s.cast;
+        under(false);
+        s.subject = guard;
+        s.eye.cut(fixed([0.62, 1.0, 26.3], [-0.12, 0.94, 24.35], 36, { creep: [0, 0, -0.03], blur: 0.1 }));
+        // Off comes the wall; then in half, and in half again.
+        const pile = folded(s);
+        pile.scale.setScalar(0.001);
+        const l = V(),
+          r = V();
+        s.add(pile);
+        s.each.add(() => {
+          guard.p.grip("L").getWorldPosition(l);
+          guard.p.grip("R").getWorldPosition(r);
+          pile.position.addVectors(l, r).multiplyScalar(0.5).add(V(0, 0.03, 0));
+          pile.rotation.y = guard.yaw;
+        });
+        guard.play({ ...poses.stand }, 0.05);
+        guard.layer("pole", null, 30);
+        guard.layer("lamp", null, 30);
+        guard.layer("offer", offer, 14);
+        yield 0.3;
+        s.sound.play("silk", 0.8, guard.pos, { rate: 0.9 });
+        veil.mesh.visible = false;
+        for (let i = 0; i < 3; i++) {
+          const w = 0.5 - 0.06 * i;
+          s.run(s.tween(0.14, (k) => pile.scale.set(w + 0.4 * (1 - k), 0.5 + 0.12 * i, w + 0.5 * (1 - k)), "out"));
+          s.sound.play("silk", 0.5, guard.pos, { rate: 1.3 + 0.2 * i });
+          yield 0.2;
+        }
+        pile.scale.setScalar(0.62);
+        guard.feel({ ...looks.alert, open: 1.05, brow: 0.6, mouth: 0.2 }, 20);
+        guard.look(ninja);
+        yield 0.35;
+        s.sound.cue("escape", { now: true });
+        s.sound.level(0.9, 0.2);
+        s.hud.film(false);
+        s.hud.sense(1);
+        s.hud.goal("逃げろ！");
+        s.say("run", ninja);
+        ninja.feel("strain", 30);
+        hime.feel("fear", 20);
+        ninja.look();
+        hime.look();
+        ninja.put([-0.72, 26.6], 0.4);
+        hime.put([-0.7, 26.0], 0.4);
+        const grip = s.link(ninja, "R", hime, "L");
+        ninja.play("stand");
+        hime.play("stand");
+        s.eye.cut(fixed([0.75, 0.92, 29.0], [-0.25, 0.86, 25.6], 50, { creep: [-0.05, 0, 0.1] }));
+        ninja.start([[-0.3, 27.4], [-0.12, 29.6]], { gait: "dash", speed: 2.9, stop: false });
+        hime.follow(ninja, 0.78, 0, "patter", 5.4);
+        guard.look();
+        guard.start([[0.4, 25.4], [0.42, 28.4]], { gait: "patter", speed: 2.6, stop: false });
+        yield 0.35;
+        s.say("k_forgot", guard);
+        yield 0.35;
+        s.snap("お忘れ物ですぞー！", me);
+        yield () => ninja.pos.z > 28.5;
+        grip.to = 0;
+        yield 0.35;
+        guard.layer("offer", null, 99);
+      },
+      // It has gone on his head, so as to have both hands free for looking.
+      *"deadend.after"(s, play) {
+        wear(s.cast.guard, "head", folded(s), [0, 0.56, 0], { size: 0.85 });
+        yield* play();
+      },
+      *"shaft.guard"(s, play) {
+        wear(s.cast.guard, "head", folded(s), [0, 0.56, 0], { size: 0.85 });
+        s.run(s.after(0.9, () => s.snap("お忘れ物、回る", me)));
+        yield* watchWheel(s, play);
+      },
+    },
+  },
   {
     ...me,
     size: 3,

@@ -103,6 +103,7 @@ export function* shaft(s: Stage): Script {
   hime.follow(ninja, 1.05, 0, "tiptoe", 1.7);
   s.eye.cut(follow(ninja, { back: 2.9, up: 2.5, side: 0.85, look: 0.1, ahead: 1.5, fov: 58, yaw: -0.08, lag: 5 }));
   yield 0.5;
+  yield* s.beat("shaft.step");
   s.say("step", ninja);
   yield () => ninja.pos.z > 3.9;
   // From far below they are two dolls on a stick.
@@ -294,8 +295,9 @@ export function* shaft(s: Stage): Script {
   ninja.yaw = 0;
   s.wind.set(0, 0, 0);
   const T0 = 2.55;
-  let k = 0,
-    was = V();
+  /** How far across they are, and how fast it goes. */
+  const trip = { k: 0, rate: 1 };
+  let was = V();
   const at = (u: number, out = V()) => {
     const q = 0.5 - 0.5 * Math.cos(Math.PI * u);
     const a = lerp(-0.42, 0.93, q),
@@ -315,9 +317,9 @@ export function* shaft(s: Stage): Script {
   pose(0);
   was.copy(ninja.pos);
   const go = (dt: number) => {
-    k = Math.min(1, k + dt / T0);
+    trip.k = Math.min(1, trip.k + (dt * trip.rate) / T0);
     swing = 1;
-    pose(k);
+    pose(trip.k);
     if (dt > 0) ninja.speed = was.distanceTo(ninja.pos) / dt;
     was.copy(ninja.pos);
     s.lens.rush = 0.32 * smoothstep(ninja.speed, 3, 8);
@@ -330,23 +332,24 @@ export function* shaft(s: Stage): Script {
     q.at.set(ninja.pos.x * 0.4 - 0.7, ninja.pos.y + 0.55, ninja.pos.z + 2.7);
     q.to.set(ninja.pos.x, ninja.pos.y + 0.62, ninja.pos.z);
     q.fov = 60;
-    q.roll = -0.12 * Math.sin(k * 7);
+    q.roll = -0.12 * Math.sin(trip.k * 7);
   });
-  yield () => k > 0.36;
+  yield () => trip.k > 0.36;
   s.sound.play("sweep", 0.8, ninja.pos);
   // The play view, with a wheel the size of a house beside them.
   s.eye.cut((q) => {
     q.at.set(ninja.pos.x * 0.72 - 0.25, ninja.pos.y + 1.55, ninja.pos.z - 2.5);
     q.to.set(ninja.pos.x * 0.5, ninja.pos.y + 0.95, ninja.pos.z + 2.2);
     q.fov = 64;
-    q.roll = 0.16 * Math.sin((k - 0.36) * 6);
+    q.roll = 0.16 * Math.sin((trip.k - 0.36) * 6);
   });
+  yield* s.beat("shaft.swing", undefined, { trip });
   hime.feel({ ...looks.alert, mouth: 0.6, open: 1.25 }, 6);
-  yield () => k > 0.8;
+  yield () => trip.k > 0.8;
   hime.feel({ ...looks.joy, mouth: 1 }, 14);
   s.eye.cut(fixed([-1.25, 1.25, 16.95], [0.05, 1.42, 13.4], 54, { creep: [0.03, 0, 0.05] }));
   s.slow(0.5, 0.7);
-  yield () => k >= 1;
+  yield () => trip.k >= 1;
   s.each.delete(go);
   s.lens.rush = 0;
   ninja.layer("rope", null, 20);
@@ -385,21 +388,23 @@ export function* shaft(s: Stage): Script {
   hime.play("demure", 0.15);
   hime.feel({ ...looks.alert, mouth: 0.05 }, 12);
   ninja.feel("calm");
-  let turnAt = 2.2;
-  guard.shown = true;
-  guard.feel({ ...looks.shock, iris: 0.5, mouth: 0.6 }, 60);
-  guard.play({ ...poses.stand, lo: 1, lu: 0.35, lf: 0, li: 0, lr: 0, lh: 0, ro: 1, ru: 0.35, rf: 0, ri: 0, rr: 0, rh: 0, ax: 0.16, bx: 0.16, bend: -0.1 });
-  guard.yaw = -Math.PI / 2;
-  s.each.add((dt) => {
-    turnAt += 0.3 * dt * 2.1;
-    guard.up.set(0, Math.cos(turnAt), Math.sin(turnAt));
-    guard.pos.set(3.28, 0.6 + 0.95 * Math.cos(turnAt), 8.6 + 0.95 * Math.sin(turnAt));
+  yield* s.beat("shaft.guard", function* (): Script {
+    let turnAt = 2.2;
+    guard.shown = true;
+    guard.feel({ ...looks.shock, iris: 0.5, mouth: 0.6 }, 60);
+    guard.play({ ...poses.stand, lo: 1, lu: 0.35, lf: 0, li: 0, lr: 0, lh: 0, ro: 1, ru: 0.35, rf: 0, ri: 0, rr: 0, rh: 0, ax: 0.16, bx: 0.16, bend: -0.1 });
     guard.yaw = -Math.PI / 2;
+    s.each.add((dt) => {
+      turnAt += 0.3 * dt * 2.1;
+      guard.up.set(0, Math.cos(turnAt), Math.sin(turnAt));
+      guard.pos.set(3.28, 0.6 + 0.95 * Math.cos(turnAt), 8.6 + 0.95 * Math.sin(turnAt));
+      guard.yaw = -Math.PI / 2;
+    });
+    s.eye.cut(fixed([-0.16, 1.1, 17.05], [-0.22, 0.88, 14.6], 50, { creep: [0, 0, -0.03], blur: 0.03 }));
+    yield 0.55;
+    s.sound.play("crash", 0.25, V(0, -12, 8), { rate: 0.7 });
+    yield 0.75;
   });
-  s.eye.cut(fixed([-0.16, 1.1, 17.05], [-0.22, 0.88, 14.6], 50, { creep: [0, 0, -0.03], blur: 0.03 }));
-  yield 0.55;
-  s.sound.play("crash", 0.25, V(0, -12, 8), { rate: 0.7 });
-  yield 0.75;
   hime.turn(-0.1, 6);
   ninja.turn(0.05, 6);
   yield 0.45;

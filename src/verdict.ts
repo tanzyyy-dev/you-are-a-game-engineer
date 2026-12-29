@@ -41,20 +41,31 @@ const remarks: Record<JobId, Partial<Record<Maker, string>>> = {
     WILD: "鴨が無事で、本当によかったです。……ところで、姫は？",
   },
 };
-const endings: Partial<Record<Ending, { title: string; words: string }>> = {
+const endings: Record<Ending, { title: string; words: string }> = {
   best: { title: "二人、生還。", words: "竹槍で声が出て、回転扉で笑って、鬼が吹っ飛んだところで立ち上がりました。<br>……あのガマ、うちにも一匹もらえませんか。" },
   draft: { title: "脱出は、した。", words: "脱出はしてます。してますけど……屋敷の地図、最初から全部見えてません？<br>罠も『ここです』って立ってるし、忍者はずっときょろきょろしてるし、最後、なんで戦ったんですか。" },
   POO: { title: "二人、生還。何に乗って、とは言わない。", words: "娘に、あれは何かと聞かれました。月だと答えました。" },
   WILD: { title: "二人と鴨七羽、生還。", words: "鴨の続編を、お願いします。" },
   RUSH: { title: "二人、仮に生還。", words: "本番は、いつ届きますか。" },
+  PRIMA: { title: "二人、鳴りやまぬ拍手。", words: "脱出したのかは分かりませんでした。立って拍手しました。" },
+  VIVID: { title: "二人、たぶん生還。", words: "どれが、二人ですか。" },
+  MIX: { title: "二人、よく煮えて帰る。", words: "おいしそうに帰ってきました。" },
+  MORE: { title: "二人、分割払いで生還。", words: "今月分が、引き落とされました。" },
+  ZEN: { title: "二人、泳いで帰る。", words: "図鑑としては、正確でした。" },
+  GOMA: { title: "二人、鬼に送られる。", words: "鬼さんの住所を、教えてください。" },
+  NONO: { title: "二人、歩いて帰る。", words: "交通安全の教材に、使わせてもらいます。" },
+  halt: { title: "姫、落下中に上映中止。", words: "いちばんいいところで、止まりました。<br>会見は、最後まで観ました。あそこだけは、完成していました。" },
+  curtain: { title: "幕、開かず。", words: "幕の柄は、たいへん結構でした。<br>……すき間から、かえると目が合いました。何を作っていたんですか。" },
 };
-const plain = { title: "二人、ともかく生還。", words: "最後の大蝦蟇だけは、注文どおりでした。" };
+/** Films that nobody can say much about, except how they ended. */
+const unseen: Ending[] = ["best", "draft", "halt", "curtain"];
+const grades: Partial<Record<Ending, string>> = { best: "BEST END", draft: "試作 END", halt: "上映中止", curtain: "開演未定" };
 
 /** The three strongest impressions, in the order they were made, and how it ended. */
 export function verdict({ parts, ending }: Delivery) {
-  const { title, words } = endings[ending] ?? plain;
+  const { title, words } = endings[ending];
   const said =
-    ending === "best" || ending === "draft"
+    unseen.includes(ending)
       ? []
       : jobs
           .map(({ id }) => ({ ...parts[id], said: remarks[id][parts[id].maker] }))
@@ -65,7 +76,7 @@ export function verdict({ parts, ending }: Delivery) {
   return {
     title,
     said: [...said, words],
-    grade: ending === "best" ? "BEST END" : ending === "draft" ? "試作 END" : `大トリ　${makers[ending].name}`,
+    grade: grades[ending] ?? `大トリ　${makers[ending as Maker].name}`,
   };
 }
 /** Five photographs: the last one large, and before it the moments somebody can be blamed for. */

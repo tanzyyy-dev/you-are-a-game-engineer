@@ -17,12 +17,12 @@ export const seat: Part = { ...fists, y: -0.46, z: -0.05, ax: 0.12, az: 0.3, ay:
 export const loom: Part = { ...fists, ax: 0.1, bx: 0.1, az: 0.12, bz: -0.12, lo: 0.6, lu: -0.4, lf: 0.3, ro: 0.5, ru: -0.3, rf: 0.5, bend: 0.08 };
 export const bellow: Part = { ...fists, ax: 0.16, bx: 0.16, az: 0.1, bz: -0.06, y: -0.06, lo: 0.9, lu: -0.25, lf: 0.2, ro: 0.8, ru: -0.2, rf: 0.3, bend: -0.22, nod: -0.12 };
 const wound: Part = { ...fists, y: -0.14, z: -0.04, ax: 0.1, bx: 0.1, az: 0.16, bz: -0.2, bp: 0.5, pitch: 0.12, bend: 0.2, nod: -0.25, lo: 0.1, lu: 0.5, lf: 0.4, ro: 0.1, ru: 0.6, rf: 0.35 };
-const raised: Part = { ...fists, y: 0.05, ay: 0.16, az: 0.14, ap: 0.3, by: 0.1, bz: -0.2, bp: 0.9, pitch: -0.1, bend: -0.22, nod: 0.05, lo: 0.05, lu: 0.95, lf: -0.1, ro: 0.05, ru: 0.95, rf: -0.15 };
+export const raised: Part = { ...fists, y: 0.05, ay: 0.16, az: 0.14, ap: 0.3, by: 0.1, bz: -0.2, bp: 0.9, pitch: -0.1, bend: -0.22, nod: 0.05, lo: 0.05, lu: 0.95, lf: -0.1, ro: 0.05, ru: 0.95, rf: -0.15 };
 const cleft: Part = { ...fists, y: -0.2, z: 0.06, ax: 0.14, bx: 0.14, az: 0.3, bz: -0.3, bp: 0.6, pitch: 0.24, bend: 0.4, nod: -0.5, lo: 0.05, lu: -0.4, lf: 0.85, ro: 0.05, ru: -0.4, rf: 0.88 };
 
 /** Down, both of us. */
 export const cower: Part = { y: -0.24, z: -0.02, pitch: 0.12, bend: 0.34, nod: 0.06, ax: 0.06, bx: 0.06, az: 0.1, bz: 0.02, ap: 0.5, bp: 0.6, lo: 0.34, lu: 0.62, lf: 0.36, ro: 0.34, ru: 0.62, rf: 0.36, li: 0.4, lr: 0.4, ri: 0.4, rr: 0.4, le: 0.5, re: 0.5 };
-const coil: Part = { ...fists, y: -0.1, ax: 0.14, bx: 0.14, az: 0.14, bz: -0.18, yaw: 0.2, twist: 0.75, turn: -0.7, bend: 0.16, nod: -0.1, ro: -0.4, ru: -0.12, rf: 0.6, lo: 0.42, lu: -0.12, lf: 0.45 };
+export const coil: Part = { ...fists, y: -0.1, ax: 0.14, bx: 0.14, az: 0.14, bz: -0.18, yaw: 0.2, twist: 0.75, turn: -0.7, bend: 0.16, nod: -0.1, ro: -0.4, ru: -0.12, rf: 0.6, lo: 0.42, lu: -0.12, lf: 0.45 };
 const reap: Part = { ...fists, y: -0.13, ax: 0.14, bx: 0.14, az: 0.2, bz: -0.2, yaw: -0.2, twist: -0.75, turn: 0.6, bend: 0.2, nod: -0.1, ro: 0.72, ru: -0.05, rf: 0.45, lo: -0.1, lu: -0.08, lf: 0.75 };
 
 export function* hall(s: Stage): Script {
@@ -566,6 +566,7 @@ export function* hall(s: Stage): Script {
       }
     })(),
   );
+  yield* s.beat("hall.smoke");
   ninja.shown = hime.shown = false;
   oni.put([0.35, 12.8], Math.PI);
   oni.play(loom, 0.02);
@@ -721,6 +722,7 @@ export function* hall(s: Stage): Script {
   for (const f of flames) f.lean.set(0, 0);
 
   // --- PLAY: the blade that follows
+  yield* s.beat("hall.run", undefined, { blade });
   yield* s.beat("hall.chase", undefined, { blade });
   s.hud.film(false);
   s.hud.boss("鬼面の武者");
@@ -903,6 +905,7 @@ export function* hall(s: Stage): Script {
   lever.rotation.z = 0.42;
   s.add(lever);
   const knob = V(pivot.x - 0.3, pivot.y + 0.66, pivot.z - 0.03);
+  yield* s.beat("hall.lever", undefined, { pivot });
   ninja.put([0.3, 17.6], 0);
   hime.put([-0.42, 17.1], 0);
   ninja.look();

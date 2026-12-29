@@ -3,7 +3,7 @@
 import * as T from "three";
 import { mixer } from "../audio";
 import type { Delivery } from "../job";
-import { acts, order } from "./acts";
+import { perform, programme } from "./acts";
 import { everything } from "./acts/stock";
 import type { Script } from "./clock";
 import type { Gag, Play, Spot } from "./gag";
@@ -46,6 +46,7 @@ export async function show(
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = T.PCFSoftShadowMap;
   const gags = delivery ? crewed(delivery) : [],
+    order = programme(delivery?.ending),
     sound = dubbed(mixer(), gags),
     hud = new Hud(host),
     stage = new Stage(gl, hud, sound, "stage", pocket ? 2 : touch ? 1 : 0);
@@ -97,7 +98,7 @@ export async function show(
   function* reel(from: number): Script {
     for (at = from; at < order.length; at++) {
       canvas.dataset.act = order[at];
-      yield* acts[order[at]](stage);
+      yield* perform(stage, order[at]);
       lost_ = 0;
     }
     done("escape");
@@ -212,7 +213,7 @@ export async function show(
   const beat = setInterval(heartbeat, 500);
   try {
     fit();
-    stage.fetch("roof");
+    stage.fetch(order[0] === "curtain" ? "valley" : order[0]);
     for (const g of gags) for (const [kind, name] of g.figures ?? []) stage.soon(kind, name);
     await Promise.race([stage.open(), late(PATIENCE)]);
     if (!cancelled() && !over) await stage.rehearse(everything(stage));

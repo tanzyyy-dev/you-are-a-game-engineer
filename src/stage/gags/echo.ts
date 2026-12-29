@@ -41,8 +41,12 @@ export class Echo {
   /** How much later each does what the one before it does. */
   lag = 0.09;
   formation: Formation = beside([-0.62, 0, -0.1], [0.62, 0, -0.1], [0, 0, -0.62]);
+  /** How large number i is, against the first one. */
+  size: (i: number) => number = () => 1;
+  /** A last word on number i, bone by bone, once it stands where it stands. */
+  bend?: (i: number, bones: T.Bone[]) => void;
   readonly root = new T.Group();
-  private each: { bones: T.Bone[]; meshes: T.SkinnedMesh[] }[] = [];
+  readonly each: { bones: T.Bone[]; meshes: T.SkinnedMesh[] }[] = [];
   private past: Frame[] = [];
   private bones: T.Bone[];
   constructor(
@@ -109,8 +113,9 @@ export class Echo {
         turn = f.q.clone(),
         yaw = this.formation(i, p, turn);
       if (yaw !== undefined) turn.setFromAxisAngle(Y, yaw);
-      this.to.compose(p, turn, this.one);
+      this.to.compose(p, turn, this.one.setScalar(this.size(i)));
       mine.forEach((b, j) => b.matrixWorld.multiplyMatrices(this.to, this.m.fromArray(f.rel, j * 16)));
+      this.bend?.(i, mine);
     });
   };
 }

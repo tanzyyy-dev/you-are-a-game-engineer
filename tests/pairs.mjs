@@ -2,12 +2,12 @@
 // job that ran dry, then everybody at their mildest. Nothing is drawn and nothing is heard: this is for scripts that wait for each
 // other, a camera nobody gives back, windows nobody closes, sounds nobody had fetched and voices
 // that talk at once.
-//   npm run dev -- --port 5199 &  node tests/pairs.mjs [first] [how many] [-v]
-// With --skip, five films by somebody who keeps pressing 次の間へ: whatever was going on in the
+//   npm run dev -- --port 5199 &  PAGES=4 node tests/pairs.mjs [first] [how many] [-v]
+// With --skip, seven films by somebody who keeps pressing 次の間へ: whatever was going on in the
 // room that was left must not be seen in the next one.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { crew, jobs } from "../src/job.ts";
+import { crew, jobs, makers } from "../src/job.ts";
 import { book, spare } from "../src/stage/needs.ts";
 
 const [first = 0, many = 99] = process.argv.slice(2).filter((a) => !a.startsWith("-")).map(Number),
@@ -16,7 +16,7 @@ const [first = 0, many = 99] = process.argv.slice(2).filter((a) => !a.startsWith
 /** Always the same ones, so that a film which fails can be asked for again. */
 let seed = 7;
 const roll = (n) => ((seed = (seed * 48271) % 2147483647), seed % n);
-const choices = [...jobs.map((j) => crew(j.id)), ["best", "POO", "WILD", "RUSH"]],
+const choices = [...jobs.map((j) => crew(j.id)), ["best", "halt", "curtain", ...Object.keys(makers)]],
   names = [...jobs.map((j) => j.id), "ending"];
 function cover() {
   const left = new Set();
@@ -36,7 +36,7 @@ function cover() {
   return rows;
 }
 const films = [
-  ...cover().map(({ ending, ...who }) => ({ parts: Object.fromEntries(Object.entries(who).map(([j, maker]) => [j, { maker, weight: 3, dry: false }])), ending })),
+  ...cover().map(({ ending, ...who }) => ({ parts: Object.fromEntries(Object.entries(who).map(([j, maker]) => [j, { maker, weight: 3, dry: false }])), ending, blame: who[jobs[roll(6)].id] })),
   // Whoever ran dry, with somebody else's great gag on top; and that somebody everywhere else.
   ...jobs.flatMap((j) => crew(j.id).filter((m) => m !== "WILD").map((maker) => ({
     parts: Object.fromEntries(jobs.map((k) => [k.id, k === j ? { maker, weight: 2, dry: true } : { maker: "WILD", weight: 2, dry: false }])),
@@ -53,7 +53,7 @@ let bad = 0;
 const usual = {};
 try {
   // Each of the four has a different six of the great gags, at full strength.
-  const loud = [0, 1, 2, 3].map((n) => ({ parts: Object.fromEntries(jobs.map((j) => [j.id, { maker: crew(j.id)[n], weight: 3, dry: false }])), ending: ["POO", "WILD", "RUSH", "best"][n] })),
+  const loud = [0, 1, 2, 3, 0, 1].map((k, n) => ({ parts: Object.fromEntries(jobs.map((j) => [j.id, { maker: crew(j.id)[k], weight: 3, dry: false }])), ending: ["PRIMA", "VIVID", "halt", "MORE", "ZEN", "best"][n], blame: "POO" })),
     list = hasty ? loud : films.slice(first, first + many),
     queue = [{ parts: {}, ending: "best" }, ...list].flatMap((film, i) => [{ film, i }, ...(hasty ? [0, 1].map((leave) => ({ film, i, leave, when: Array.from({ length: 9 }, () => 0.02 + roll(900) / 1000) })) : [])]),
     whole = {};
@@ -85,7 +85,7 @@ try {
     const load = (f) => import(/* @vite-ignore */ f);
     // The same three.js the film uses, under the name the server gave it.
     const three = (await (await fetch("/src/stage/stage.ts")).text()).match(/"([^"]*deps\/three\.js[^"]*)"/)[1];
-    const [T, { Stage }, { Hud }, { tiers }, { acts, order }, { crewed, heard }] = await Promise.all([three, "/src/stage/stage.ts", "/src/stage/hud.ts", "/src/stage/lens.ts", "/src/stage/acts/index.ts", "/src/stage/gags/index.ts"].map(load));
+    const [T, { Stage }, { Hud }, { tiers }, { perform, programme }, { crewed, heard }] = await Promise.all([three, "/src/stage/stage.ts", "/src/stage/hud.ts", "/src/stage/lens.ts", "/src/stage/acts/index.ts", "/src/stage/gags/index.ts"].map(load));
     const host = document.querySelector("main"),
       gl = new T.WebGLRenderer({ antialias: false });
     gl.setSize(320, 180);
@@ -123,14 +123,14 @@ try {
     s.reset();
     s.failed = s.real.failed = (why) => wrong.push(String(why?.stack ?? why).slice(0, 700));
     const step = 1 / 30;
-    for (const act of order) {
+    for (const act of programme(film.ending)) {
       let over = false,
         dark = 0,
         darkest = 0;
       const from = s.real.time,
         gone = wrong.length;
       let look;
-      s.run((function* () { yield* acts[act](s); over = true; })());
+      s.run((function* () { yield* perform(s, act); over = true; })());
       while (!over && s.real.time - from < (exits[act] ?? 170) && wrong.length === gone) {
         while (s.busy) (s.advance(0), await nap(3));
         s.advance(step);
@@ -172,7 +172,7 @@ try {
   report(await run(queue.shift()));
   // The whole of each film first: the hurried ones are held against it.
   queue.sort((a, b) => (a.leave ?? -1) - (b.leave ?? -1));
-  await Promise.all([0, 1].map(async () => {
+  await Promise.all(Array.from({ length: +(process.env.PAGES ?? 2) }, async () => {
     for (let q = queue.shift(); q; q = queue.shift()) report(await run(q));
   }));
   if (!hasty) console.log(films.length, "films in all");

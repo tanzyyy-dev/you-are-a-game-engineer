@@ -6,9 +6,11 @@ import { looks } from "../face";
 import type { Gag } from "../gag";
 import type { Part } from "../puppet";
 import type { Stage } from "../stage";
-import { lerp, V } from "../acts/kit";
+import { lerp, revolve, V } from "../acts/kit";
+import { poses } from "../moves";
+import type { Script } from "../clock";
 import { loom } from "../acts/hall";
-import { shower, wear } from "./kit";
+import { shower, watchWheel, wear } from "./kit";
 import { disarm, raise, regard, stiffen } from "./peace";
 
 const me = { job: "minds", maker: "ZEN" } as const;
@@ -47,6 +49,16 @@ function doze(s: Stage, a: Actor) {
 const locks = (s: Stage, at: T.Vector3, n = 130) => shower(s, at, n, { size: [0.05, 0.36], colours: [0xf4efe6, 0xe6ded2, 0xffffff], dim: [0.42, 0.8], spread: [0.55, 0.6, 0.3], fall: [0.35, 0.85], curl: 0.09 });
 const bell = (s: Stage, at: T.Vector3, gain = 0.8) => s.sound.play("bell", gain, at, { vary: 0, wet: 0.5 });
 
+/** A watchman with nothing further to watch. */
+const zazen: Part = { y: -0.3, z: 0, ax: 0.1, az: 0.2, ay: 0.03, aw: 1.0, bx: 0.1, bz: 0.18, by: 0.03, bw: 1.0, bend: 0.03, nod: 0.12, lo: 0.24, lu: -0.62, lf: 0.55, lb: 0, li: 0.4, lr: 0.4, lh: 0.2, ro: 0.24, ru: -0.62, rf: 0.55, rb: 0, ri: 0.4, rr: 0.4, rh: 0.2 };
+/** His lantern, on the floor beside him, burning by itself. */
+function beside(s: Stage, at: T.Vector3, lit = false) {
+  const lamp = s.props.make("lantern");
+  lamp.position.set(at.x, 0.52, at.z);
+  s.add(lamp);
+  if (lit) s.fx.torch = { at: V(at.x, 0.5, at.z), c: new T.Color(0xff9a40), k: 0.9 };
+}
+
 export const mindsZen: Gag[] = [
   {
     ...me,
@@ -60,6 +72,120 @@ export const mindsZen: Gag[] = [
         guard.feel({ ...looks.calm, open: 0.9, wink: 0.85, brow: 0.35, mouth: 0.05 }, 7);
         s.run(s.after(3.7, () => guard.feel({ ...looks.calm, open: 0.95, wink: 0.85, brow: 0.55, gy: 0.75, mouth: 0.05 }, 12)));
         yield* s.speak("z_dream", 0.35, guard);
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    audio: ["bell", "say_z_wall"],
+    beats: {
+      // It was only the wall answering back. But it has set him thinking.
+      *"hide.sneeze"(s, _play, { veil, under, lamp, staff, still }) {
+        const { guard, ninja, princess: hime } = s.cast;
+        under(false);
+        s.subject = guard;
+        s.hud.film(true);
+        s.hud.sense(null);
+        s.sound.level(0, 0.6);
+        guard.look();
+        guard.put([-0.12, 24.4], Math.PI);
+        guard.start([[-0.1, 23.7]], { gait: "amble", speed: 0.7 });
+        s.eye.cut(fixed([0.42, 0.98, 21.9], [-0.06, 0.92, 23.75], 36, { creep: [0, 0, 0.03], blur: 0.16 }));
+        yield () => !guard.moving;
+        guard.play({ ...poses.stand, bend: -0.04, nod: -0.08 }, 0.2);
+        guard.feel({ ...looks.calm, open: 0.7, brow: 0.4, gy: 0.6, mouth: 0.03 }, 6);
+        yield 0.6;
+        yield* s.speak("z_wall", 0.35, guard);
+
+        // There is only one way to find out, and it is to sit down in front of one.
+        for (const l of ["lamp", "pole", "peer", "puzzle"]) guard.layer(l, null, 99);
+        lamp.free();
+        staff.free();
+        const seat = V(0.42, 0, 27.55);
+        beside(s, V(0.98, 0, 27.2), true);
+        guard.put(seat.toArray(), -Math.PI / 2);
+        guard.play(zazen, 0.001);
+        guard.feel({ ...looks.sleep, open: 0, mouth: 0, brow: 0.1 }, 60);
+        guard.p.blinks = false;
+        for (const a of [ninja, hime]) {
+          a.shown = true;
+          a.play({ ...still, bend: 0.03 }, 0.01);
+        }
+        s.eye.cut(fixed([1.36, 1.22, 25.9], [-0.9, 0.62, 27.3], 54, { creep: [-0.02, 0, 0.05] }));
+        bell(s, seat, 0.9);
+        yield 1.5;
+        // The wall has somewhere to be.
+        const { z } = ninja.pos;
+        const along = () => (veil.mesh.position.z = ninja.pos.z - z);
+        s.each.add(along);
+        const shuffle = function* (to: number, speed: number): Script {
+          const d = hime.pos.z - ninja.pos.z;
+          for (const a of [ninja, hime]) {
+            a.start([[a.pos.x, to + (a === hime ? d : 0)]], { gait: "tiptoe", speed, face: Math.PI / 2 });
+            a.layer("flat", (t) => ({ z: -0.12, pitch: 0, bend: 0, nod: 0, side: 0.05 * Math.sin(t * 9), lo: 0.02, lu: -0.7, lf: 0.25, ro: 0.02, ru: -0.7, rf: 0.25 }), 99);
+          }
+          yield () => !ninja.moving;
+        };
+        yield* shuffle(26.55, 1.0);
+        s.sound.play("wood", 0.25, ninja.pos);
+        yield 0.35;
+        yield* shuffle(27.25, 0.95);
+        // One eye.
+        guard.feel({ ...looks.calm, open: 0.85, wink: 0.95, brow: 0.3, mouth: 0.02 }, 14);
+        for (const a of [ninja, hime]) a.play({ ...still, bend: 0.03 }, 0.05);
+        s.eye.cut(fixed([-0.42, 0.98, 25.35], [0.06, 0.7, 27.5], 45, { creep: [0, 0, 0.04], blur: 0.04 }));
+        yield 1.0;
+        s.snap("壁が、通る", me);
+        yield 0.45;
+        // Just so.
+        guard.feel({ ...looks.sleep, open: 0, mouth: 0, smile: 0.5, brow: 0.3 }, 5);
+        guard.layer("so", (t) => ({ nod: 0.3 * Math.sin(Math.min(1, t / 1.2) * Math.PI) }), 9);
+        yield 1.0;
+        s.eye.cut(fixed([1.36, 1.22, 26.1], [-0.9, 0.62, 27.6], 54, { creep: [-0.02, 0, 0.03] }));
+        bell(s, seat, 0.7);
+        yield* shuffle(29.6, 1.7);
+        for (const a of [ninja, hime]) a.layer("flat", null, 99);
+        s.each.delete(along);
+        yield 0.5;
+        guard.layer("so", null, 99);
+        guard.p.blinks = true;
+      },
+      // Another one. He had been hoping for that.
+      *"deadend.after"(s, _play, { turn, flames }) {
+        const { guard } = s.cast,
+          mat = V(0.12, 0, 8.2);
+        s.hud.film(true);
+        s.subject = guard;
+        beside(s, V(0.62, 0, 7.75), true);
+        guard.shown = true;
+        guard.put(mat.toArray(), 0);
+        guard.play(zazen, 0.001);
+        guard.feel({ ...looks.sleep, open: 0, mouth: 0 }, 60);
+        s.eye.cut(fixed([-0.85, 1.12, 5.1], [0.14, 0.62, 8.6], 44, { creep: [0, 0, 0.05] }));
+        yield 0.9;
+        bell(s, mat);
+        yield 1.9;
+        s.sound.play("lever", 0.4, V(0.785, 1, 9), { rate: 0.7 });
+        for (const f of flames) f.lean.set(-Math.sign(f.at.x) * 0.3, 0.95);
+        yield 0.4;
+        yield* revolve(s, turn, -Math.PI, 2.3, [{ who: guard, x: mat.x, z: mat.z - turn.position.z, face: 0 }]);
+        guard.shown = false;
+        turn.rotation.y = 0;
+        for (const f of flames) f.lean.set(0, 0);
+        s.sound.play("thud", 0.4, V(0, 1, 9), { rate: 0.8 });
+        yield 0.9;
+        bell(s, V(0, 1, 11), 0.35);
+        yield 0.9;
+      },
+      // All is one, and it goes round.
+      *"shaft.guard"(s, play) {
+        const { guard } = s.cast;
+        guard.layer("zen", zazen, 99);
+        s.run(s.after(0.03, () => guard.feel({ ...looks.sleep, open: 0, mouth: 0, smile: 0.4 }, 60)));
+        s.run(s.after(0.35, () => bell(s, guard.pos)));
+        s.run(s.after(1.0, () => s.snap("輪廻", me)));
+        yield* watchWheel(s, play);
       },
     },
   },

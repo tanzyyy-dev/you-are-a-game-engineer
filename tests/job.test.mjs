@@ -51,8 +51,12 @@ test("any choice in any order completes within the quota, and only the free one 
     }
     assert(records.filter((r) => r.dry).length <= 1);
     ran += records.some((r) => r.dry);
-    const { ending, parts } = delivery(records);
-    assert(ending === "best" || ending === "draft" || ending in makers, ending);
+    const { ending, parts, blame } = delivery(records),
+      last = records.at(-1);
+    assert(["best", "draft", "halt", "curtain"].includes(ending) || ending in makers, ending);
+    // Nothing breaks off unless the last job was hurried, and then somebody's name is on it.
+    if (ending === "halt" || ending === "curtain") assert(last.effort === 0 && !last.dry && records.some((r) => r.maker === blame && r.weight));
+    else assert.equal(blame, undefined);
     assert.equal(ending === "best", records.every((r) => !r.weight && !r.dry) && ending !== "draft");
     assert.equal(Object.keys(parts).length, 6);
   }
@@ -104,6 +108,19 @@ test("whoever left the deepest mark takes the last bow, and the later job breaks
   assert.equal(end(["GOMA", 0], ["POO", 0], ["RUSH", 0], ["ZEN", 0], ["PRIMA", 0], ["ZEN", 0]), "draft");
   assert.equal(end(["GOMA", 0], ["POO", 0], ["RUSH", 0], ["ZEN", 0], ["PRIMA", 0], ["ZEN", 1]), "draft");
   assert.notEqual(end(["GOMA", 0], ["POO", 0], ["RUSH", 0], ["ZEN", 0], ["PRIMA", 1], ["ZEN", 1]), "draft");
+});
+
+test("crammed full and handed in unseen, it stops half-way or never opens", () => {
+  const end = (...p) => delivery(usual(...p)),
+    full = [["MIX", 2], ["POO", 2], ["RUSH", 0], ["GOMA", 1], ["POO", 2]];
+  // Example C in PHASE6.md: the same film as B, with the last job hurried.
+  assert.deepEqual([end(...full, ["MORE", 1]).ending, end(...full, ["MORE", 0]).ending], ["POO", "curtain"]);
+  assert.equal(end(...full, ["MORE", 0]).blame, "POO");
+  const less = [["MIX", 2], ["POO", 1], ["RUSH", 0], ["GOMA", 0], ["POO", 1]];
+  assert.equal(less.reduce((n, [m, e], i) => n + jobs[i].crew[m][e], 0), 11);
+  assert.equal(end(...less, ["ZEN", 0]).ending, "halt");
+  assert.equal(end(...less, ["ZEN", 1]).ending, "POO");
+  assert.equal(end(["MIX", 1], ...less.slice(1), ["ZEN", 0]).ending, "POO");
 });
 
 test("a job that runs dry keeps what was done, and the free one finishes it", () => {

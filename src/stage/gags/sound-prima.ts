@@ -6,6 +6,8 @@ import { looks } from "../face";
 import type { Gag } from "../gag";
 import type { Stage } from "../stage";
 import { seat } from "../acts/hall";
+import { V } from "../acts/kit";
+import { poses } from "../moves";
 import { round } from "./kit";
 import song from "./song.json";
 
@@ -60,7 +62,131 @@ const lyric = (g: CanvasRenderingContext2D, w: number, h: number) => {
   g.fillText(text, w / 2, h * 0.9);
 };
 
+/** What cannot be seen has to be written down. */
+let caption: ReturnType<Stage["hud"]["panel"]> | undefined;
+const hear = (s: Stage, text: string, kind = "") => {
+  caption?.gone();
+  caption = s.hud.panel("choir", `<div class="${kind}"><i>♪</i>${text}</div>`);
+};
+/** 「さくらさくら」, the last line of it, which is as old as the hills. Ratios against an A. */
+const semi = (n: number) => 2 ** (n / 12),
+  [E, F, A, B] = [semi(-5), semi(-4), 1, semi(2)],
+  sakura: [note: number, beats: number][] = [[A, 1], [A, 1], [B, 2], [A, 1], [A, 1], [B, 2], [E, 1], [F, 1], [B, 1], [A, 1], [F, 2]];
+let tuned = false;
+
 export const soundPrima: Gag[] = [
+  {
+    ...me,
+    size: 1,
+    audio: ["choir1", "choir2", "choir3"],
+    beats: {
+      // Nobody is to make a sound. It has understood that nobody in the picture is.
+      *"cell.fish"(s, play) {
+        yield* play();
+        s.sound.play("choir1", 0.95, undefined, { vary: 0, wet: 0.1 });
+        hear(s, "かぁぎぃぃ〜〜　<small>（混声四部）</small>");
+      },
+      *"cell.nerves"(s, play) {
+        const { ninja } = s.cast;
+        // He would like to know where they are standing.
+        ninja.look([1.6, 3.3, 0.4]);
+        ninja.feel({ ...looks.strain, open: 0.95, squint: 0.35, slant: 0.9, brow: -0.6, mouth: 0.12, teeth: 1 }, 30);
+        yield 0.35;
+        caption?.gone();
+        s.run(s.after(0.25, () => s.snap("かぁぎぃぃ〜", me)));
+        ninja.layer("glare", (t) => ({ turn: 0.3 * Math.sin(t * 2.6) }), 9);
+        yield 0.75;
+        s.sound.play("choir2", 0.8, undefined, { vary: 0, wet: 0.1 });
+        hear(s, "……かぁぎぃぃ〜〜　<small>（小声）</small>", "low");
+        yield 0.35;
+        ninja.layer("glare", null, 9);
+        ninja.look();
+        void play;
+      },
+      *"cell.wake"(_s, play) {
+        caption?.gone();
+        yield* play();
+      },
+      // They had been holding it in all this time.
+      *"cell.got"(s, play) {
+        const { ninja } = s.cast;
+        yield* play();
+        yield 0.3;
+        s.sound.play("choir3", 1, undefined, { vary: 0, wet: 0.1 });
+        hear(s, "かぎ〜〜〜！！　<small>（最強で）</small>", "full");
+        s.eye.kick(0.3);
+        ninja.feel({ ...looks.shock, mouth: 0.4, pale: 0.4 }, 60);
+        ninja.look([1.6, 3.3, 0.4]);
+        ninja.layer("panic", (t) => ({ lo: 0.6 + 0.3 * Math.sin(t * 24), ro: 0.6 - 0.3 * Math.sin(t * 24), turn: 0.4 * Math.sin(t * 9) }), 40);
+        yield 1.25;
+        ninja.layer("panic", null, 14);
+        caption?.gone();
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    audio: ["xylo", "pon"],
+    // By the time the last one comes, it is a matter of finishing the tune.
+    sounds: { spears: (play, gain, at, o) => (tuned ? play("pon", 1, at, { rate: E, vary: 0, wet: 0.2 }) : play("spears", gain, at, o)) },
+    beats: {
+      *"corridor.set"() {
+        tuned = false;
+      },
+      // Bamboo, cut to so many lengths: what did they think it was for?
+      *"corridor.burst"(s, _play, { trap }) {
+        const { ninja, princess: hime } = s.cast,
+          Q = 0.235,
+          rest = trap.spots.slice(0, -1),
+          far = [...rest].sort((a: { z: number }, b: { z: number }) => b.z - a.z),
+          each = far.length / sakura.length;
+        const lens = V(0.3, 0.9, 13.05);
+        trap.burst(lens, [ninja, hime].map((a) => a.p.where("head", V(), 0, 0.1, 0.3)));
+        let at = 0.12;
+        const total = sakura.reduce((n, x) => n + x[1] * Q, at);
+        sakura.forEach(([note, beats], i) => {
+          const when = at,
+            mine = far.slice(Math.round(i * each), Math.round((i + 1) * each));
+          // From the far end towards them, one row to a note.
+          mine.forEach((o: { t: number }, j: number) => (o.t = when + 0.012 * j));
+          s.run(
+            s.after(when, () => {
+              const z = mine[0].z;
+              s.sound.play("xylo", 0.95, V(0, 0.8, z), { rate: note, vary: 0, wet: 0.12 });
+              for (let j = 0; j < 3; j++) s.fx.sparks.emit(V(-0.8 + 0.8 * j, 1.35, z), V(0.3 * (j - 1), 0.9, 0), { c: 0xffe6a0, power: 2.4, life: 0.35, w: 0.007 });
+            }),
+          );
+          at += beats * Q;
+        });
+        s.eye.cut(fixed([0.25, 2.3, 8.75], [0.03, 0.35, 12.9], 56));
+        s.eye.kick(0.5);
+        ninja.play("startle", 0.03);
+        ninja.feel("shock", 60);
+        hime.play("startle", 0.03);
+        hime.feel("shock", 60);
+        yield 8.2 * Q;
+        s.eye.cut(fixed(lens.toArray(), [0.08, 0.84, 9.95], 40, { creep: [-0.03, 0, -0.35] }));
+        yield 1.9 * Q;
+        // That is not what it said on the tin.
+        ninja.play({ ...poses.frozen, lo: 0.4, ro: 0.4 }, 0.2);
+        ninja.feel({ ...looks.calm, open: 1.1, brow: 0.55, tilt: -0.2, mouth: 0.04 }, 12);
+        hime.play("demure", 0.25);
+        hime.feel({ ...looks.joy, happy: 0, open: 1.05, iris: 1.15, blush: 0.6 }, 9);
+        hime.layer("beat", (t) => ({ nod: 0.1 * Math.max(0, Math.sin((t * Math.PI) / Q)), tilt: 0.12 * Math.sin((t * Math.PI) / Q / 2) }), 9);
+        yield 1.2 * Q;
+        s.run(s.after(0.35, () => s.snap("さくら　さくら", me)));
+        yield Math.max(0, total - 11.3 * Q);
+        hime.layer("beat", null, 9);
+        // One is missing.
+        tuned = true;
+      },
+      *"corridor.breath"(_s, play) {
+        tuned = false;
+        yield* play();
+      },
+    },
+  },
   {
     ...me,
     size: 3,

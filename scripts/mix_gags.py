@@ -16,10 +16,10 @@ from voices_gags import LINES
 
 SRC, BEST = Path("output/gags/say"), Path("output/best/say")
 # Which take. The third is what we use unless the other was better.
-OTHER = {"a_ad", "a_small", "d_yo", "f_yet", "g_care", "g_guest", "m_skewer", "m_steam", "z_why", "r_pechi", "r_kin", "r_dinner", "r_gii", "t_hang", "t_growl", "t_hiss", "t_spit", "t_long", "w_o1", "m_pinch"}
+OTHER = {"a_wait", "w_mama", "d_yo1", "a_ad", "a_small", "d_yo", "f_yet", "g_care", "g_guest", "m_skewer", "m_steam", "z_why", "r_pechi", "r_kin", "r_dinner", "r_gii", "t_hang", "t_growl", "t_hiss", "t_spit", "t_long", "w_o1", "m_pinch"}
 TAKE = {"m_notdone": "m_notdonea-19", "t_yowl": "t_yowl-41"}
 # Shouted from down the hall, like the lines they stand in for.
-AWAY = {"g_hurt": 0.45, "g_guest": 0.35, "w_g3": 0.35, "d_yo": 0.45}
+AWAY = {"g_hurt": 0.45, "g_guest": 0.35, "w_g3": 0.35, "d_yo": 0.45, "d_yo1": 0.3, "d_matte": 0.35, "d_ichi": 0.35, "d_encore": 0.4, "k_forgot": 0.25}
 # Broken off in the middle of a word.
 CUT = {"p_wait", "p_trust"}
 # What the princess says once there are four of her.
@@ -34,6 +34,8 @@ DESK = {
     "mom": [(80, -20), (250, 0), (900, 2), (1800, -4), (3500, -16), (8000, -40)],
     # Every commercial is louder than the film it interrupts.
     "ad": [(60, -12), (160, 2), (400, -2), (3000, 4), (6000, 5), (12000, 4), (17000, -2)],
+    # The third row of a room full of people.
+    "press": [(60, -24), (180, -3), (400, 0), (2800, 2.5), (6500, 0), (11000, -8), (17000, -16)],
     # Lips almost touching the microphone.
     "nature": [(50, -8), (120, 4), (300, 1), (2500, 1), (6000, 4), (11000, 3), (17000, -2)],
 }
@@ -45,7 +47,7 @@ def trim(x, tail=0.09):
     return x[max(0, on[0] - int(0.03 * SR)) : on[-1] + int(tail * SR)]
 
 
-def desk(x, who):
+def desk(x, who, name=""):
     if who == "oni":
         x = shape(slower(x, 0.8), [(40, -8), (90, 5), (220, 3), (900, -1), (2600, 2), (7000, -8), (16000, -20)])
         d = int(0.0042 * SR)
@@ -57,6 +59,8 @@ def desk(x, who):
     x = squeeze(x, -30, 5) if who == "ad" else squeeze(x)
     if who == "mom":
         x = room(x, 0.7, 0.9)
+    if who == "press" or name.startswith("j_"):
+        x = room(x, 0.35, 1.1)  # everybody at the long table has a microphone, and the hall answers
     if who == "rush":
         # Four walls, very near.
         for ms, k in ((3.1, 0.3), (5.3, 0.24), (8.9, 0.16)):
@@ -119,7 +123,7 @@ if __name__ == "__main__":
     for name, who, text, _ in LINES:
         if only and name not in only:
             continue
-        x = desk(trim(take(name), 0.0 if name in CUT else 0.09), who)
+        x = desk(trim(take(name), 0.0 if name in CUT else 0.09), who, name)
         if name in AWAY:
             k = AWAY[name]
             x = room(shape(x, [(60, -12), (250, 0), (1500, 0), (3500, -14 * k), (9000, -40 * k)]), k)

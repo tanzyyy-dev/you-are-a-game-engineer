@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createServer } from "vite";
 import { files } from "../src/audio.ts";
-import { assign, crew, delivery, jobs } from "../src/job.ts";
+import { assign, crew, delivery, jobs, makers } from "../src/job.ts";
 import { book, sounds, spare } from "../src/stage/needs.ts";
 
 // The gags bring styles and three.js along, so they are loaded the way the game loads them.
@@ -13,9 +13,13 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false, wa
 after(() => vite.close());
 const { gags, crewed, heard } = await vite.ssrLoadModule("/src/stage/gags/index.ts");
 const { finales } = await vite.ssrLoadModule("/src/stage/gags/finale.ts");
+const { stopped } = await vite.ssrLoadModule("/src/stage/gags/sorry.ts");
+const { order, programme } = await vite.ssrLoadModule("/src/stage/acts/index.ts");
+const { verdict } = await vite.ssrLoadModule("/src/verdict.ts");
 const { audible } = await vite.ssrLoadModule("/src/stage/gag.ts");
-/** The gags, and whatever comes out of the water at the end. */
-const all = [...gags, ...Object.values(finales).flat()];
+const failures = Object.keys(makers).flatMap((blame) => ["halt", "curtain"].flatMap((ending) => stopped({ ending, blame })));
+/** The gags, whatever comes out of the water at the end, and what is said when nothing does. */
+const all = [...gags, ...Object.values(finales).flat(), ...failures];
 
 const best = ["GOMA0", "NONO0", "RUSH2", "NONO0", "PRIMA1", "ZEN0"];
 const deliver = (who) => delivery(who.reduce((all, w, i) => [...all, assign(all, jobs[i].id, w.slice(0, -1), +w.at(-1))], []));
@@ -25,7 +29,7 @@ const code = (dir) => readdirSync(dir, { recursive: true }).filter((f) => f.ends
 const shipped = new Set(readdirSync("public/audio").filter((f) => f.endsWith(".mp3")).map((f) => f.slice(0, -4)));
 
 /** Recorded for the gags of PHASE6.md that are still to come. A name leaves this list when its gag arrives. */
-const waiting = ["flush"];
+const waiting = [];
 
 test("the film the client had in mind has nobody's gags in it", () => {
   const d = deliver(best);
@@ -58,12 +62,43 @@ test("what comes out of the water is a matter of who left the deepest mark", () 
   for (const [who, list] of Object.entries(finales)) {
     const d = { ...deliver(best), ending: who };
     assert.deepEqual(crewed(d), list, who);
-    assert(list.every((g) => g.finale && g.guise?.toad), who);
+    assert(list.every((g) => g.finale && g.maker === who), who);
   }
+  assert.deepEqual(Object.keys(finales).sort(), Object.keys(makers).sort());
   // Three of their jobs at full Effort, and nobody else out of line.
   const d = deliver(["GOMA0", "POO2", "RUSH2", "NONO0", "POO2", "ZEN0"]);
   assert.equal(d.ending, "POO");
   assert(crewed(d).includes(finales.POO[0]));
+});
+test("a film that fails is a shorter one, with somebody to answer for it, and the client has something to say to every ending", () => {
+  const d = (ending, blame) => ({ ...deliver(best), ending, blame });
+  assert.deepEqual(programme("best"), order);
+  assert.deepEqual(programme("curtain"), ["curtain"]);
+  assert.deepEqual(programme("halt"), ["roof", "cell", "corridor", "hide", "deadend", "shaft", "sorry"]);
+  assert.equal(failures.length, 20);
+  const seen = new Set();
+  for (const who of Object.keys(makers)) {
+    for (const ending of ["halt", "curtain"]) {
+      const [g, ...more] = crewed(d(ending, who));
+      assert(g.finale && g.maker === who && !more.length && heard(d(ending, who)).includes("say_j_" + who.toLowerCase()), who);
+      assert.deepEqual(verdict(d(ending, who)).said.length, 1);
+    }
+    seen.add(verdict(d(who)).title);
+  }
+  for (const ending of ["best", "draft", "halt", "curtain"]) seen.add(verdict(d(ending, "POO")).title);
+  assert.equal(seen.size, 14);
+});
+test("the films listed in PHASE6.md end as it says there, and the first seven show every gag there is", () => {
+  const rows = [...readFileSync("PHASE6.md", "utf8").matchAll(/^\| (?:大トリ )?(\S+) \| `\/\?film=([A-Z0-9,]+)` \|/gm)],
+    failed = { 上映中止: "halt", 幕が開かない: "curtain" },
+    seen = new Set();
+  for (const [i, [, name, team]] of rows.entries()) {
+    const d = deliver(team.split(","));
+    assert.equal(d.ending, failed[name] ?? name, team);
+    if (i < 7) for (const g of crewed(d)) seen.add(g);
+  }
+  assert.equal(new Set(rows.map((r) => r[1])).size, 12);
+  assert.deepEqual(gags.filter((g) => !seen.has(g)).map((g) => `${g.job} ${g.maker} ${g.size}`), []);
 });
 test("a gag only asks for lines, sounds, things and moments that exist", () => {
   const header = (f) => { const b = gunzipSync(readFileSync(f)); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()).meshes.map((m) => m.name.split(/[.:/]/)[0]); };
@@ -88,7 +123,8 @@ test("a gag only asks for lines, sounds, things and moments that exist", () => {
   for (const f of readdirSync("src/stage/gags").filter((f) => f.endsWith(".ts"))) {
     const text = readFileSync("src/stage/gags/" + f, "utf8"),
       [, job, maker] = text.match(/const me = \{ job: "(\w+)", maker: "(\w+)" \}/) ?? [],
-      own = f === "finale.ts" ? Object.values(finales).flat() : gags.filter((g) => g.job === job && g.maker === maker),
+      finale = f.match(/^finale-(\w+)\.ts$/)?.[1].toUpperCase(),
+      own = f === "finale.ts" ? Object.values(finales).flat() : f === "sorry.ts" ? failures : finale ? (finales[finale] ?? all) : f === "theatre.ts" ? [] : gags.filter((g) => g.job === job && g.maker === maker),
       have = new Set([...sounds, ...audible(own)].flatMap((s) => [s, s.replace(/\d$/, "")]));
     for (const [, s] of text.matchAll(/sound\.play\("(\w+)"/g)) assert(have.has(s), `${f}: ${s}`);
     for (const [, l] of text.matchAll(/(?:\b(?:say|speak)\(|line: )"(\w+)"/g)) assert(book[l] || (spare[l] && have.has("say_" + l)), `${f}: ${l}`);

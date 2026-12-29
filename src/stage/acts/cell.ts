@@ -61,6 +61,9 @@ export function* cell(s: Stage): Script {
     if (snoring && Math.floor((breath + 0.6) / 6.283) !== Math.floor((was + 0.6) / 6.283)) s.sound.play("snore", 0.6, guard.pos, { vary: 0.06 });
   };
   s.each.add(snore);
+  /** His sleep, for anybody who has plans for it. `loose` is how far the keys have slipped on the hook. */
+  const doze = { bubble, keys, asleep, loose: { x: 0, y: 0, roll: 0 } };
+  yield* s.beat("cell.sleep", undefined, doze);
   const beam = new Shaft(s.fx.noise, { corners: [[-0.92, 1.42, 8.12], [0.92, 2.52, 8.12]], dir: [-0.16, -1.06, -1.04], length: 3.3, power: 0.085 });
   s.add(beam.mesh);
   s.each.add(() => (beam.uniforms.uTime.value = s.time));
@@ -131,11 +134,13 @@ export function* cell(s: Stage): Script {
     barb.position.copy(at);
     barb.rotation.y += dt * 0.7;
     if (caught) {
-      keys.position.copy(at).add(V(0, -0.035, 0));
-      keys.rotation.set(Math.sin(s.time * 5) * 0.12, 1.3 + Math.sin(s.time * 1.1) * 0.5, Math.sin(s.time * 6.1) * 0.12);
+      const { loose } = doze;
+      keys.position.copy(at).add(V(loose.x, -0.035 + loose.y, 0));
+      keys.rotation.set(Math.sin(s.time * 5) * 0.12, 1.3 + Math.sin(s.time * 1.1) * 0.5, Math.sin(s.time * 6.1) * 0.12 + loose.roll);
     }
   };
   s.each.add(fish);
+  yield* s.beat("cell.fish");
   yield 0.45;
   s.hud.ask("釣", "鍵を釣り上げる");
   ninja.feel({ ...looks.keen, squint: 0.35 }, 10);
@@ -164,7 +169,9 @@ export function* cell(s: Stage): Script {
   yield 0.9;
   s.eye.cut(face(ninja, [-0.34, -0.55, -1.35], 34, { yaw: 0, aim: [0, 0.02, 0], blur: 0.2, creep: [0.03, 0, 0.05] }));
   ninja.feel({ ...looks.strain, wet: 0.3 }, 20);
-  yield 1.35;
+  yield* s.beat("cell.nerves", function* () {
+    yield 1.35;
+  });
   s.eye.cut(face(guard, [-0.5, -0.04, 1.75], 30, { aim: [0.02, -0.1, 0.1], blur: 0.22, creep: [0.02, 0, -0.04] }));
   swell = 2.0;
   belt();
@@ -186,6 +193,7 @@ export function* cell(s: Stage): Script {
   keys.scale.setScalar(1.4);
   caught = true;
   s.sound.play("keys", 0.5, ring, { rate: 1.1 });
+  yield* s.beat("cell.catch", undefined, doze);
   s.hud.sense(0.55);
   yield 0.45;
 
@@ -226,7 +234,7 @@ export function* cell(s: Stage): Script {
   s.subject = guard;
   s.eye.cut(face(guard, [-0.18, 0, 1.45], 30, { creep: [0, 0, -0.06], aim: [0, -0.04, 0] }));
   yield 0.8;
-  yield* s.beat("cell.wake");
+  yield* s.beat("cell.wake", undefined, doze);
   // ...and he is gone again.
   guard.feel({ ...looks.sleep, mouth: 0.25 }, 3.5);
   guard.play(asleep, 0.35);
@@ -247,6 +255,7 @@ export function* cell(s: Stage): Script {
   yield* s.tween(0.75, (k) => goal.lerpVectors(nose, V(0.98, 2.02, 2.3), k), "soft");
   s.hud.press("釣れた");
   s.sound.play("keys", 0.6, at);
+  yield* s.beat("cell.got");
   ninja.look();
   yield 0.75;
   s.each.delete(fish);
@@ -274,6 +283,7 @@ export function* cell(s: Stage): Script {
   hold(ninja, "R", keys, { slide: -0.02, size: 1.1, rot: new T.Euler(1.5, 0, 0) });
   keys.visible = true;
   yield 0.5;
+  yield* s.beat("cell.unlock", undefined, doze);
   s.sound.play("lock", 0.8, V(-0.5, 1, 4.5));
   yield 0.45;
   keys.removeFromParent();

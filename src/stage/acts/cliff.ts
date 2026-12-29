@@ -634,7 +634,17 @@ export function* cliff(s: Stage): Script {
   beast.speed = 10;
   s.subject = toad;
   s.eye.cut(fixed([-9.2, -15.6, 21.5], [0, -12.8, 13.8], 50, { creep: [0, 0.12, 0] }));
-  yield* s.beat("cliff.rise", undefined, { geyser });
+  yield* s.beat("cliff.rise", undefined, { geyser, grand });
+  const hang = { from: 0, t: 0 },
+    hover = (dt: number) => {
+      hang.t += dt;
+      toad.pos.y = hang.from + 0.5 * Math.sin(hang.t * 0.9);
+    },
+    quail = (t: number): Part => ({ side: 0.02 * Math.sin(t * 60), turn: 0.02 * Math.sin(t * 53) }),
+    broad = 1.1,
+    dim = s.glow.uniforms.uMood.value,
+    moonlight = dim.x;
+  const kit = { geyser, seal, burn, blade, drop, hover, dim, moonlight, quail, with_, grand, broad };
   yield 0.22;
   s.sound.play("splash", 1, V(0, -14, 14), { rate: 0.55 });
   s.sound.play("burst", 1, V(0, -14, 14), { rate: 0.5 });
@@ -644,330 +654,338 @@ export function* cliff(s: Stage): Script {
   s.run(s.tween(0.7, (k) => (geyser.uniforms.uH.value = 12.5 * k), "out"));
   s.run(s.tween(0.3, (k) => burn.color.set(0xffb040).multiplyScalar(2.6 * (1 - k)), "line"));
   spray(s, V(0, -17.8, 14), 90, 15, 5);
-  let rise_ = 23;
-  const surge = (dt: number) => {
-    toad.pos.y += rise_ * dt;
-    rise_ -= 16 * dt;
-  };
-  s.each.add(surge);
-  s.slow(0.45, 2.2);
-  yield () => toad.pos.y + 3.4 * grand >= ninja.pos.y;
-  saddle(toad, ninja, 0, 0.12);
-  saddle(toad, hime, 0, -0.6);
-  ninja.play(astride, 0.05);
-  hime.play(clasp, 0.05);
-  s.sound.play("thud", 0.8, ninja.pos, { rate: 1.3 });
-  beast.jolt(2.5);
-  yield 0.42;
+  yield* s.beat("cliff.up", function* () {
+    let rise_ = 23;
+    const surge = (dt: number) => {
+      toad.pos.y += rise_ * dt;
+      rise_ -= 16 * dt;
+    };
+    s.each.add(surge);
+    s.slow(0.45, 2.2);
+    yield () => toad.pos.y + 3.4 * grand >= ninja.pos.y;
+    saddle(toad, ninja, 0, 0.12);
+    saddle(toad, hime, 0, -0.6);
+    ninja.play(astride, 0.05);
+    hime.play(clasp, 0.05);
+    s.sound.play("thud", 0.8, ninja.pos, { rate: 1.3 });
+    beast.jolt(2.5);
+    yield 0.42;
+    s.each.delete(surge);
+  }, kit);
 
-  // --- from where he stands
-  s.each.delete(surge);
-  drop.v = 0;
-  for (const m of [seal]) m.visible = false;
-  s.fx.smoke.clear();
-  oni.shown = true;
-  oni.put([-1.7, 6.95], 0);
-  oni.play({ ...loom, bend: 0.46, nod: 0.3, pitch: 0.1, lo: 0.4, lu: 0.0, lf: 0.6 }, 0.01);
-  oni.look([0, -14, 13]);
-  blade.lie.set(-0.45, -0.6, 0.3).normalize();
-  s.sound.level(0.5, 0.3);
-  s.subject = oni;
-  geyser.root.position.set(0.9, -18, 13.4);
-  geyser.uniforms.uH.value = 15;
-  toad.put([0.95, -12, 12.7], Math.PI);
-  toad.p.root.scale.setScalar(grand);
-  Object.assign(beast.want, { fly: 0.8, pitch: -0.42, gape: 0, spread: 0.25 });
-  Object.assign(beast.now, beast.want);
-  saddle(toad, ninja, 0, 0.12);
-  saddle(toad, hime, 0, -0.6);
-  let up_ = 0;
-  s.eye.cut((q, t) => {
-    q.at.set(-2.75, 0.46 + 0.03 * t, 2.9);
-    q.to.set(-0.35, lerp(1.7, 4.5, smoothstep(up_, 0.1, 0.85)), 9.6);
-    q.fov = 54;
-  });
-  s.sound.play("drum", 0.7, undefined, { rate: 0.5 });
-  const shake = s.run(
-    (function* (): Script {
-      for (;;) {
-        s.eye.kick(0.3);
-        s.fx.chips.emit(V(R(-4, 4), 0.02, R(5, 8.3)), V(R(-0.3, 0.3), R(0.8, 2), R(-0.3, 0.3)), [R(0.02, 0.05), R(0.02, 0.04), R(0.02, 0.04)], { life: 0.7, c: 0x8a909a, floor: 0 });
-        yield 0.07;
-      }
-    })(),
-  );
-  yield 0.55;
-  oni.look();
-  oni.play({ ...loom, bend: -0.05, nod: -0.35, pitch: -0.05 }, 0.16);
-  yield 0.3;
-  s.sound.play("splash", 1, V(0, 0, 12), { rate: 0.5 });
-  s.sound.play("draught", 1, V(0, 0, 10), { rate: 0.7 });
-  spray(s, V(0.95, -1.5, 12), 70, 9, 3.4);
-  s.eye.kick(0.8);
-  yield* s.tween(0.75, (k) => ((toad.pos.y = lerp(-12, 3.1, k)), (up_ = k)), "out");
-  s.stop(shake);
-  s.sound.play("croak", 1, V(0, 3, 9), { rate: 0.6 });
-  // It hangs there, as large things do.
-  const hang = { from: toad.pos.y, t: 0 };
-  const hover = (dt: number) => {
-    hang.t += dt;
-    toad.pos.y = hang.from + 0.5 * Math.sin(hang.t * 0.9);
-  };
-  s.each.add(hover);
-  Object.assign(beast.want, { pitch: -0.2, gape: 0.3 });
-  yield 0.4;
-  s.snap("大蝦蟇");
-  yield 0.6;
+  yield* s.beat("cliff.sight", function* () {
+    // --- from where he stands
+    drop.v = 0;
+    for (const m of [seal]) m.visible = false;
+    s.fx.smoke.clear();
+    oni.shown = true;
+    oni.put([-1.7, 6.95], 0);
+    oni.play({ ...loom, bend: 0.46, nod: 0.3, pitch: 0.1, lo: 0.4, lu: 0.0, lf: 0.6 }, 0.01);
+    oni.look([0, -14, 13]);
+    blade.lie.set(-0.45, -0.6, 0.3).normalize();
+    s.sound.level(0.5, 0.3);
+    s.subject = oni;
+    geyser.root.position.set(0.9, -18, 13.4);
+    geyser.uniforms.uH.value = 15;
+    toad.put([0.95, -12, 12.7], Math.PI);
+    toad.p.root.scale.setScalar(grand);
+    Object.assign(beast.want, { fly: 0.8, pitch: -0.42, gape: 0, spread: 0.25 });
+    Object.assign(beast.now, beast.want);
+    saddle(toad, ninja, 0, 0.12);
+    saddle(toad, hime, 0, -0.6);
+    let up_ = 0;
+    s.eye.cut((q, t) => {
+      q.at.set(-2.75, 0.46 + 0.03 * t, 2.9);
+      q.to.set(-0.35, lerp(1.7, 4.5, smoothstep(up_, 0.1, 0.85)), 9.6);
+      q.fov = 54;
+    });
+    s.sound.play("drum", 0.7, undefined, { rate: 0.5 });
+    const shake = s.run(
+      (function* (): Script {
+        for (;;) {
+          s.eye.kick(0.3);
+          s.fx.chips.emit(V(R(-4, 4), 0.02, R(5, 8.3)), V(R(-0.3, 0.3), R(0.8, 2), R(-0.3, 0.3)), [R(0.02, 0.05), R(0.02, 0.04), R(0.02, 0.04)], { life: 0.7, c: 0x8a909a, floor: 0 });
+          yield 0.07;
+        }
+      })(),
+    );
+    yield 0.55;
+    oni.look();
+    oni.play({ ...loom, bend: -0.05, nod: -0.35, pitch: -0.05 }, 0.16);
+    yield 0.3;
+    s.sound.play("splash", 1, V(0, 0, 12), { rate: 0.5 });
+    s.sound.play("draught", 1, V(0, 0, 10), { rate: 0.7 });
+    spray(s, V(0.95, -1.5, 12), 70, 9, 3.4);
+    s.eye.kick(0.8);
+    yield* s.tween(0.75, (k) => ((toad.pos.y = lerp(-12, 3.1, k)), (up_ = k)), "out");
+    s.stop(shake);
+    s.sound.play("croak", 1, V(0, 3, 9), { rate: 0.6 });
+    // It hangs there, as large things do.
+    hang.from = toad.pos.y;
+    s.each.add(hover);
+    Object.assign(beast.want, { pitch: -0.2, gape: 0.3 });
+    yield 0.4;
+    s.snap("大蝦蟇");
+    yield 0.6;
+  }, kit);
 
-  // --- and from up there
-  s.subject = ninja;
-  const breeze = V(0, 3, 4);
-  s.wind.copy(breeze);
-  ninja.layer("ease", { lo: 0.62, lu: 0.55, lf: 0.35, li: 0, lr: 0.2, lh: 0, turn: -0.1 }, 60);
-  ninja.look();
-  hime.look();
-  saddle(toad, ninja, 0.36, 0.2);
-  saddle(toad, hime, -0.5, 0.0);
-  Object.assign(beast.want, { pitch: 0.06, head: 0.3, gape: 0 });
-  ninja.feel({ ...looks.grin, open: 0.95 }, 60);
-  hime.feel({ ...looks.shut, brow: 0.5, mouth: 0.25, wide: 1.2 }, 60);
-  s.eye.cut(with_([-0.7, 0.1, -3.1], [0.3, 0.78, 0], 38, { creep: [0.04, 0, 0.1] }));
-  yield 0.7;
-  hime.feel({ ...looks.alert, open: 0.5 }, 9);
-  yield 0.4;
-  hime.feel({ ...looks.shock, open: 1.25, iris: 0.6 }, 18);
-  hime.look([ninja.pos.x, ninja.pos.y - 1.5, ninja.pos.z - 2]);
-  yield* s.speak("toad", 0.25, hime);
+  yield* s.beat("cliff.toad", function* () {
+    // --- and from up there
+    s.subject = ninja;
+    const breeze = V(0, 3, 4);
+    s.wind.copy(breeze);
+    ninja.layer("ease", { lo: 0.62, lu: 0.55, lf: 0.35, li: 0, lr: 0.2, lh: 0, turn: -0.1 }, 60);
+    ninja.look();
+    hime.look();
+    saddle(toad, ninja, 0.36, 0.2);
+    saddle(toad, hime, -0.5, 0.0);
+    Object.assign(beast.want, { pitch: 0.06, head: 0.3, gape: 0 });
+    ninja.feel({ ...looks.grin, open: 0.95 }, 60);
+    hime.feel({ ...looks.shut, brow: 0.5, mouth: 0.25, wide: 1.2 }, 60);
+    s.eye.cut(with_([-0.7, 0.1, -3.1], [0.3, 0.78, 0], 38, { creep: [0.04, 0, 0.1] }));
+    yield 0.7;
+    hime.feel({ ...looks.alert, open: 0.5 }, 9);
+    yield 0.4;
+    hime.feel({ ...looks.shock, open: 1.25, iris: 0.6 }, 18);
+    hime.look([ninja.pos.x, ninja.pos.y - 1.5, ninja.pos.z - 2]);
+    yield* s.speak("toad", 0.25, hime);
+  }, kit);
 
-  // --- and his face
-  s.hud.boss(null);
-  hime.look();
-  ninja.layer("ease", null, 99);
-  s.wind.set(0, 0, 0);
-  s.each.delete(hover);
-  s.subject = oni;
-  oni.put([-0.1, 5.4], 0);
-  const quail = (t: number): Part => ({ side: 0.02 * Math.sin(t * 60), turn: 0.02 * Math.sin(t * 53) });
-  oni.play({ ...fists, y: -0.03, z: -0.06, pitch: -0.1, bend: -0.2, nod: -0.32, az: 0.14, bz: -0.12, lo: 0.75, lu: 0.1, lf: 0.5, li: 0, lr: 0, lh: 0, lb: 0.4, ro: 0.5, ru: -0.5, rf: 0.2 }, 0.01);
-  oni.layer("quail", quail, 60);
-  oni.feel("fear", 60);
-  const dim = s.glow.uniforms.uMood.value,
-    moonlight = dim.x;
-  s.eye.cut(face(oni, [0.45, -0.75, 2.9], 36, { yaw: 0, creep: [0, 0, -0.12], aim: [0, 0.05, 0] }));
-  s.run(s.tween(0.9, (k) => (dim.x = lerp(moonlight, moonlight * 0.35, k)), "line"));
-  const said = s.say("what", oni);
-  yield 1.35;
-  oni.start([[0.0, 2.3]], { gait: reversed(gaits.stomp), speed: 2.1, face: 0 });
-  yield Math.max(0.3, said - 1.35 - 1.1);
+  yield* s.beat("cliff.what", function* () {
+    // --- and his face
+    s.hud.boss(null);
+    hime.look();
+    ninja.layer("ease", null, 99);
+    s.wind.set(0, 0, 0);
+    s.each.delete(hover);
+    s.subject = oni;
+    oni.put([-0.1, 5.4], 0);
+    oni.play({ ...fists, y: -0.03, z: -0.06, pitch: -0.1, bend: -0.2, nod: -0.32, az: 0.14, bz: -0.12, lo: 0.75, lu: 0.1, lf: 0.5, li: 0, lr: 0, lh: 0, lb: 0.4, ro: 0.5, ru: -0.5, rf: 0.2 }, 0.01);
+    oni.layer("quail", quail, 60);
+    oni.feel("fear", 60);
+    s.eye.cut(face(oni, [0.45, -0.75, 2.9], 36, { yaw: 0, creep: [0, 0, -0.12], aim: [0, 0.05, 0] }));
+    s.run(s.tween(0.9, (k) => (dim.x = lerp(moonlight, moonlight * 0.35, k)), "line"));
+    const said = s.say("what", oni);
+    yield 1.35;
+    oni.start([[0.0, 2.3]], { gait: reversed(gaits.stomp), speed: 2.1, face: 0 });
+    yield Math.max(0.3, said - 1.35 - 1.1);
+  }, kit);
 
-  // --- down it comes
-  const broad = 1.1;
-  dim.x = moonlight;
-  s.sound.level(0, 0.05);
-  s.subject = oni;
-  oni.halt();
-  oni.put([0.0, 1.7], 0);
-  toad.put([0.1, 8, 5.9], Math.PI);
-  toad.p.root.scale.setScalar(broad);
-  saddle(toad, ninja, 0, 0.12);
-  saddle(toad, hime, 0, -0.6);
-  Object.assign(beast.want, { fly: 0.55, pitch: 0.12, gape: 0, spread: 1, sink: 0, head: 0 });
-  Object.assign(beast.now, beast.want);
-  geyser.root.visible = false;
-  s.eye.cut(fixed([-7.6, 2.0, 1.2], [0.0, 1.5, 3.5], 52));
-  s.sound.play("gust", 1, undefined, { rate: 0.7 });
-  yield* s.tween(0.34, (k) => (toad.pos.y = lerp(8, 0, k)), "line");
-  beast.speed = 30;
-  Object.assign(beast.want, { fly: 0, pitch: 0.05, spread: 0, sink: 0.95 });
-  beast.jolt(-6);
-  s.sound.play("crash", 1, V(0, 0, 5), { rate: 0.55 });
-  s.sound.play("heavy", 1, V(0, 0, 5), { rate: 0.5 });
-  s.sound.play("drum", 1, undefined, { rate: 0.5 });
-  s.hit(0.06, 1.2);
-  for (let i = 0; i < 40; i++) {
-    const a = R(0, 6.28);
-    s.fx.smoke.emit(V(0.1 + Math.cos(a) * 1.9, 0.12, 5.2 + Math.sin(a) * 2), V(Math.cos(a) * R(2, 5), R(0.2, 1.2), Math.sin(a) * R(2, 5)), { life: R(0.8, 1.9), size: R(0.35, 0.7), grow: 1.4, alpha: 0.4, drag: 2.6, c: 0xb4bccb });
-    s.fx.chips.emit(V(0.1 + Math.cos(a) * 1.8, 0.05, 5.2 + Math.sin(a) * 1.8), V(Math.cos(a) * R(1, 4), R(2, 6), Math.sin(a) * R(1, 4)), [R(0.04, 0.12), R(0.04, 0.08), R(0.04, 0.1)], { life: 1.6, c: 0x8a909a, floor: 0 });
-  }
-  // Everything that is not a toad leaves the ground.
-  for (let i = 0; i < wreck.size; i++) if (Math.random() < 0.7) wreck.push(i, V(R(-1, 1), R(1.5, 4), R(-1.5, 0.4)), V(R(-5, 5), R(-3, 3), R(-5, 5)));
-  oni.layer("quail", null, 99);
-  s.run(oni.leap([0.0, 1.0], 0.55, 0.42));
-  oni.play({ ...sit, li: 0, ri: 0, lr: 0, rr: 0, lo: 0.8, ro: 0.8, lu: -0.3, ru: -0.3, pitch: -0.24, nod: -0.1, ay: 0.3, by: 0.24 }, 0.14);
-  blade.held = false;
-  const lost = { p: blade.mesh.position.clone(), v: V(-2.6, 4.4, 0.2) };
-  const loose_ = (dt: number) => {
-    lost.v.y -= 9.8 * dt;
-    lost.p.addScaledVector(lost.v, dt);
-    blade.mesh.position.copy(lost.p);
-    blade.mesh.rotateX(9 * dt);
-    if (lost.p.y < 0.05 && lost.v.y < 0) {
-      s.each.delete(loose_);
-      blade.mesh.position.y = 0.05;
-      blade.mesh.rotation.set(Math.PI / 2 - 0.02, 0.4, 0.9);
-      s.sound.play("clash", 0.7, lost.p, { rate: 1.2 });
-      s.sound.play("tile", 0.7, lost.p, { rate: 1.4 });
+  yield* s.beat("cliff.land", function* () {
+    // --- down it comes
+    dim.x = moonlight;
+    s.sound.level(0, 0.05);
+    s.subject = oni;
+    oni.halt();
+    oni.put([0.0, 1.7], 0);
+    toad.put([0.1, 8, 5.9], Math.PI);
+    toad.p.root.scale.setScalar(broad);
+    saddle(toad, ninja, 0, 0.12);
+    saddle(toad, hime, 0, -0.6);
+    Object.assign(beast.want, { fly: 0.55, pitch: 0.12, gape: 0, spread: 1, sink: 0, head: 0 });
+    Object.assign(beast.now, beast.want);
+    geyser.root.visible = false;
+    s.eye.cut(fixed([-7.6, 2.0, 1.2], [0.0, 1.5, 3.5], 52));
+    s.sound.play("gust", 1, undefined, { rate: 0.7 });
+    yield* s.tween(0.34, (k) => (toad.pos.y = lerp(8, 0, k)), "line");
+    beast.speed = 30;
+    Object.assign(beast.want, { fly: 0, pitch: 0.05, spread: 0, sink: 0.95 });
+    beast.jolt(-6);
+    s.sound.play("crash", 1, V(0, 0, 5), { rate: 0.55 });
+    s.sound.play("heavy", 1, V(0, 0, 5), { rate: 0.5 });
+    s.sound.play("drum", 1, undefined, { rate: 0.5 });
+    s.hit(0.06, 1.2);
+    for (let i = 0; i < 40; i++) {
+      const a = R(0, 6.28);
+      s.fx.smoke.emit(V(0.1 + Math.cos(a) * 1.9, 0.12, 5.2 + Math.sin(a) * 2), V(Math.cos(a) * R(2, 5), R(0.2, 1.2), Math.sin(a) * R(2, 5)), { life: R(0.8, 1.9), size: R(0.35, 0.7), grow: 1.4, alpha: 0.4, drag: 2.6, c: 0xb4bccb });
+      s.fx.chips.emit(V(0.1 + Math.cos(a) * 1.8, 0.05, 5.2 + Math.sin(a) * 1.8), V(Math.cos(a) * R(1, 4), R(2, 6), Math.sin(a) * R(1, 4)), [R(0.04, 0.12), R(0.04, 0.08), R(0.04, 0.1)], { life: 1.6, c: 0x8a909a, floor: 0 });
     }
-  };
-  s.each.add(loose_);
-  yield 0.34;
-  beast.speed = 9;
-  beast.want.sink = 0;
-  yield 0.1;
-  const floored: Part = { ...sit, y: -0.4, li: 0, ri: 0, lr: 0, rr: 0, lo: 0.7, ro: 0.7, lu: -0.62, ru: -0.62, lf: -0.5, rf: -0.5, pitch: -0.3, bend: 0.1, nod: -0.16 };
-  oni.play(floored, 0.05);
-  s.sound.play("heavy", 0.7, oni.pos, { rate: 1.1 });
-  s.fx.dust(oni.pos, 8, { spread: 0.7, alpha: 0.4 });
-  s.eye.kick(0.4);
-  yield 0.75;
+    // Everything that is not a toad leaves the ground.
+    for (let i = 0; i < wreck.size; i++) if (Math.random() < 0.7) wreck.push(i, V(R(-1, 1), R(1.5, 4), R(-1.5, 0.4)), V(R(-5, 5), R(-3, 3), R(-5, 5)));
+    oni.layer("quail", null, 99);
+    s.run(oni.leap([0.0, 1.0], 0.55, 0.42));
+    oni.play({ ...sit, li: 0, ri: 0, lr: 0, rr: 0, lo: 0.8, ro: 0.8, lu: -0.3, ru: -0.3, pitch: -0.24, nod: -0.1, ay: 0.3, by: 0.24 }, 0.14);
+    blade.held = false;
+    const lost = { p: blade.mesh.position.clone(), v: V(-2.6, 4.4, 0.2) };
+    const loose_ = (dt: number) => {
+      lost.v.y -= 9.8 * dt;
+      lost.p.addScaledVector(lost.v, dt);
+      blade.mesh.position.copy(lost.p);
+      blade.mesh.rotateX(9 * dt);
+      if (lost.p.y < 0.05 && lost.v.y < 0) {
+        s.each.delete(loose_);
+        blade.mesh.position.y = 0.05;
+        blade.mesh.rotation.set(Math.PI / 2 - 0.02, 0.4, 0.9);
+        s.sound.play("clash", 0.7, lost.p, { rate: 1.2 });
+        s.sound.play("tile", 0.7, lost.p, { rate: 1.4 });
+      }
+    };
+    s.each.add(loose_);
+    yield 0.34;
+    beast.speed = 9;
+    beast.want.sink = 0;
+    yield 0.1;
+    const floored: Part = { ...sit, y: -0.4, li: 0, ri: 0, lr: 0, rr: 0, lo: 0.7, ro: 0.7, lu: -0.62, ru: -0.62, lf: -0.5, rf: -0.5, pitch: -0.3, bend: 0.1, nod: -0.16 };
+    oni.play(floored, 0.05);
+    s.sound.play("heavy", 0.7, oni.pos, { rate: 1.1 });
+    s.fx.dust(oni.pos, 8, { spread: 0.7, alpha: 0.4 });
+    s.eye.kick(0.4);
+    yield 0.75;
+  }, kit);
 
-  // --- a silence, in which a toad thinks
-  s.fx.smoke.clear();
-  s.sound.bed("night", 1);
-  oni.look();
-  oni.layer("quail", quail, 20);
-  beast.look = { x: 0, y: -0.35 };
-  Object.assign(beast.want, { head: 0.12, sink: 0.12 });
-  beast.speed = 6;
-  s.eye.cut(fixed([-0.55, 0.9, -2.5], [0.12, 2.0, 2.4], 52, { creep: [0.03, 0, 0.05] }));
-  ninja.look([0, 1, 1.0]);
-  hime.look([0, 1, 1.0]);
-  ninja.feel("calm", 60);
-  hime.feel({ ...looks.alert }, 60);
-  yield 0.8;
-  beast.wink(0);
-  s.sound.play("slurp", 0.25, V(0, 2, 3), { rate: 2.2 });
-  yield 0.42;
-  beast.wink(1);
-  s.sound.play("slurp", 0.25, V(0, 2, 3), { rate: 2.5 });
-  yield 0.55;
-  beast.want.puff = 0.7;
-  s.sound.play("croak", 0.8, V(0, 1.6, 3.6), { rate: 0.85 });
-  yield 0.55;
-  beast.want.puff = 0;
-  yield 0.35;
+  yield* s.beat("cliff.think", function* () {
+    // --- a silence, in which a toad thinks
+    s.fx.smoke.clear();
+    s.sound.bed("night", 1);
+    oni.look();
+    oni.layer("quail", quail, 20);
+    beast.look = { x: 0, y: -0.35 };
+    Object.assign(beast.want, { head: 0.12, sink: 0.12 });
+    beast.speed = 6;
+    s.eye.cut(fixed([-0.55, 0.9, -2.5], [0.12, 2.0, 2.4], 52, { creep: [0.03, 0, 0.05] }));
+    ninja.look([0, 1, 1.0]);
+    hime.look([0, 1, 1.0]);
+    ninja.feel("calm", 60);
+    hime.feel({ ...looks.alert }, 60);
+    yield 0.8;
+    beast.wink(0);
+    s.sound.play("slurp", 0.25, V(0, 2, 3), { rate: 2.2 });
+    yield 0.42;
+    beast.wink(1);
+    s.sound.play("slurp", 0.25, V(0, 2, 3), { rate: 2.5 });
+    yield 0.55;
+    beast.want.puff = 0.7;
+    s.sound.play("croak", 0.8, V(0, 1.6, 3.6), { rate: 0.85 });
+    yield 0.55;
+    beast.want.puff = 0;
+    yield 0.35;
+  }, kit);
 
-  // --- and then acts
-  const tongue = new Tongue(
-    s,
-    (o) => toad.p.where("jaw", o, 0, 0.12, 1.75),
-    (o) => oni.head(o).add(V(0, -0.05, 0.3)),
-  );
-  yield* s.beat("cliff.tongue", undefined, { tongue });
-  s.hud.boss("鬼面の武者");
-  s.eye.cut(fixed([-5.6, 1.45, 1.35], [0.0, 1.35, 2.0], 36));
-  yield 0.55;
-  Object.assign(beast.want, { gape: 0.7, head: 0.05 });
-  beast.speed = 40;
-  yield 0.09;
-  s.sound.play("whoosh", 1, undefined, { rate: 1.9 });
-  yield* s.tween(0.06, (k) => (tongue.k = k), "line");
-  s.sound.play("slurp", 1, oni.pos, { rate: 1 });
-  s.sound.play("splash", 0.5, oni.pos, { rate: 2 });
-  s.say("ouch", oni);
-  s.hit(0.18, 0.9);
-  s.hud.beaten();
-  oni.layer("quail", null, 99);
-  oni.layer("splat", { nod: -0.5, bend: -0.2, lo: 0.9, ro: 0.9, lu: 0.4, ru: 0.4, squash: -0.12 }, 80);
-  for (let i = 0; i < 16; i++) s.fx.chips.emit(oni.head(V()).add(V(0, 0, 0.3)), V(R(-2, 2), R(0.5, 3), R(-0.6, 1.5)), [0.035, 0.035, 0.035], { life: 0.9, c: 0xbfe6d8, floor: 0 });
-  yield 0.22;
-  // Straight at the lens, and past it.
-  const flung = { at: oni.pos.clone(), q: new T.Quaternion() };
-  oni.loose = flung;
-  s.eye.cut(fixed([-0.1, 0.95, -3.4], [0.05, 1.5, 2.4], 50));
-  s.sound.play("fall", 0.8, V(0, 1, -2), { rate: 1.4 });
-  s.run(s.tween(0.14, (k) => (tongue.k = 1 - k), "in"));
-  yield* s.tween(0.3, (k) => {
-    flung.at.set(-0.05 * k, 0.55 * k + 0.25 * Math.sin(k * Math.PI), lerp(1.0, -2.9, k));
-    flung.q.setFromAxisAngle(V(1, 0, 0), -1.2 * k);
-  }, "line");
-  s.lens.fade = 0;
-  s.sound.play("crash", 1, V(0, 1, -6), { rate: 0.8 });
-  s.sound.play("tile", 0.9, V(0, 1, -6), { rate: 0.7 });
-  s.sound.play("heavy", 1, V(0, 1, -6), { rate: 0.8 });
-  s.hud.boss(null);
-  oni.loose = undefined;
-  Object.assign(beast.want, { gape: 0, grin: 1, head: 0, sink: 0.1 });
-  yield 0.55;
-  s.sound.play("tile", 0.5, V(0.6, 0.4, -4), { rate: 1.3 });
-  yield 0.45;
+  yield* s.beat("cliff.strike", function* () {
+    // --- and then acts
+    const tongue = new Tongue(
+      s,
+      (o) => toad.p.where("jaw", o, 0, 0.12, 1.75),
+      (o) => oni.head(o).add(V(0, -0.05, 0.3)),
+    );
+    yield* s.beat("cliff.tongue", undefined, { tongue });
+    s.hud.boss("鬼面の武者");
+    s.eye.cut(fixed([-5.6, 1.45, 1.35], [0.0, 1.35, 2.0], 36));
+    yield 0.55;
+    Object.assign(beast.want, { gape: 0.7, head: 0.05 });
+    beast.speed = 40;
+    yield 0.09;
+    s.sound.play("whoosh", 1, undefined, { rate: 1.9 });
+    yield* s.tween(0.06, (k) => (tongue.k = k), "line");
+    s.sound.play("slurp", 1, oni.pos, { rate: 1 });
+    s.sound.play("splash", 0.5, oni.pos, { rate: 2 });
+    s.say("ouch", oni);
+    s.hit(0.18, 0.9);
+    s.hud.beaten();
+    oni.layer("quail", null, 99);
+    oni.layer("splat", { nod: -0.5, bend: -0.2, lo: 0.9, ro: 0.9, lu: 0.4, ru: 0.4, squash: -0.12 }, 80);
+    for (let i = 0; i < 16; i++) s.fx.chips.emit(oni.head(V()).add(V(0, 0, 0.3)), V(R(-2, 2), R(0.5, 3), R(-0.6, 1.5)), [0.035, 0.035, 0.035], { life: 0.9, c: 0xbfe6d8, floor: 0 });
+    yield 0.22;
+    // Straight at the lens, and past it.
+    const flung = { at: oni.pos.clone(), q: new T.Quaternion() };
+    oni.loose = flung;
+    s.eye.cut(fixed([-0.1, 0.95, -3.4], [0.05, 1.5, 2.4], 50));
+    s.sound.play("fall", 0.8, V(0, 1, -2), { rate: 1.4 });
+    s.run(s.tween(0.14, (k) => (tongue.k = 1 - k), "in"));
+    yield* s.tween(0.3, (k) => {
+      flung.at.set(-0.05 * k, 0.55 * k + 0.25 * Math.sin(k * Math.PI), lerp(1.0, -2.9, k));
+      flung.q.setFromAxisAngle(V(1, 0, 0), -1.2 * k);
+    }, "line");
+    s.lens.fade = 0;
+    s.sound.play("crash", 1, V(0, 1, -6), { rate: 0.8 });
+    s.sound.play("tile", 0.9, V(0, 1, -6), { rate: 0.7 });
+    s.sound.play("heavy", 1, V(0, 1, -6), { rate: 0.8 });
+    s.hud.boss(null);
+    oni.loose = undefined;
+    Object.assign(beast.want, { gape: 0, grin: 1, head: 0, sink: 0.1 });
+    yield 0.55;
+    s.sound.play("tile", 0.5, V(0.6, 0.4, -4), { rate: 1.3 });
+    yield 0.45;
+  }, kit);
 
-  // --- with that, they take their leave
-  for (const l of ["splat", "quail"]) oni.layer(l, null, 99);
-  s.fx.smoke.clear();
-  const post = V(-1.55, 0.42, -3.3),
-    moon = V(0.34, 0.4, 0.86).normalize();
-  oni.put([0.3, -0.85], 0.55);
-  oni.play({ y: -0.46, z: -0.2, pitch: -1.5, bend: 0.1, nod: -0.1, ay: 0.62, az: 0.2, ap: -0.2, ax: 0.14, by: 0.52, bz: 0.26, bp: -0.3, bx: 0.1, lo: 1.1, lu: -0.1, lf: 0.1, li: 0.3, ro: 1.1, ru: -0.1, rf: 0.1, ri: 0.3 }, 0.01);
-  oni.layer("twitch", (t) => ({ ay: 0.62 + 0.03 * Math.sin(t * 34) * Math.max(0, Math.sin(t * 5)), bp: -0.3 + 0.2 * Math.sin(t * 27) * Math.max(0, Math.sin(t * 4 + 1)) }), 60);
-  toad.put([1.5, 5.1], 0.12);
-  saddle(toad, ninja, 0.42, 0.0);
-  saddle(toad, hime, -0.42, -0.14);
-  beast.look = { x: 0, y: 0 };
-  Object.assign(beast.want, { fly: 0, pitch: 0, sink: 0.1, grin: 0, head: 0, spread: 0.3 });
-  Object.assign(beast.now, beast.want);
-  beast.speed = 8;
-  s.subject = ninja;
-  for (const a of [ninja, hime]) {
-    a.look([-1.2, 1, -3]);
-    a.layer("back", { twist: 0.5, turn: 0.4 }, 60);
-  }
-  ninja.feel({ ...looks.keen, smile: 0.5 }, 60);
-  hime.feel({ ...looks.grin }, 60);
-  let zoom = 0;
-  s.eye.cut((q) => {
-    // Out through the gate as the picture closes in, so that nothing frames the moon.
-    q.at.copy(post).add(V(0.5 * zoom, 0.3 * zoom, 2.6 * zoom));
-    q.to.copy(q.at).addScaledVector(moon, 20).add(V(-0.6, lerp(-3.4, 0, zoom), 0.2).multiplyScalar(1 - zoom));
-    q.fov = lerp(48, 14.5, zoom);
-  });
-  s.sound.cue("hope", { now: true });
-  s.sound.level(0.9, 0.4);
-  yield* s.beat("cliff.bye");
-  yield* s.fade(1, 0.22);
-  yield 0.25;
-  ninja.layer("salute", { lo: 0.35, lu: 0.6, lf: 0.45, li: 0, lr: 1, lh: 1 }, 14);
-  yield s.say("gomen", ninja) - 0.35;
-  for (const a of [ninja, hime]) (a.layer("back", null, 9), a.look());
-  ninja.layer("salute", null, 9);
-  beast.speed = 12;
-  beast.want.sink = 1;
-  s.sound.play("croak", 0.8, toad.pos, { rate: 0.7 });
-  yield 0.42;
-  // Up. Seen from here it all but fits inside the moon.
-  Object.assign(beast.want, { sink: 0, fly: 1, pitch: -0.5 });
-  beast.speed = 16;
-  s.sound.play("burst", 0.9, toad.pos, { rate: 0.6 });
-  s.sound.play("gust", 1, undefined, { rate: 0.8 });
-  s.eye.kick(0.7);
-  for (let i = 0; i < 26; i++) s.fx.smoke.emit(V(R(-1.4, 3.6), R(0.1, 0.5), R(2, 5)), V(R(-1, 1), R(0.2, 1), R(-6, -2)), { life: R(0.8, 1.8), size: R(0.3, 0.6), grow: 1.3, alpha: 0.32, drag: 2, c: 0xb4bccb });
-  const east = V(moon.z, 0, -moon.x).normalize(),
-    north = V().crossVectors(moon, east).normalize(),
-    start = toad.pos.clone().sub(post),
-    d0 = start.length(),
-    a0_ = Math.asin(start.dot(east) / d0),
-    e0 = Math.asin(start.dot(north) / d0);
-  let gone = 0;
-  const away = (dt: number) => {
-    gone += dt;
-    const k = 1 - (1 - clamp(gone / 1.05, 0, 1)) ** 2,
-      u = clamp((gone - 0.75) / 2.7, 0, 1),
-      far = lerp(d0, 74, k * k),
-      az = lerp(a0_, -0.085, k) + 0.185 * u,
-      el = lerp(e0, -0.07, k) + 0.16 * u - 0.17 * u * u;
-    toad.pos.copy(moon).addScaledVector(east, az).addScaledVector(north, el).normalize().multiplyScalar(far).add(s.eye.shot.at);
-    toad.yaw = lerp(0.12, 1.75, smoothstep(gone, 0.1, 1.0));
-    beast.want.pitch = lerp(-0.55, 0.42, smoothstep(gone, 0.8, 3.2));
-    beast.want.spread = smoothstep(gone, 1.6, 3.0);
-  };
-  s.each.add(away);
-  s.wind.set(-7, 1, 2);
-  yield 0.55;
-  // One behind the other, so that both can be made out.
-  saddle(toad, ninja, 0, 0.16);
-  saddle(toad, hime, 0, -0.62);
-  s.shine(0.25);
-  s.run(s.tween(0.5, (k) => (s.near = 1 - 0.92 * k)));
-  yield* s.tween(0.85, (k) => (zoom = k));
-  yield 1.75;
+  yield* s.beat("cliff.leave", function* () {
+    // --- with that, they take their leave
+    for (const l of ["splat", "quail"]) oni.layer(l, null, 99);
+    s.fx.smoke.clear();
+    const post = V(-1.55, 0.42, -3.3),
+      moon = V(0.34, 0.4, 0.86).normalize();
+    oni.put([0.3, -0.85], 0.55);
+    oni.play({ y: -0.46, z: -0.2, pitch: -1.5, bend: 0.1, nod: -0.1, ay: 0.62, az: 0.2, ap: -0.2, ax: 0.14, by: 0.52, bz: 0.26, bp: -0.3, bx: 0.1, lo: 1.1, lu: -0.1, lf: 0.1, li: 0.3, ro: 1.1, ru: -0.1, rf: 0.1, ri: 0.3 }, 0.01);
+    oni.layer("twitch", (t) => ({ ay: 0.62 + 0.03 * Math.sin(t * 34) * Math.max(0, Math.sin(t * 5)), bp: -0.3 + 0.2 * Math.sin(t * 27) * Math.max(0, Math.sin(t * 4 + 1)) }), 60);
+    toad.put([1.5, 5.1], 0.12);
+    saddle(toad, ninja, 0.42, 0.0);
+    saddle(toad, hime, -0.42, -0.14);
+    beast.look = { x: 0, y: 0 };
+    Object.assign(beast.want, { fly: 0, pitch: 0, sink: 0.1, grin: 0, head: 0, spread: 0.3 });
+    Object.assign(beast.now, beast.want);
+    beast.speed = 8;
+    s.subject = ninja;
+    for (const a of [ninja, hime]) {
+      a.look([-1.2, 1, -3]);
+      a.layer("back", { twist: 0.5, turn: 0.4 }, 60);
+    }
+    ninja.feel({ ...looks.keen, smile: 0.5 }, 60);
+    hime.feel({ ...looks.grin }, 60);
+    let zoom = 0;
+    s.eye.cut((q) => {
+      // Out through the gate as the picture closes in, so that nothing frames the moon.
+      q.at.copy(post).add(V(0.5 * zoom, 0.3 * zoom, 2.6 * zoom));
+      q.to.copy(q.at).addScaledVector(moon, 20).add(V(-0.6, lerp(-3.4, 0, zoom), 0.2).multiplyScalar(1 - zoom));
+      q.fov = lerp(48, 14.5, zoom);
+    });
+    s.sound.cue("hope", { now: true });
+    s.sound.level(0.9, 0.4);
+    yield* s.beat("cliff.bye");
+    yield* s.fade(1, 0.22);
+    yield 0.25;
+    ninja.layer("salute", { lo: 0.35, lu: 0.6, lf: 0.45, li: 0, lr: 1, lh: 1 }, 14);
+    yield s.say("gomen", ninja) - 0.35;
+    for (const a of [ninja, hime]) (a.layer("back", null, 9), a.look());
+    ninja.layer("salute", null, 9);
+    beast.speed = 12;
+    beast.want.sink = 1;
+    s.sound.play("croak", 0.8, toad.pos, { rate: 0.7 });
+    yield 0.42;
+    // Up. Seen from here it all but fits inside the moon.
+    Object.assign(beast.want, { sink: 0, fly: 1, pitch: -0.5 });
+    beast.speed = 16;
+    s.sound.play("burst", 0.9, toad.pos, { rate: 0.6 });
+    s.sound.play("gust", 1, undefined, { rate: 0.8 });
+    s.eye.kick(0.7);
+    for (let i = 0; i < 26; i++) s.fx.smoke.emit(V(R(-1.4, 3.6), R(0.1, 0.5), R(2, 5)), V(R(-1, 1), R(0.2, 1), R(-6, -2)), { life: R(0.8, 1.8), size: R(0.3, 0.6), grow: 1.3, alpha: 0.32, drag: 2, c: 0xb4bccb });
+    const east = V(moon.z, 0, -moon.x).normalize(),
+      north = V().crossVectors(moon, east).normalize(),
+      start = toad.pos.clone().sub(post),
+      d0 = start.length(),
+      a0_ = Math.asin(start.dot(east) / d0),
+      e0 = Math.asin(start.dot(north) / d0);
+    let gone = 0;
+    const away = (dt: number) => {
+      gone += dt;
+      const k = 1 - (1 - clamp(gone / 1.05, 0, 1)) ** 2,
+        u = clamp((gone - 0.75) / 2.7, 0, 1),
+        far = lerp(d0, 74, k * k),
+        az = lerp(a0_, -0.085, k) + 0.185 * u,
+        el = lerp(e0, -0.07, k) + 0.16 * u - 0.17 * u * u;
+      toad.pos.copy(moon).addScaledVector(east, az).addScaledVector(north, el).normalize().multiplyScalar(far).add(s.eye.shot.at);
+      toad.yaw = lerp(0.12, 1.75, smoothstep(gone, 0.1, 1.0));
+      beast.want.pitch = lerp(-0.55, 0.42, smoothstep(gone, 0.8, 3.2));
+      beast.want.spread = smoothstep(gone, 1.6, 3.0);
+    };
+    s.each.add(away);
+    s.wind.set(-7, 1, 2);
+    yield 0.55;
+    // One behind the other, so that both can be made out.
+    saddle(toad, ninja, 0, 0.16);
+    saddle(toad, hime, 0, -0.62);
+    s.shine(0.25);
+    s.run(s.tween(0.5, (k) => (s.near = 1 - 0.92 * k)));
+    yield* s.tween(0.85, (k) => (zoom = k));
+    yield 1.75;
+  }, kit);
 }

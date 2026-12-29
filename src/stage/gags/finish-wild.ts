@@ -3,6 +3,7 @@ import * as T from "three";
 import type { Actor } from "../actor";
 import type { Script } from "../clock";
 import type { Gag } from "../gag";
+import { duck } from "./duck";
 import type { Stage } from "../stage";
 import { clamp, damp, R, V, type Sword } from "../acts/kit";
 import { borrow } from "./kit";
@@ -165,6 +166,74 @@ export const finishWild: Gag[] = [
         s.each.delete(keep);
         tuft.removeFromParent();
         back();
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    outer: ["deadend.turn"],
+    audio: ["say_y_lone", "say_y_back", "quack1", "quack2"],
+    stock: (s) => ["drake", "web"].map((n) => s.props.make(n)),
+    beats: {
+      // The wall is about to turn. But look who is here.
+      *"deadend.turn"(s, play) {
+        const bird = duck(s, 1.3),
+          at = V(-0.55, 0, 7.55),
+          // Out from behind them, past the lens, and home.
+          path = new T.CatmullRomCurve3([at.clone(), V(-0.3, 0, 6.7), V(0.35, 0, 5.9), V(0.55, 0, 4.7), V(-0.1, 0, 3.5), V(-0.6, 0, 1.4)]),
+          way = V();
+        s.add(bird.root);
+        let run = 0;
+        const total = path.getLength(),
+          walk = (dt: number) => {
+            run = Math.min(total, run + 0.72 * dt);
+            path.getPointAt(run / total, at);
+            path.getTangentAt(run / total, way);
+            bird.root.position.copy(at);
+            bird.root.rotation.y = Math.atan2(way.x, way.z);
+            bird.walk(0.72 * dt);
+          };
+        walk(0);
+        const eye = V().copy(s.eye.shot.at),
+          to = V().copy(s.eye.shot.to),
+          home = to.clone(),
+          fov = s.eye.shot.fov;
+        // It has a will of its own, this camera.
+        let drawn = 0;
+        const back = borrow(s, (q) => {
+          const goal = V().copy(at).setY(0.24).lerp(home, 1 - drawn);
+          to.lerp(goal, 0.075);
+          q.at.copy(eye);
+          q.to.copy(to);
+          q.fov = fov - 13 * drawn;
+        });
+        s.each.add(walk);
+        s.sound.play("quack1", 0.7, at);
+        yield 0.35;
+        s.run(s.tween(0.8, (k) => (drawn = k)));
+        yield 0.45;
+        const said = s.say("y_lone"),
+          own = s.gags.some((g) => g.job === "moves" && g.beats?.["deadend.turn"]);
+        yield 0.9;
+        // Meanwhile, going by the sound of it, something very clever.
+        if (!own) s.run(play());
+        yield 1.0;
+        s.snap("鴨", me);
+        yield Math.max(0.2, said - 1.9) + 0.35;
+        s.sound.play("quack2", 0.5, at);
+        yield 0.35;
+        s.run(s.tween(1.1, (k) => (drawn = 1 - k)));
+        yield 1.25;
+        if (own) {
+          back();
+          yield* play();
+        } else {
+          yield* s.speak("y_back", 0.3);
+          back();
+        }
+        s.each.delete(walk);
+        bird.root.removeFromParent();
       },
     },
   },

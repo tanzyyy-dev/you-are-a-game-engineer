@@ -439,3 +439,550 @@
 .hud .test b.now {
   color: #7fd6ff;
 }
+
+/* How it is going between them */
+.hud .panel.fond {
+  font-family: var(--round);
+  text-shadow: none;
+}
+.hud .fond .pill {
+  position: absolute;
+  top: 15%;
+  right: 2.6%;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  column-gap: 0.5em;
+  padding: 0.3em 1em 0.42em 0.7em;
+  border-radius: 9em;
+  background: #fff4f8f2;
+  color: #8a2e52;
+  box-shadow: 0 0 0 calc(var(--u) * 0.26) #ff9dbf, 0 0.3em 1em #0007;
+  font: 800 calc(var(--u) * 2.5) / 1.4 var(--round);
+  white-space: nowrap;
+  animation: panel-slip 0.32s cubic-bezier(0.2, 1.3, 0.4, 1);
+  transition: opacity 0.26s, transform 0.26s;
+}
+.hud .fond.left .pill {
+  right: auto;
+  left: 2.6%;
+}
+.hud .fond.away .pill {
+  opacity: 0;
+  transform: translateY(-0.6em);
+}
+@keyframes panel-slip {
+  0% { opacity: 0; transform: translateX(1.4em) scale(0.92); }
+}
+.hud .fond svg {
+  grid-row: 1 / 3;
+  width: 1.7em;
+  animation: panel-beat 0.62s ease-in-out infinite;
+}
+@keyframes panel-beat {
+  30% { transform: scale(1.16); }
+}
+.hud .fond b {
+  font-weight: inherit;
+}
+.hud .fond u {
+  color: #ff3d7f;
+  text-decoration: none;
+  font-size: 1.12em;
+}
+.hud .fond i {
+  grid-column: 2 / 4;
+  height: 0.34em;
+  border-radius: 1em;
+  background: #ffd3e2;
+  overflow: hidden;
+}
+.hud .fond i s {
+  display: block;
+  height: 100%;
+  border-radius: 1em;
+  background: linear-gradient(90deg, #ff9dbf, #ff3d7f);
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* It was a pity about all that room along the bottom */
+.hud .panel.strip {
+  font-family: var(--gothic);
+  text-shadow: none;
+  z-index: 2;
+}
+.hud .strip .tape {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--u) * 8.4);
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  background: #ffe94a;
+  color: #1c1512;
+  font: 900 calc(var(--u) * 2.7) / 1 var(--gothic);
+  white-space: nowrap;
+  overflow: hidden;
+  box-shadow: 0 -0.2em 1em #0008;
+  animation: panel-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes panel-rise {
+  0% { transform: translateY(100%); }
+}
+.hud .strip em {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: 0 0.9em;
+  background: #e0261c;
+  color: #fff;
+  font-style: normal;
+}
+.hud .strip b {
+  font-size: 1.5em;
+}
+.hud .strip small {
+  font-size: 0.72em;
+}
+.hud .strip u {
+  margin-left: auto;
+  margin-right: 1.8em;
+  padding: 0.5em 1em;
+  border-radius: 0.3em;
+  background: #e0261c;
+  color: #fff;
+  text-decoration: none;
+  animation: panel-blink 0.9s steps(2) infinite;
+}
+/* Three pixels, and it moves. */
+.hud .strip i {
+  position: absolute;
+  right: 0.55em;
+  top: 0.35em;
+  font: 400 calc(var(--u) * 0.95) / 1 sans-serif;
+  color: #0008;
+}
+.hud .strip .more i {
+  right: 2.3em;
+  top: 4.4em;
+}
+.hud .strip .thanks em {
+  background: #3b8a5c;
+}
+@media (max-aspect-ratio: 13/10) {
+  .hud .strip .tape { gap: 0.6em; font-size: calc(var(--u) * 2); }
+  .hud .strip u { display: none; }
+}
+/* What is being said goes on above it. */
+.hud:has(.strip) .talk {
+  margin-bottom: calc(var(--u) * 7);
+}
+
+/* What the choir is singing, for those who watch with the sound off */
+.hud .choir div {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  transform: translateX(-50%);
+  padding: 0.35em 1.1em 0.4em;
+  border-radius: 99em;
+  background: #0b0914a8;
+  color: #fff6dc;
+  font: 700 calc(var(--u) * 3) / 1.3 "Hiragino Mincho ProN", "Yu Mincho", serif;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  animation: panel-pop 0.25s;
+  --rest: translateX(-50%);
+}
+.hud .choir i {
+  margin-right: 0.4em;
+  font-style: normal;
+  color: #ffd27a;
+}
+.hud .choir small {
+  font-size: 0.62em;
+}
+.hud .choir .low {
+  opacity: 0.62;
+  font-size: calc(var(--u) * 2);
+}
+.hud .choir .full {
+  font-size: calc(var(--u) * 5.4);
+  background: #7a1620e6;
+}
+
+/* A short guide to the pebble */
+.hud .panel.manual {
+  background: #0a122099;
+}
+.hud .manual .book {
+  --rest: translate(-50%, -50%);
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: calc(var(--u) * 84);
+  max-width: 92%;
+  transform: var(--rest);
+  color: #1d2228;
+  background: #f7f4ea;
+  text-shadow: none;
+  font: 500 calc(var(--u) * 2.35) / 1.75 var(--gothic);
+  box-shadow: 0 1em 3em #000b;
+  animation: panel-pop 0.2s;
+}
+.hud .manual .top {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3em 1em;
+  background: #2b5d8a;
+  color: #fff;
+  font-weight: 700;
+}
+.hud .manual i {
+  font-style: normal;
+}
+.hud .manual h4 {
+  margin: 0;
+  font: 900 1.7em / 1.4 var(--gothic);
+}
+.hud .manual .leaf {
+  padding: 0.6em 1.2em 0.2em;
+  min-height: 11.5em;
+}
+.hud .manual .two {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  gap: 1.2em;
+  align-items: center;
+}
+.hud .manual .two svg {
+  width: 100%;
+}
+.hud .manual p {
+  margin: 0;
+}
+.hud .manual .keys {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.2em 1.2em 0.8em;
+}
+.hud .manual u {
+  padding: 0.15em 1.1em;
+  border-radius: 0.3em;
+  background: #2b5d8a;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.hud .manual .skip {
+  background: #0000;
+  color: #7b828a;
+  font-weight: 500;
+  font-size: 0.8em;
+}
+.hud .manual .sure {
+  --rest: translate(-50%, -50%);
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 62%;
+  padding: 0.8em 1em 1em;
+  transform: var(--rest);
+  text-align: center;
+  background: #fff;
+  box-shadow: 0 0 0 0.14em #c0392b, 0 0.6em 2em #0008;
+  animation: panel-pop 0.18s;
+}
+.hud .manual .sure b {
+  font-size: 1.2em;
+}
+.hud .manual .sure small {
+  display: block;
+  font-size: 0.8em;
+  color: #7b828a;
+}
+.hud .manual .sure div {
+  display: flex;
+  justify-content: center;
+  gap: 1.4em;
+  margin-top: 0.5em;
+}
+.hud .manual .sure u + u {
+  background: #9aa3ab;
+}
+
+/* It is thinking */
+.hud .think div {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.55em 1.3em;
+  border-radius: 99em;
+  transform: translateX(-50%);
+  background: #07101ae6;
+  color: #dff3ff;
+  font: 600 calc(var(--u) * 2.9) / 1.3 var(--gothic);
+  white-space: nowrap;
+  --rest: translateX(-50%);
+  animation: panel-pop 0.2s;
+}
+.hud .think i {
+  width: 0.95em;
+  height: 0.95em;
+  border: 0.17em solid #6fd0ff55;
+  border-top-color: #6fd0ff;
+  border-radius: 50%;
+  animation: panel-spin 0.9s linear infinite;
+}
+@keyframes panel-spin {
+  to { transform: rotate(1turn); }
+}
+.hud .think.done i {
+  border-color: #7be0a4;
+  animation: none;
+}
+
+/* How much they have left in them */
+.hud .panel.stamina {
+  inset: 21% auto auto 2.6%;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font: 800 calc(var(--u) * 2.3) / 1 var(--gothic);
+}
+.hud .stamina i {
+  width: 9em;
+  height: 0.62em;
+  border-radius: 1em;
+  background: #0009;
+  box-shadow: 0 0 0 calc(var(--u) * 0.2) #fff9;
+  overflow: hidden;
+}
+.hud .stamina s {
+  display: block;
+  width: 34%;
+  height: 100%;
+  background: linear-gradient(#a8f05a, #4fae1e);
+}
+/* And what can be done about it */
+.hud .panel.tired {
+  inset: 0;
+  text-shadow: none;
+}
+.hud .tired .card {
+  position: absolute;
+  left: 50%;
+  top: 4.5%;
+  transform: translateX(-50%);
+  padding: 0.6em 1.5em 0.8em;
+  border-radius: 0.6em;
+  background: #17120ff0;
+  box-shadow: 0 0 0 calc(var(--u) * 0.35) #e0b050, 0 0.6em 2em #000a;
+  color: #fff;
+  font: 800 calc(var(--u) * 1.75) / 1.3 var(--gothic);
+  text-align: center;
+  white-space: nowrap;
+  animation: panel-note 0.3s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.hud .tired h4 { margin: 0; font-size: 1.15em; }
+.hud .tired p { margin: 0.1em 0 0.4em; font-size: 1.6em; font-weight: 900; color: #ffd36a; font-variant-numeric: tabular-nums; }
+.hud .tired .ways { display: flex; justify-content: center; gap: 0.7em; }
+.hud .tired .ways span { padding: 0.35em 1em; border-radius: 0.4em; background: #e0261c; }
+.hud .tired .ways .on { background: #4a433c; }
+
+/* There is no going back */
+.hud .panel.route {
+  inset: auto auto 17% 50%;
+  transform: translateX(-50%);
+  padding: 0.3em 1.4em 0.4em;
+  border-radius: 9em;
+  background: linear-gradient(90deg, #ff5f93, #ff9dbf);
+  box-shadow: 0 0 0 calc(var(--u) * 0.3) #fff, 0 0.3em 1.2em #0008;
+  color: #fff;
+  text-shadow: none;
+  font: 800 calc(var(--u) * 3) / 1.4 var(--round);
+  white-space: nowrap;
+}
+.hud .route b { font-size: 1.35em; }
+
+/* Whatever is drawn across the whole picture, on the glass as on the photograph */
+.hud .panel.written {
+  inset: 0;
+}
+.hud .written canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: panel-note 0.25s ease-out;
+}
+
+/* Ten at a time */
+.hud .panel.lots {
+  --w: calc(var(--u) * 10.6);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 4.5%;
+  color: #fff;
+  text-shadow: 0 0.1em 0.3em #000a;
+}
+.hud .lots .sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0000 34%, #140a33d9 64%, #1b0b45);
+}
+.hud .lots h4 {
+  position: relative;
+  margin: 0;
+  font: 900 calc(var(--u) * 4.4) / 1.2 var(--gothic);
+  letter-spacing: 0.08em;
+  background: linear-gradient(#fff7c9, #ffc93c 55%, #ff8a2a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0.06em 0 #6a1d08);
+}
+.hud .lots .odds {
+  position: relative;
+  margin: 0.1em 0 0.7em;
+  font: 700 calc(var(--u) * 1.6) / 1.3 var(--gothic);
+  opacity: 0.85;
+}
+.hud .lots .rows {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, var(--w));
+  gap: calc(var(--u) * 1);
+}
+.hud .lots .lot {
+  position: relative;
+  height: calc(var(--w) * 1.12);
+  border-radius: calc(var(--u) * 1);
+  background: #3a2a7a;
+  overflow: hidden;
+  box-shadow: 0 0 0 calc(var(--u) * 0.25) #8f79e8, 0 0.4em 1em #0008;
+}
+.hud .lots .back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 900 calc(var(--w) * 0.5) / 1 "Hiragino Mincho ProN", "Yu Mincho", serif;
+  color: #b9a8ff;
+  background: repeating-conic-gradient(#46349466 0 12deg, #0000 12deg 24deg), #3a2a7a;
+}
+.hud .lots .front {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: radial-gradient(#fbf3dc, #cbbb94);
+  color: #3a2a1a;
+  text-align: center;
+  text-shadow: none;
+}
+.hud .lots .front img {
+  position: absolute;
+  z-index: 0;
+  inset: 0 auto auto 14%;
+  transform: none;
+  width: 72%;
+  aspect-ratio: 1;
+}
+.hud .lots .front b {
+  position: absolute;
+  inset: auto 0 20%;
+  font: 900 calc(var(--u) * 1.8) / 1.1 var(--gothic);
+}
+.hud .lots .front u {
+  position: absolute;
+  inset: auto 0 6%;
+  font: 900 calc(var(--u) * 1.25) / 1.1 var(--gothic);
+  text-decoration: none;
+  color: #8b7a5a;
+}
+.hud .lots .s2 .front { background: radial-gradient(#eef8ff, #8fb6d8); }
+.hud .lots .s2 .front u { color: #2d6aa3; }
+.hud .lots .s5 .front { background: radial-gradient(#fffbe0, #ffd34d 60%, #ff9a2e); }
+.hud .lots .s5 .front u { color: #c22a10; }
+.hud .lots .open { animation: panel-flip 0.22s; }
+.hud .lots .open .front { visibility: visible; }
+.hud .lots .open .back { visibility: hidden; }
+.hud .lots .shake { animation: panel-shake 0.09s 14 alternate; box-shadow: 0 0 0 calc(var(--u) * 0.35) #ffe48a, 0 0 2.5em #ffd25a; }
+.hud .lots .shake.open {
+  z-index: 1;
+  animation: panel-prize 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.hud .lots.won .sky { background: repeating-conic-gradient(from 0deg at 50% 62%, #ffd45a40 0 6deg, #0000 6deg 12deg), linear-gradient(#0000 26%, #4a1a08e6 62%, #6a2408); }
+@keyframes panel-flip { 0% { transform: scaleX(0.05); } }
+@keyframes panel-shake { from { transform: translateX(-3%) rotate(-2deg); } to { transform: translateX(3%) rotate(2deg); } }
+@keyframes panel-prize { 0% { transform: scaleX(0.05); } 100% { transform: scale(1.32) translate(-9%, -9%); } }
+
+/* And what it comes to */
+.hud .panel.bill {
+  --rest: translate(-50%, -50%) rotate(-2deg);
+  inset: 47% auto auto 50%;
+  width: calc(var(--u) * 40);
+  max-width: 88%;
+  padding: 1em 1em 1.3em;
+  transform: var(--rest);
+  background: #fffaf0;
+  color: #2a1d16;
+  text-align: center;
+  text-shadow: none;
+  font: 700 calc(var(--u) * 2.2) / 1.4 var(--gothic);
+  box-shadow: 0 0.8em 3em #000c;
+  animation: panel-pop 0.22s;
+}
+.hud .bill h5 { margin: 0; padding-bottom: 0.3em; border-bottom: 0.12em solid #2a1d16; font-size: 1.15em; letter-spacing: 0.5em; text-indent: 0.5em; }
+.hud .bill p { margin: 0.6em 0 0; }
+.hud .bill div { font-size: 1.7em; font-weight: 900; }
+.hud .bill div b { font-size: 2.2em; line-height: 1.15; color: #d0241a; }
+.hud .bill u { display: inline-block; margin-top: 0.5em; padding: 0.35em 2.4em; border-radius: 9em; background: #1fa35a; color: #fff; text-decoration: none; }
+.hud .bill u.done { background: #7d8a80; }
+
+/* Live, from in front of the curtain */
+.hud .panel.telop {
+  inset: calc(11.5% + env(safe-area-inset-top)) auto auto 3.2%;
+  display: grid;
+  text-shadow: none;
+  grid-template-columns: auto auto;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  color: #fff;
+  line-height: 1;
+  animation: panel-note 0.35s ease-out;
+}
+.hud .telop.off {
+  display: none;
+}
+.hud .telop i {
+  grid-column: 1 / 3;
+  justify-self: start;
+  margin-bottom: 0.4em;
+  padding: 0.28em 0.6em;
+  background: #c4201a;
+  font-style: normal;
+  font-weight: 700;
+  font-size: calc(var(--u) * 2);
+}
+.hud .telop b {
+  padding: 0.5em 0.7em;
+  background: #0d2a63e6;
+  font-weight: 900;
+  font-size: calc(var(--u) * 2.6);
+}
+.hud .telop span {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 0.9em;
+  background: #fffffff0;
+  color: #0d2a63;
+  font-weight: 700;
+  font-size: calc(var(--u) * 2.1);
+}

@@ -452,6 +452,11 @@ figure span b {
 .intro p {
   word-break: auto-phrase; /* between words, where the browser knows how */
 }
+.verdict h2,
+figure span {
+  word-break: keep-all; /* a long title turns over at its 、 and 。 */
+  overflow-wrap: anywhere;
+}
 /* The marks, one line to a job. */
 table {
   border-collapse: collapse;

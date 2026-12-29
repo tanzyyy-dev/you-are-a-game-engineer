@@ -1,5 +1,5 @@
 // 台本 × GOMA 2. It asked everybody what they would like to say, and nobody wished to be any trouble.
-import { fixed, move } from "../camera";
+import { move } from "../camera";
 import { looks } from "../face";
 import type { Gag } from "../gag";
 import { poses } from "../moves";

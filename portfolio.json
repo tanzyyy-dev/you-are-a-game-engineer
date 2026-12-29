@@ -48,16 +48,20 @@
   "releasedAt": "2026-12-29",
   "release": {
     "source": "manual",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "updatedAt": "2026-12-29",
     "notes": [
       {
-        "ja": "公開しました。六つの工程を十の架空モデルに任せ、約6分の3Dデモを鑑賞できます。",
-        "en": "First public version: hand six jobs to ten fictional models and watch a 3D demo of about six minutes."
+        "ja": "担当の癖で起きる笑いが、七十二そろいました。誰に任せ、どの Effort で頼むかで、出る笑いが変わります。",
+        "en": "All seventy-two gags caused by the makers' habits are in. Which ones you get depends on whom you ask, and at what Effort."
       },
       {
-        "ja": "担当の癖で崩れる二十四の見せ場と、三つの大トリを収録しました。",
-        "en": "Includes twenty-four scenes bent by the habits of whoever made them, and three special finales."
+        "ja": "最後に水の中から現れるものが、十人の担当すべてで変わるようになりました。",
+        "en": "All ten makers now have a finale of their own rising out of the water."
+      },
+      {
+        "ja": "詰めこみすぎた納品物は、途中で上映中止になって謝罪会見が始まるか、幕が開かなくなります。",
+        "en": "Cram in too much and the film is called off half-way for a press apology, or the curtain never opens at all."
       }
     ]
   },

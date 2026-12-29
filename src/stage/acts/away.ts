@@ -10,7 +10,7 @@ import { valley as place } from "./places";
 
 const ROAD = 46;
 /** The road is a circle; u is the angle along it. */
-const way = (u: number, at: T.Vector3) => {
+export const way = (u: number, at: T.Vector3) => {
   at.set(Math.sin(u) * ROAD, 0.6 * Math.sin(u * 5), Math.cos(u) * ROAD);
   return u + Math.PI / 2;
 };
@@ -89,6 +89,12 @@ function survey(s: Stage) {
   };
 }
 
+/** The valley as the road runs through it, for whoever else has business there. */
+export function meadow(s: Stage, thick = 1) {
+  survey(s);
+  return plant(s, thick);
+}
+
 export function* away(s: Stage): Script {
   const ninja = s.cast.ninja,
     hime = s.cast.princess;
@@ -98,8 +104,7 @@ export function* away(s: Stage): Script {
   yield* s.enter(place);
   s.eye.box = undefined;
   if (s.node.shade) s.node.shade.visible = false;
-  survey(s);
-  const grass = plant(s);
+  const grass = meadow(s);
   s.hud.film(true);
   s.hud.boss(null);
   s.sound.bed("river", 0);
@@ -148,54 +153,8 @@ export function* away(s: Stage): Script {
     grass.uniforms.uPush.value.w = push;
   });
 
-  yield* s.beat("away.seat", undefined, { hop });
+  yield* s.beat("away.seat", undefined, { hop, grass, reseat });
 
-  // --- it comes down out of the moon
-  const low = V(Math.sin(0.3) * 36.5, 0, Math.cos(0.3) * 36.5);
-  low.y = ground(36.5, 0.3) + 0.75;
-  hop.place(-0.12);
-  Object.assign(beast.want, { fly: 1, pitch: 0.3, spread: 0.8 });
-  Object.assign(beast.now, beast.want);
-  s.eye.cut((q, t) => {
-    q.at.copy(low);
-    way(0.36, q.to);
-    q.to.y += lerp(9, 3.4, smoothstep(t, 0.2, 1.2));
-    q.fov = 52;
-  });
-  s.run(s.fade(1, 0.25));
-  yield* s.tween(0.95, (k) => {
-    hop.at = lerp(-0.16, 0.34, k);
-    toad.yaw = way(hop.at, toad.pos);
-    toad.pos.y += 13 * (1 - k * k);
-  }, "line");
-  Object.assign(beast.want, { fly: 0, sink: 1, spread: 0, pitch: 0.05 });
-  beast.speed = 32;
-  beast.jolt(-6);
-  s.sound.play("heavy", 1, toad.pos, { rate: 0.55 });
-  s.sound.play("drum", 0.8, undefined, { rate: 0.55 });
-  hop.landed(toad.pos, 1);
-  yield 0.5;
-  yield* hop.leap(0.72, 6, 1.0, 0.3);
-
-  // --- PLAY: a horse would have been quicker to explain
-  s.hud.film(false);
-  s.hud.goal("姫を里へ送り届けよ");
-  s.hud.place(0, "月下の街道");
-  s.say("ride", hime);
-  hop.place(-1.66);
-  s.eye.cut(follow(toad, { back: 9.2, up: 4.4, look: 2.7, ahead: 6, fov: 58, lag: 6, swing: 3.5 }));
-  for (let i = 0; i < 3; i++) {
-    s.hud.ask("跳", i ? "跳べ" : "大蝦蟇・跳躍", 0.32);
-    s.run(s.after(0.3, () => s.hud.press(["良し", "見事", "極"][i])));
-    yield* hop.leap(hop.at + [0.2, 0.24, 0.34][i], [2.6, 3.4, 6.2][i], [0.78, 0.9, 1.25][i], 0.34);
-  }
-
-  // --- a girl who has been looking at one wall for a long time
-  s.hud.film(true);
-  s.hud.goal("");
-  reseat(1);
-  hop.place(0.12);
-  let ride: Job | undefined = s.run(hop.along(0.12, 1.25, 1.05, 0.12));
   const aside = (at: [number, number, number], to: [number, number, number], fov: number, o: { creep?: [number, number, number]; blur?: number } = {}): Rig => {
     const p = V();
     let ready = false;
@@ -218,6 +177,59 @@ export function* away(s: Stage): Script {
       q.blur = o.blur ?? 0;
     };
   };
+  let ride: Job | undefined;
+  const kit = { hop, aside, reseat, rest: () => s.stop(ride) };
+
+  yield* s.beat("away.fall", function* () {
+    // --- it comes down out of the moon
+    const low = V(Math.sin(0.3) * 36.5, 0, Math.cos(0.3) * 36.5);
+    low.y = ground(36.5, 0.3) + 0.75;
+    hop.place(-0.12);
+    Object.assign(beast.want, { fly: 1, pitch: 0.3, spread: 0.8 });
+    Object.assign(beast.now, beast.want);
+    s.eye.cut((q, t) => {
+      q.at.copy(low);
+      way(0.36, q.to);
+      q.to.y += lerp(9, 3.4, smoothstep(t, 0.2, 1.2));
+      q.fov = 52;
+    });
+    s.run(s.fade(1, 0.25));
+    yield* s.tween(0.95, (k) => {
+      hop.at = lerp(-0.16, 0.34, k);
+      toad.yaw = way(hop.at, toad.pos);
+      toad.pos.y += 13 * (1 - k * k);
+    }, "line");
+    Object.assign(beast.want, { fly: 0, sink: 1, spread: 0, pitch: 0.05 });
+    beast.speed = 32;
+    beast.jolt(-6);
+    s.sound.play("heavy", 1, toad.pos, { rate: 0.55 });
+    s.sound.play("drum", 0.8, undefined, { rate: 0.55 });
+    hop.landed?.(toad.pos, 1);
+    yield 0.5;
+    yield* hop.leap(0.72, 6, 1.0, 0.3);
+  }, kit);
+
+  yield* s.beat("away.play", function* () {
+    // --- PLAY: a horse would have been quicker to explain
+    s.hud.film(false);
+    s.hud.goal("姫を里へ送り届けよ");
+    s.hud.place(0, "月下の街道");
+    s.say("ride", hime);
+    hop.place(-1.66);
+    s.eye.cut(follow(toad, { back: 9.2, up: 4.4, look: 2.7, ahead: 6, fov: 58, lag: 6, swing: 3.5 }));
+    for (let i = 0; i < 3; i++) {
+      s.hud.ask("跳", i ? "跳べ" : "大蝦蟇・跳躍", 0.32);
+      s.run(s.after(0.3, () => s.hud.press(["良し", "見事", "極"][i])));
+      yield* hop.leap(hop.at + [0.2, 0.24, 0.34][i], [2.6, 3.4, 6.2][i], [0.78, 0.9, 1.25][i], 0.34);
+    }
+  }, kit);
+
+  // --- a girl who has been looking at one wall for a long time
+  s.hud.film(true);
+  s.hud.goal("");
+  reseat(1);
+  hop.place(0.12);
+  ride = s.run(hop.along(0.12, 1.25, 1.05, 0.12));
   yield* s.beat("away.talk", function* () {
     ninja.feel("calm", 60);
     hime.feel({ ...looks.alert, wet: 0.5, iris: 1.15 }, 60);
@@ -274,44 +286,47 @@ export function* away(s: Stage): Script {
     s.sound.play("croak", 0.7, toad.pos, { rate: 1.05 });
     yield 0.95;
     beast.look = { x: 0, y: 0 };
-  }, { hop, aside, reseat, rest: () => s.stop(ride) });
+  }, kit);
 
-  // --- until next time
-  s.stop(ride);
-  hime.layer("lean", null, 99);
-  hime.feel("joy", 60);
-  reseat();
-  hop.place(-1.74);
-  s.subject = toad;
-  const eye = V();
-  way(-1.6, eye);
-  eye.y = 1.3;
-  eye.x += 0.9;
-  let climb = 0;
-  s.eye.cut((q, t) => {
-    q.at.copy(eye);
-    q.at.y += 0.1 * t;
-    way(-0.93, q.to);
-    q.to.y = lerp(4.2, 8.6, climb);
-    q.fov = lerp(48, 38, climb);
-  });
-  s.run(s.after(1.9, () => s.run(s.tween(3.2, (k) => (climb = k)))));
-  yield* hop.leap(-1.46, 4.4, 1.05, 0.22);
-  yield* hop.leap(-1.24, 3.2, 0.95, 0.2);
-  yield* hop.leap(-1.0, 2.6, 0.9, 0.2);
-  // Clear of the gate, and once more for the moon's sake.
-  s.run(s.tween(1.2, (k) => (s.near = 1 - 0.85 * k)));
-  s.sound.play("croak", 0.6, toad.pos, { rate: 0.7 });
-  s.run(hop.leap(-0.46, 15, 2.5, 0.42));
-  yield 1.35;
-  s.slow(0.17, 4.2);
-  yield* s.pause(0.45);
-  s.sound.play("drum", 0.9, undefined, { rate: 0.75 });
-  s.hud.clear("任務完了", "姫、無事に里へ");
-  yield* s.pause(1.2);
-  s.snap("月夜");
-  yield* s.pause(3.7);
-  yield* s.fade(0, 1.4);
-  s.hud.clear(null);
+  yield* s.beat("away.last", function* () {
+    // --- until next time
+    s.stop(ride);
+    hime.layer("lean", null, 99);
+    hime.feel("joy", 60);
+    reseat();
+    hop.place(-1.74);
+    s.subject = toad;
+    const eye = V();
+    way(-1.6, eye);
+    eye.y = 1.3;
+    eye.x += 0.9;
+    let climb = 0;
+    s.eye.cut((q, t) => {
+      q.at.copy(eye);
+      q.at.y += 0.1 * t;
+      way(-0.93, q.to);
+      q.to.y = lerp(4.2, 8.6, climb);
+      q.fov = lerp(48, 38, climb);
+    });
+    s.run(s.after(1.9, () => s.run(s.tween(3.2, (k) => (climb = k)))));
+    yield* hop.leap(-1.46, 4.4, 1.05, 0.22);
+    yield* hop.leap(-1.24, 3.2, 0.95, 0.2);
+    yield* hop.leap(-1.0, 2.6, 0.9, 0.2);
+    // Clear of the gate, and once more for the moon's sake.
+    s.run(s.tween(1.2, (k) => (s.near = 1 - 0.85 * k)));
+    s.sound.play("croak", 0.6, toad.pos, { rate: 0.7 });
+    s.run(hop.leap(-0.46, 15, 2.5, 0.42));
+    yield 1.35;
+    s.slow(0.17, 4.2);
+    yield* s.pause(0.45);
+    s.sound.play("drum", 0.9, undefined, { rate: 0.75 });
+    s.hud.clear("任務完了", "姫、無事に里へ");
+    yield* s.pause(1.2);
+    s.snap("月夜");
+    yield* s.pause(3.7);
+    yield* s.fade(0, 1.4);
+    s.hud.clear(null);
+  }, kit);
+
   for (const a of [ninja, hime]) (a.layer("jog", null, 99), (a.mount = undefined));
 }

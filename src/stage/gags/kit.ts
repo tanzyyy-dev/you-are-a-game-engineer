@@ -4,6 +4,7 @@ import * as T from "three";
 import { R } from "../acts/kit";
 import type { Actor } from "../actor";
 import type { Rig } from "../camera";
+import type { Script } from "../clock";
 import type { Stage } from "../stage";
 import { book, spare } from "../needs";
 import "./gags.css";
@@ -116,4 +117,38 @@ export function pointer(on: HTMLElement) {
       e.classList.add("press");
     },
   };
+}
+
+/** Takes something out of a baked room: every triangle that lies wholly inside the box. */
+export function prune(s: Stage, from: [number, number, number], to: [number, number, number], only?: string) {
+  const inside = new T.Box3(new T.Vector3(...from), new T.Vector3(...to)),
+    v = new T.Vector3();
+  s.room?.root.traverse((o) => {
+    const m = o as T.Mesh;
+    if (!m.isMesh || (only && (m.material as T.Material).name !== only)) return;
+    const { index, attributes } = m.geometry;
+    if (!index) return;
+    m.updateWorldMatrix(true, false);
+    const p = attributes.position,
+      gone = new Uint8Array(p.count);
+    let any = false;
+    for (let i = 0; i < p.count; i++) if (inside.containsPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld))) any = !!(gone[i] = 1);
+    if (!any) return;
+    const a = index.array;
+    for (let i = 0; i < a.length; i += 3) if (gone[a[i]] && gone[a[i + 1]] && gone[a[i + 2]]) a[i + 1] = a[i + 2] = a[i];
+    index.needsUpdate = true;
+  });
+}
+
+/** Whoever has ended up on the wheel is a long way off. Nearer, then, for as long as he is interesting. */
+export function* watchWheel(s: Stage, play: () => Script, time = 1.7): Script {
+  const back = borrow(s, (q, t) => {
+    q.at.set(0.5 + 0.03 * t, 0.3, 12.3 - 0.05 * t);
+    q.to.set(3.2, -0.42 - 0.12 * t, 9.8 + 0.05 * t);
+    q.fov = 40;
+  });
+  const j = s.run(play());
+  yield time;
+  back();
+  yield () => j.done;
 }

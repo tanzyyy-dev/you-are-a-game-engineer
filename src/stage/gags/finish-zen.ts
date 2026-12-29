@@ -1,4 +1,5 @@
 // 仕上げ × ZEN 108. The most beautiful moment of the film. It has only been checked four times.
+import { Euler } from "three";
 import { face, fixed } from "../camera";
 import type { Script } from "../clock";
 import { looks } from "../face";
@@ -7,7 +8,7 @@ import { poses } from "../moves";
 import type { Part } from "../puppet";
 import type { Stage } from "../stage";
 import { V } from "../acts/kit";
-import { gothic } from "./kit";
+import { gothic, pointer } from "./kit";
 
 const me = { job: "finish", maker: "ZEN" } as const;
 const { sin, cos, PI } = Math;
@@ -78,7 +79,152 @@ const high: Part = { ...fists, y: 0.02, az: 0.2, bz: -0.2, bp: 0.6, pitch: -0.12
 /** Cross-legged, chin in hand. */
 const waiting: Part = { ...fists, y: -0.46, z: -0.05, ax: 0.12, az: 0.3, ay: 0.02, aw: 0.9, bx: 0.12, bz: 0.28, by: 0.02, bw: 0.9, bend: 0.16, nod: 0.12, tilt: 0.26, turn: -0.12, lo: 0.5, lu: -0.6, lf: 0.5, ro: 0.72, ru: -0.4, rf: 0.42 };
 
+type Leaf = [no: string, title: string, body: string];
+const manual: Leaf[] = [
+  ["1", "小石とは", "小石（こいし）とは、小さい石のことである。大きいものは、石という。どこからが大きいかについては、四十一頁から八十八頁までを見よ。"],
+  ["2", "小石の心得", "一、投げる前に、よく見る。<br>一、投げる前に、よく考える。<br>一、考えたことを、よく考える。"],
+];
+/** One of them. */
+const pebble = `<svg viewBox="0 0 120 84"><ellipse cx="62" cy="70" rx="44" ry="7" fill="#0003"/><path d="M20 56c-4-16 9-37 32-42 22-5 46 7 49 25 3 17-12 28-38 29-23 1-39 0-43-12z" fill="#9aa0a6" stroke="#4b5157" stroke-width="3"/><path d="M34 40c5-9 14-15 25-16" fill="none" stroke="#fff9" stroke-width="5" stroke-linecap="round"/><g stroke="#c0392b" stroke-width="1.600" fill="none"><path d="M20 10v66M101 10v66M24 14h74"/><path d="M24 14l6-3v6zM98 14l-6-3v6z" fill="#c0392b"/></g></svg>`;
+/** A page of it, for the photograph. */
+const page = (g: CanvasRenderingContext2D, w: number, h: number) => {
+  const u = h / 100,
+    W = 92 * u,
+    H = 62 * u,
+    x = (w - W) / 2,
+    y = 12 * u;
+  g.fillStyle = "#f7f4ea";
+  g.fillRect(x, y, W, H);
+  g.fillStyle = "#2b5d8a";
+  g.fillRect(x, y, W, 10 * u);
+  g.textBaseline = "middle";
+  g.textAlign = "left";
+  g.fillStyle = "#fff";
+  g.font = `800 ${5 * u}px ${gothic}`;
+  g.fillText("はじめての小石", x + 4 * u, y + 5.2 * u);
+  g.textAlign = "right";
+  g.fillText("1／120頁", x + W - 4 * u, y + 5.2 * u);
+  g.textAlign = "left";
+  g.fillStyle = "#1d2228";
+  g.font = `900 ${10 * u}px ${gothic}`;
+  g.fillText("小石とは", x + 6 * u, y + 21 * u);
+  g.font = `500 ${5.4 * u}px ${gothic}`;
+  ["小石（こいし）とは、", "小さい石のことである。", "大きいものは、石という。"].forEach((t, i) => g.fillText(t, x + 6 * u, y + (34 + 9 * i) * u));
+};
+const thought = (text: string) => (g: CanvasRenderingContext2D, w: number, h: number) => {
+  const u = h / 100;
+  g.font = `700 ${6 * u}px ${gothic}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = "#07101ae0";
+  g.fillRect(w / 2 - 38 * u, 78 * u, 76 * u, 12 * u);
+  g.fillStyle = "#dff3ff";
+  g.fillText(text, w / 2, 84.4 * u);
+};
+
 export const finishZen: Gag[] = [
+  {
+    ...me,
+    size: 1,
+    audio: ["blip", "refuse", "accept", "attention"],
+    beats: {
+      // He has picked up a tool. It is as well to be sure that he knows how to use it.
+      *"corridor.stone"(s, play) {
+        yield* play();
+        const brake = s.slow(0.0004, 99),
+          { sound } = s,
+          leaf = ([, title, body]: Leaf) => `<h4>${title}</h4><div class="two">${pebble}<p>${body}</p></div>`,
+          e = s.hud.panel("manual", `<div class="book"><div class="top"><b>はじめての小石</b><span><i>1</i>／120頁</span></div><div class="leaf">${leaf(manual[0])}</div><div class="keys"><u class="skip">とばす</u><u class="next">次へ ▶</u></div></div>`),
+          q = (x: string) => e.querySelector<HTMLElement>(x)!,
+          click = (n: string, rate = 1) => sound.play(n, 0.6, undefined, { vary: 0, wet: 0, rate });
+        sound.haze(1);
+        click("attention", 1.2);
+        const hand = pointer(q(".book"));
+        hand.at(82, 118);
+        yield* s.pause(1.5);
+        s.snap("小石とは（1／120頁）", me, page);
+        hand.to(q(".next"));
+        yield* s.pause(0.65);
+        hand.press();
+        click("blip");
+        q(".leaf").innerHTML = leaf(manual[1]);
+        q(".top i").textContent = "2";
+        yield* s.pause(1.35);
+        // On the whole, he feels, he has the idea.
+        hand.to(q(".skip"));
+        yield* s.pause(0.7);
+        hand.press();
+        click("refuse");
+        const ask = document.createElement("div");
+        ask.className = "sure";
+        ask.innerHTML = `<b>本当に、とばしますか？</b><small>（1／40頁）</small><div><u class="yes">とばす</u><u>考える</u></div>`;
+        q(".book").append(ask);
+        yield* s.pause(0.95);
+        hand.to(q(".yes"));
+        yield* s.pause(0.6);
+        hand.press();
+        click("accept");
+        yield* s.pause(0.3);
+        e.gone();
+        sound.haze(0);
+        brake.until = 0;
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    outer: ["corridor.burst"],
+    audio: ["blip", "accept", "puni"],
+    beats: {
+      // It would like to go over it once more before anything irreversible happens.
+      *"corridor.burst"(s, play, { trap }) {
+        const { spots, poles } = trap,
+          { sound } = s,
+          brake = s.slow(0.0004, 99),
+          note = s.hud.panel("think", `<div><i></i><span>考えています……</span></div>`),
+          say = (t: string) => (note.querySelector("span")!.textContent = t);
+        sound.haze(1);
+        sound.level(0, 0.1);
+        yield* s.pause(1.1);
+        // One of them comes to see what is keeping it.
+        const near = 4,
+          p = V(),
+          q = spots[near].q.clone(),
+          one = V(1, 1, 1);
+        /** How far out of the floor, and which way it is bending over to see. */
+        const peep = (up: number, lean: number, turn = 0) => {
+          q.setFromEuler(new Euler(0.4 * lean, turn, lean));
+          p.set(0, up - 2.04, 0).applyQuaternion(q).add(V(0.235, 0, 10.98));
+          poles.put(near, p, q, one);
+        };
+        sound.play("wood", 0.4, p, { rate: 1.4 });
+        yield* s.real.tween(0.4, (k) => peep(1.02 * k, 0), "over");
+        yield* s.pause(0.35);
+        say("考えなおしています……");
+        sound.play("blip", 0.3, undefined, { vary: 0, wet: 0 });
+        yield* s.real.tween(0.3, (k) => peep(1.02, 0.2 * k, 0.9 * k));
+        yield* s.pause(0.4);
+        s.snap("考えています……", me, thought("考えています……"));
+        yield* s.real.tween(0.42, (k) => peep(1.02, 0.2 - 0.42 * k, 0.9 - 1.9 * k));
+        yield* s.pause(0.45);
+        // Not yet, apparently. It says nothing, and goes.
+        yield* s.real.tween(0.22, (k) => peep(1.02 + 0.05 * k, -0.22 * (1 - k), k - 1));
+        yield* s.real.tween(0.3, (k) => peep(1.07 * (1 - k) - 0.02, 0), "in");
+        sound.play("puni", 0.25, p, { rate: 1.5 });
+        yield* s.pause(0.7);
+        note.classList.add("done");
+        say("考えが、まとまりました。");
+        sound.play("accept", 0.7, undefined, { vary: 0, wet: 0 });
+        yield* s.pause(0.85);
+        note.gone();
+        sound.haze(0);
+        sound.level(0.25, 0.05);
+        brake.until = 0;
+        yield* play();
+      },
+    },
+  },
   {
     ...me,
     size: 3,

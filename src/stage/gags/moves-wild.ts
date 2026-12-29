@@ -1,5 +1,6 @@
 // 動き × WILD Free. Four legs, it had counted. Nobody had told it that two of them were arms.
 import * as T from "three";
+import { fixed } from "../camera";
 import { looks } from "../face";
 import type { Actor } from "../actor";
 import type { Script } from "../clock";
@@ -355,6 +356,77 @@ export const movesWild: Gag[] = [
             back();
           })(),
         );
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    audio: ["say_t_kora"],
+    beats: {
+      // It moved.
+      *"corridor.hush"(s, play) {
+        yield* play();
+        const { ninja, princess: hime } = s.cast;
+        s.hud.film(true);
+        s.eye.cut(fixed([0.62, 0.46, 12.5], [0.04, 0.52, 9.95], 38, { creep: [-0.03, 0, -0.08], blur: 0.1 }));
+        ninja.look([0.08, 0.02, 13.7]);
+        ninja.feel({ ...looks.alert, open: 1.25, iris: 1.35, mouth: 0.02 }, 40);
+        hime.play("demure", 0.1);
+        yield 0.55;
+        ninja.layer("cat", four({ y: -0.13, pitch: 1.24, bend: 0.22, nod: -1.3 }), 12);
+        s.sound.play("mat", 0.5, ninja.pos);
+        yield 0.35;
+        ninja.layer("wag", (t) => ({ roll: 0.15 * sin(t * 21), x: 0.04 * sin(t * 21), y: -0.03 }), 26);
+        yield 0.75;
+      },
+      *"corridor.burst"(s, play) {
+        const { ninja, princess: hime } = s.cast,
+          home = ninja.pos.clone(),
+          tail = strap(s),
+          neck = V(),
+          fist = V();
+        s.eye.cut(fixed([1.34, 0.72, 12.6], [-0.2, 0.56, 10.2], 52, { creep: [-0.03, 0, -0.04] }));
+        ninja.layer("wag", null, 40);
+        ninja.layer("cat", (t) => gallop.at((t / 0.3) % 1), 40);
+        s.sound.play("wood", 0.8, ninja.pos, { rate: 1.2 });
+        s.fx.dust(ninja.pos, 8, { spread: 0.8, dir: V(0, 0.2, -1.4) });
+        s.say("t_kora", hime);
+        hime.look(ninja);
+        hime.feel({ ...looks.strain, open: 1, mouth: 0.6 }, 40);
+        hime.play({ ...poses.tug, yaw: 0, pitch: -0.22, bend: -0.1, ro: 0.1, ru: 0.02, rf: 0.96, ri: 1, rr: 1, lo: 0.1, lu: -0.05, lf: 0.94, li: 1, lr: 1 }, 0.06);
+        s.add(tail);
+        // Held by the one end of him that was left behind.
+        const keep = () => {
+          ninja.p.where("chest", neck, 0, 0.2, -0.16);
+          hime.p.where("handR", fist, 0, 0, 0.05);
+          tail.position.copy(fist);
+          fist.subVectors(neck, fist);
+          tail.scale.set(1.2, fist.length(), 0.5);
+          tail.quaternion.setFromUnitVectors(V(0, -1, 0), fist.normalize());
+        };
+        s.each.add(keep);
+        yield* s.tween(0.3, (k) => (ninja.pos.z = home.z + 0.98 * k), "out");
+        s.sound.play("rope", 0.6, ninja.pos, { rate: 1.3 });
+        s.eye.kick(0.15);
+        // Going very fast, and getting nowhere.
+        for (let i = 0; i < 7; i++) {
+          s.sound.play("wood", 0.4, ninja.pos, { rate: 1.5, vary: 0.1 });
+          s.fx.dust(V(ninja.pos.x, 0.02, ninja.pos.z - 0.2), 2, { spread: 0.4, dir: V(0, 0.2, -1.2) });
+          ninja.pos.z = home.z + 0.98 + 0.03 * (i % 2);
+          if (i === 3) s.snap("これっ！", me);
+          yield 0.09;
+        }
+        hime.play({ ...poses.tug, yaw: 0, pitch: -0.42, bend: -0.2, ro: 0.1, ru: 0.1, rf: 0.7, ri: 1, rr: 1, lo: 0.1, lu: 0.05, lf: 0.7, li: 1, lr: 1 }, 0.05);
+        s.sound.play("silk", 0.7, ninja.pos, { rate: 0.8 });
+        ninja.layer("cat", four({ y: -0.2, pitch: 1.3, lo: 0.5, ro: 0.5, lf: 0.9, rf: 0.9 }), 30);
+        ninja.feel({ ...looks.shock, mouth: 0.2 }, 50);
+        yield* s.tween(0.17, (k) => (ninja.pos.z = home.z + 0.98 * (1 - k)), "in");
+        s.each.delete(keep);
+        tail.removeFromParent();
+        ninja.layer("cat", null, 60);
+        ninja.pos.copy(home);
+        yield* play();
       },
     },
   },

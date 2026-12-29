@@ -7,7 +7,7 @@ import { poses } from "../moves";
 import { ease } from "../moves";
 import type { Stage } from "../stage";
 import { V } from "../acts/kit";
-import { print, samples, slab } from "./kit";
+import { borrow, gothic, print, samples, slab } from "./kit";
 
 const me = { job: "house", maker: "NONO" } as const;
 const TIP = 2.04;
@@ -48,6 +48,55 @@ function notice(s: Stage, name: string, words: string[], small: string, art: (g:
     board.add(face);
   }
   return board;
+}
+/** Whether his sword has been exchanged for one that everybody can enjoy. */
+let toy = false;
+/** Inspected this spring. */
+function net(s: Stage) {
+  const map = s.paint("safety-net", 1024, 1024, (g) => {
+    g.clearRect(0, 0, 1024, 1024);
+    for (const [c, w] of [["#0a3f24", 13], ["#35c47a", 8]] as const) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      for (let i = 0; i <= 16; i++) {
+        const p = 6 + (i * 1012) / 16;
+        g.beginPath();
+        g.moveTo(p, 0);
+        g.lineTo(p, 1024);
+        g.moveTo(0, p);
+        g.lineTo(1024, p);
+        g.stroke();
+      }
+    }
+  });
+  const label = s.paint("safety-label", 1024, 200, (g) => {
+    g.fillStyle = "#f6f3ea";
+    g.fillRect(0, 0, 1024, 200);
+    g.fillStyle = "#12914a";
+    g.fillRect(40, 72, 130, 56);
+    g.fillRect(77, 35, 56, 130);
+    g.font = `900 104px ${gothic}`;
+    g.textBaseline = "middle";
+    g.fillText("安全第一", 220, 108);
+    g.fillStyle = "#17130f";
+    g.font = `700 54px ${gothic}`;
+    g.fillText("点検済　命綱つき", 668, 108, 330);
+  });
+  const root = new T.Group(),
+    W = 3.3,
+    D = 2.7,
+    g = new T.PlaneGeometry(W, D, 14, 14).rotateX(-Math.PI / 2),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, -0.16 * Math.cos((p.getX(i) / W) * Math.PI) * Math.cos((p.getZ(i) / D) * Math.PI));
+  g.computeVertexNormals();
+  root.add(new T.Mesh(g, s.matter({ map, alphaTest: 0.4, side: T.DoubleSide, roughness: 0.8, emissive: 0x0c3a20, emissiveIntensity: 0.6 })));
+  const pole = s.matter({ color: 0xf08a1e, roughness: 0.5 });
+  for (const q of [1, -1]) root.add(slab(pole, [0.07, 0.07, D + 0.2], [(q * W) / 2, 0, 0]), slab(pole, [W, 0.06, 0.06], [0, 0, (q * D) / 2]));
+  const tag = print(s, label, 1.5, 0.293, 0.3);
+  tag.position.set(0.0, -0.17, -D / 2 - 0.035);
+  tag.rotation.y = Math.PI;
+  root.add(tag);
+  return root;
 }
 /** Somebody made of a few strokes. */
 const person = (g: CanvasRenderingContext2D, x: number, y: number) => {
@@ -96,10 +145,7 @@ const wallSign = (s: Stage) =>
 export const houseNono: Gag[] = [
   {
     ...me,
-    size: 2,
-    lead: true,
-    props: { spear: "spearball" },
-    audio: ["puni"],
+    size: 1,
     stock: (s) => samples(s),
     beats: {
       // It says so. In writing. He has not noticed.
@@ -128,6 +174,23 @@ export const houseNono: Gag[] = [
         s.snap("この先、床から竹槍が出ます", me);
         yield 0.35;
       },
+      // The secret door has a sign of its own.
+      *"deadend.set"(s) {
+        const b = wallSign(s);
+        b.position.set(0.86, 0, 8.45);
+        b.rotation.y = -0.3;
+        b.scale.setScalar(0.72);
+        s.add(b);
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    lead: true,
+    props: { spear: "spearball" },
+    audio: ["puni"],
+    beats: {
       *"corridor.nose"(s, _play, { trap }) {
         const { ninja } = s.cast,
           one = trap.spots.at(-1),
@@ -177,15 +240,65 @@ export const houseNono: Gag[] = [
   {
     ...me,
     size: 3,
-    stock: (s) => samples(s),
+    audio: ["piko"],
+    stock: (s) => [net(s), ...samples(s)],
+    sounds: {
+      // It has been tested for this sort of use, and carries a mark to say so.
+      clash: (play, gain, at, o) => (toy ? play("piko", Math.min(1, gain * 1.2), at, { vary: 0.05, wet: 0.2 }) : play("clash", gain, at, o)),
+      clap: (play, gain, at, o) => void (toy || play("clap", gain, at, o)),
+      heavy: (play, gain, at, o) => play("heavy", toy ? gain * 0.15 : gain, at, o),
+    },
     beats: {
-      // The secret door has a sign of its own.
-      *"deadend.set"(s) {
-        const b = wallSign(s);
-        b.position.set(0.86, 0, 8.45);
-        b.rotation.y = -0.3;
-        b.scale.setScalar(0.72);
-        s.add(b);
+      *"shaft.set"() {
+        toy = false;
+      },
+      *"hall.set"() {
+        toy = false;
+      },
+      // Two hands, one grip, and nothing underneath them for a hundred feet. Nearly nothing.
+      *"shaft.catch"(s, play, kit) {
+        const { ninja, princess: hime } = s.cast,
+          web = net(s);
+        web.position.set(0, hime.pos.y - 0.34, 5.4);
+        s.add(web);
+        kit.hands.to = 0.999; // they are not going anywhere
+        yield* play();
+        s.lens.rush = 0;
+        const back = borrow(s, fixed([1.7, hime.pos.y + 0.06, 2.5], [-0.02, hime.pos.y + 0.26, 5.3], 47, { creep: [-0.05, 0, 0.02], blur: 0.04 })),
+          low = web.position.clone().add(V(0.2, 0, 0.3));
+        s.sound.level(0.12, 0.3);
+        yield 0.7;
+        hime.look(low);
+        hime.feel({ ...looks.alert, open: 1.2, mouth: 0.12 }, 14);
+        yield 0.35;
+        ninja.look(low);
+        ninja.feel({ ...looks.calm, open: 0.9, brow: 0.3, mouth: 0 }, 14);
+        yield 0.65;
+        s.snap("命綱", me);
+        hime.look(ninja);
+        ninja.look(hime);
+        yield 0.75;
+        // It would be a pity, having come this far with it.
+        ninja.look([0, 6, 8]);
+        ninja.feel("strain", 20);
+        hime.feel({ ...looks.fear, mouth: 0.6 }, 20);
+        yield 0.4;
+        s.sound.level(1, 0.1);
+        back();
+        s.real.run(s.real.after(1.05, () => web.removeFromParent()));
+      },
+      *"hall.chase"(s, play) {
+        yield* play();
+        toy = true;
+        void s;
+      },
+      *"hall.parry"(s, play) {
+        s.run(s.after(0.16, () => s.snap("ぴこっ", me)));
+        yield* play();
+      },
+      *"hall.empty"(_s, play) {
+        toy = false;
+        yield* play();
       },
     },
   },

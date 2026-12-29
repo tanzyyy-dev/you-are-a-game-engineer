@@ -27,6 +27,7 @@ import { soundPoo } from "./sound-poo";
 import { soundPrima } from "./sound-prima";
 import { soundRush } from "./sound-rush";
 import { soundWild } from "./sound-wild";
+import { stopped } from "./sorry";
 
 export const gags: Gag[] = [
   ...scriptGoma, ...scriptMix, ...scriptMore, ...scriptWild,
@@ -37,6 +38,6 @@ export const gags: Gag[] = [
   ...finishZen, ...finishMix, ...finishMore, ...finishWild,
 ];
 /** The gags that come with this delivery, and what is waiting at the end of it. */
-export const crewed = (d: Delivery) => [...troupe(d, gags), ...(finales[d.ending] ?? [])];
+export const crewed = (d: Delivery) => [...troupe(d, gags), ...(finales[d.ending] ?? []), ...stopped(d)];
 /** Every sound the film will play, the unexpected ones included. */
 export const heard = (d?: Delivery) => (d ? [...new Set([...sounds.slice(0, 20), ...audible(crewed(d)), ...sounds])] : sounds);

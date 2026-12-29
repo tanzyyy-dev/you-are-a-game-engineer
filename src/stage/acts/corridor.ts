@@ -217,6 +217,7 @@ export function* corridor(s: Stage): Script {
   ninja.play("pouch", 0.1);
   s.hud.tool("stone");
   yield 0.55;
+  yield* s.beat("corridor.stone");
   const aim = new Aim(V(-0.32, 1.02, EDGE + 0.2), V(0.12, 0, 13.0), 0.55);
   s.add(aim.root);
   const steer = (dt: number) => {

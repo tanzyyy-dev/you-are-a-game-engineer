@@ -45,6 +45,9 @@ export class Sky {
       uStars: { value: o.stars ?? 1 },
       uTime: { value: 0 },
       uDrift: { value: new T.Vector2(0.006, 0.0015) },
+      // One moon, unless somebody has ordered more: how many above and below it, how far apart in
+      // its own radii, and how high a stick has gone through them (in the same measure).
+      uMoons: { value: V(0, 2.1, -99) },
     };
     this.mesh = new T.Mesh(
       new T.SphereGeometry(1, 48, 32),
@@ -55,7 +58,7 @@ export class Sky {
         uniforms: this.uniforms,
         vertexShader: /* glsl */ `varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 10., 1.); gl_Position = p.xyww; }`,
         fragmentShader: /* glsl */ `
-          varying vec3 vD; uniform vec3 uMoon, uTop, uLow, uGlow; uniform float uSize, uCloud, uStars, uTime; uniform vec2 uDrift;
+          varying vec3 vD; uniform vec3 uMoon, uTop, uLow, uGlow, uMoons; uniform float uSize, uCloud, uStars, uTime; uniform vec2 uDrift;
           uniform vec3 uWall0, uWall1, uOpen0, uOpen1, uHaze, uHazeAt;
           ${noise}
           float h21(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
@@ -81,9 +84,24 @@ export class Sky {
             // The disc, with its seas.
             vec3 r = normalize(cross(vec3(0., 1., 0.), uMoon)), u = cross(uMoon, r);
             vec2 m = vec2(dot(d, r), dot(d, u)) / sin(uSize);
+            float next = 0.;
+            if (uMoons.x > 0. && c > 0.) {
+              // Whichever of them is nearest; and as many again of its light.
+              next = clamp(floor(m.y / uMoons.y + .5), -uMoons.x, uMoons.x);
+              float side = m.x / .085, tall = m.y, joint = abs(fract(tall * .4) - .5);
+              m.y -= next * uMoons.y;
+              if (abs(side) < 1. && tall < uMoons.z - .5 * abs(side) && length(m) > .985)
+                col = mix(vec3(.62, .66, .3), vec3(.2, .26, .1), side * side) * (1. - .45 * smoothstep(.03, .01, joint));
+              a = min(a, length(m) * uSize);
+            }
             float disc = smoothstep(1., .985, length(m)) * step(0., c);
-            float sea = smoothstep(.42, .72, fog(m * .11 + .37)) * .42 + smoothstep(.5, .8, fog(m * .3 + 1.7)) * .16;
+            float sea = smoothstep(.42, .72, fog(m * .11 + .37 + next * .31)) * .42 + smoothstep(.5, .8, fog(m * .3 + 1.7 + next)) * .16;
             vec3 face = vec3(1., .955, .83) * (1.12 - sea * 1.25) * (.8 + .2 * sqrt(max(0., 1. - dot(m, m))));
+            if (uMoons.x > 0. && uMoons.z > (next - .5) * uMoons.y) {
+              // Once there is a stick in it, there can be no doubt what it is.
+              vec3 dough = next > .5 ? vec3(1., .36, .47) : next < -.5 ? vec3(.44, .7, .2) : vec3(1., .95, .86);
+              face = dough * (.5 + .46 * sqrt(max(0., 1. - dot(m, m)))) * (1.03 - .12 * sea) + .35 * smoothstep(.32, .1, length(m - vec2(-.38, .42)));
+            }
             // Cloud drifting across, silver where the moon stands behind it.
             vec2 q = d.xz / (up + .22) * .16 + uDrift * uTime;
             float n = fog(q) * .72 + fog(q * 2.3 - uDrift * uTime * 1.6) * .28;

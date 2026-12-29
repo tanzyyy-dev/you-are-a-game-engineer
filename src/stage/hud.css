@@ -392,7 +392,8 @@
 .hud .talk {
   left: 50%;
   bottom: 7.5%;
-  max-width: max(calc(100% - var(--u) * 72), 11em); /* and so never under the tools */
+  max-width: max(calc(100% - var(--u) * 72), 11.7em); /* and so never under the tools */
+  text-wrap: balance;
   width: max-content;
   transform: translateX(-50%);
   text-align: center;

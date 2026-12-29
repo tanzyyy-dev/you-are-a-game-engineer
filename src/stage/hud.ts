@@ -3,7 +3,7 @@
 import "./hud.css";
 
 export type Tool = "stone" | "smoke" | "kunai" | "hook" | "scroll";
-export type Who = "ninja" | "princess" | "guard" | "oni" | "far" | "rush" | "mom" | "ad" | "nature";
+export type Who = "ninja" | "princess" | "guard" | "oni" | "far" | "rush" | "mom" | "ad" | "nature" | "press";
 const speakers: Record<Who, [name: string, colour: string]> = {
   ninja: ["忍", "#a9c6ff"],
   princess: ["姫", "#ffb3c1"],
@@ -15,6 +15,7 @@ const speakers: Record<Who, [name: string, colour: string]> = {
   mom: ["母", "#ffd9a8"],
   ad: ["提供", "#ffe98a"],
   nature: ["解説", "#bfe3b4"],
+  press: ["記者", "#cfd8e6"],
 };
 const tools: Record<Tool, [label: string, count: number, art: string]> = {
   stone: ["小石", 3, `<path d="M9 30 15 17 27 11l10 6 3 13-7 9-15 1z" fill="#8b8f98"/><path d="m15 17 12-6 10 6-9 6z" fill="#c6cad0"/><path d="m28 23 9-6 3 13-7 9z" fill="#5d616b"/>`],
@@ -37,7 +38,7 @@ export class Hud {
   private senseAt = 0;
   /** Other words in the place of these. */
   words: Record<string, string> = {};
-  private put = (text: string) => this.words[text] ?? text;
+  put = (text: string) => this.words[text] ?? text;
   private panels = new Set<HTMLElement>();
   /** Something nobody ordered, over everything else on the glass. It goes when the scene does. */
   panel(name: string, html = "") {

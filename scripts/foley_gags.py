@@ -106,6 +106,119 @@ def pulse(f, seconds, duty=0.25, down=6):
     return band(np.floor(x * 7)[:, None] / 7, 120, 9000)
 
 
+def clock(seconds):
+    return np.arange(int(seconds * SR)) / SR
+
+
+def xylo(f):
+    t = clock(1.1)
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t * 7) + 0.32 * np.sin(2 * np.pi * f * 3.0 * t) * np.exp(-t * 22) + 0.12 * np.sin(2 * np.pi * f * 6.1 * t) * np.exp(-t * 50)
+    knock = band(np.random.default_rng(1).standard_normal(len(t))[:, None], 900, 5000)[:, 0] * np.exp(-t * 260) * 0.5
+    return (x * np.minimum(1, t / 0.0008) + knock)[:, None]
+
+
+def pon():
+    """The small drum of the noh stage: it says its own name."""
+    t = clock(0.75)
+    f = 300 + 95 * (1 - np.exp(-t * 26))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) * np.exp(-t * 9) + 0.4 * np.sin(2.02 * ph) * np.exp(-t * 17) + 0.15 * np.sin(3.1 * ph) * np.exp(-t * 34)
+    skin = band(np.random.default_rng(2).standard_normal(len(t))[:, None], 300, 3000)[:, 0] * np.exp(-t * 170)
+    return (x * np.minimum(1, t / 0.0015) + 0.5 * skin)[:, None]
+
+
+def whistle():
+    """A guard on a crossing, with a pea in it."""
+    out = []
+    for long in (0.16, 0.62):
+        t = clock(long)
+        trill = np.sin(2 * np.pi * 31 * t)
+        ph = 2 * np.pi * np.cumsum(3050 + 170 * trill) / SR
+        a = np.minimum(1, t / 0.012) * np.minimum(1, (long - t) / 0.03) * (0.72 + 0.28 * trill)
+        air = band(np.random.default_rng(3).standard_normal(len(t))[:, None], 2200, 6500)[:, 0]
+        out += [(np.sin(ph) + 0.3 * np.sin(2 * ph) + 0.35 * air) * a, np.zeros(int(0.07 * SR))]
+    return np.concatenate(out)[:, None]
+
+
+def shutter():
+    r = np.random.default_rng(6)
+    t = clock(0.16)
+    x = np.zeros_like(t)
+    for at, a, d in ((0.0, 1.0, 420), (0.012, 0.5, 300), (0.062, 0.85, 380), (0.078, 0.35, 200)):
+        u = np.maximum(0, t - at)
+        x += (t >= at) * a * np.exp(-u * d) * r.standard_normal(len(t))
+    return band(x[:, None], 900, 9000)
+
+
+def plop():
+    """Something of eleven centimetres comes out of the water."""
+    t = clock(0.4)
+    f = 420 + 900 * np.clip(t / 0.09, 0, 1) ** 1.6
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) * np.exp(-t * 22) * np.minimum(1, t / 0.004)
+    drop = lambda at, g: (t >= at) * g * np.sin(2 * np.pi * 1700 * np.maximum(0, t - at) * (1 + 3 * np.maximum(0, t - at))) * np.exp(-np.maximum(0, t - at) * 55)
+    return (x + drop(0.15, 0.25) + drop(0.23, 0.14))[:, None]
+
+
+def jaan():
+    """The drawer opens, and there is light in it."""
+    x = bells([(f, 0.0 if i < 3 else 0.42 + 0.02 * i, 0.8) for i, f in enumerate((523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093))], 2.2, 1.3)
+    y = pulse(lambda t: np.select([t < 0.12, t < 0.24, t < 0.4], [523.3, 659.3, 784], 1046.5), 1.5, 0.25, 2.2) * 0.5
+    x[: len(y)] += y
+    return x
+
+
+def clank():
+    """An earthenware lid, on the face of a mask."""
+    t = clock(1.6)
+    x = np.zeros_like(t)
+    for f, a, d in ((412, 1.0, 7), (603, 0.7, 9), (987, 0.65, 11), (1544, 0.5, 15), (2310, 0.35, 21), (3480, 0.25, 32), (131, 0.9, 22)):
+        x += a * np.sin(2 * np.pi * f * t + f) * np.exp(-t * d)
+    # It goes round a few times before it lies down.
+    for k in range(9):
+        at = 0.55 + 0.6 * (1 - 0.8**k)
+        u = np.maximum(0, t - at)
+        x += (t >= at) * 0.22 * 0.86**k * np.sin(2 * np.pi * (603 + 30 * k) * u) * np.exp(-u * 40)
+    return x[:, None]
+
+
+def simmer():
+    """Lid on, low heat."""
+    r = np.random.default_rng(9)
+    t = clock(5.0)
+    x = band(r.standard_normal(len(t))[:, None], 200, 1400)[:, 0] * 0.05
+    for _ in range(150):
+        at, f, a = r.uniform(0, 4.8), r.uniform(150, 420), r.uniform(0.15, 1) ** 2
+        i, n = int(at * SR), int(0.09 * SR)
+        u = np.arange(n) / SR
+        n = min(n, len(x) - i)
+        x[i : i + n] += (a * np.sin(2 * np.pi * (f * u + f * 4.5 * u * u)) * np.exp(-u * 45) * np.minimum(1, u / 0.003))[:n]
+    return x[:, None]
+
+
+def pofu():
+    """Down onto a great deal of foam."""
+    t = clock(0.7)
+    r = np.random.default_rng(12).standard_normal(len(t))[:, None]
+    low = np.sin(2 * np.pi * (62 * t - 20 * t * t)) * np.exp(-t * 13)
+    air = band(r, 180, 1500)[:, 0] * np.minimum(1, t / 0.03) * np.exp(-t * 8)
+    return (low + 0.55 * air)[:, None]
+
+
+def piko():
+    """A hammer for hitting friends: a small bellows with a whistle at each end of the stroke."""
+    t = clock(0.3)
+    def reed(at, long, f0, f1):
+        k = np.clip((t - at) / long, 0, 1)
+        on = (t >= at) & (t < at + long)
+        f = f0 + (f1 - f0) * np.sin(np.pi * k * 0.5)
+        ph = 2 * np.pi * np.cumsum(f * on) / SR
+        y = np.tanh(2.2 * np.sin(ph) + 0.7 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph))
+        return y * np.minimum(1, (t - at) / 0.004) * np.minimum(1, (at + long - t) / 0.02) * on
+    puff = band(np.random.default_rng(14).standard_normal(len(t))[:, None], 900, 6000)[:, 0] * np.exp(-t * 60) * 0.5
+    return (reed(0.004, 0.075, 1250, 2100) + 0.75 * reed(0.105, 0.11, 1750, 1150) + puff)[:, None]
+
+
 MADE = {
     # Three to choose from under the floorboards, one nobody may hear, and one nobody can miss.
     "toot1": lambda: fade(toot(0.3, lambda k: 128 + 95 * k, swell(0.06, 0.35), SMALL, 5), 0.001, 0.04),
@@ -123,8 +236,19 @@ MADE = {
     "blip": lambda: fade(pulse(lambda t: np.where(t < 0.03, 880, 1318.5), 0.11, 0.25, 16), 0.001, 0.03),
     "accept": lambda: fade(pulse(lambda t: np.select([t < 0.07, t < 0.14], [784, 1046.5], 1568), 0.42, 0.25, 7), 0.001, 0.12),
     "refuse": lambda: fade(pulse(lambda t: np.where(t < 0.11, 185, 139), 0.34, 0.5, 5), 0.001, 0.08),
+    # One bar of a xylophone, an A; the others are the same bar played faster or slower.
+    "xylo": lambda: fade(xylo(880), 0.0005, 0.3),
+    "pon": lambda: fade(pon(), 0.0005, 0.12),
+    "whistle": lambda: fade(whistle(), 0.004, 0.05),
+    "shutter": lambda: fade(shutter(), 0.0005, 0.03),
+    "plop": lambda: fade(plop(), 0.0005, 0.05),
+    "jaan": lambda: fade(jaan(), 0.001, 0.7),
+    "clank": lambda: fade(clank(), 0.0005, 0.4),
+    "simmer": lambda: fade(simmer(), 0.05, 0.4),
+    "pofu": lambda: fade(pofu(), 0.002, 0.12),
+    "piko": lambda: fade(piko(), 0.001, 0.03),
 }
-PEAK = {"tootbig": 0.95, "tootlong": 0.5, "chime": 0.5, "attention": 0.5, "bell": 0.45, "sparkle": 0.4, "blip": 0.35, "accept": 0.4, "refuse": 0.45}
+PEAK = {"tootbig": 0.95, "tootlong": 0.5, "chime": 0.5, "attention": 0.5, "bell": 0.45, "sparkle": 0.4, "blip": 0.35, "accept": 0.4, "refuse": 0.45, "xylo": 0.6, "whistle": 0.35, "shutter": 0.45, "jaan": 0.5, "simmer": 0.5, "plop": 0.6, "piko": 0.5}
 
 if __name__ == "__main__":
     only = sys.argv[1:]

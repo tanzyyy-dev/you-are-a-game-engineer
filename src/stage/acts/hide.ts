@@ -32,6 +32,7 @@ export function* hide(s: Stage): Script {
     tall: [number, number] = [0.15, 1.8];
   const veil = new Veil(s.photo(V(WALL, (tall[0] + tall[1]) / 2, (span[0] + span[1]) / 2), V(1, 0, 0), span[1] - span[0], tall[1] - tall[0]), WALL, span, tall);
   veil.mesh.visible = false;
+  veil.mesh.userData.veil = true;
   s.add(veil.mesh);
   s.each.add((dt) => veil.mesh.visible && veil.update(dt, s.time));
   // Beyond the far doors there is only dark.
@@ -162,6 +163,7 @@ export function* hide(s: Stage): Script {
   ninja.play(still, 0.1);
   hime.play({ ...still, bend: 0.03 }, 0.1);
   yield 0.35;
+  yield* s.beat("hide.still", undefined, { veil });
   // One foot too many.
   hime.layer("toes", { ax: 0.09, az: 0.13, ay: 0 }, 60);
   yield 0.15;
@@ -313,9 +315,10 @@ export function* hide(s: Stage): Script {
   s.hud.film(false);
   s.hud.sense(0.55);
   s.eye.cut(wide);
+  ninja.shown = hime.shown = veil.mesh.visible = true;
+  yield* s.beat("hide.leave", undefined, { veil, lamp, staff, span, tall });
   guard.feel("calm", 9);
   guard.start([[-0.05, 25.0], [-0.1, 23.75]], { gait: "amble", speed: 1.05 });
-  ninja.shown = hime.shown = veil.mesh.visible = true;
   yield 1.0;
   const stick = new T.Mesh(new T.CylinderGeometry(0.0095, 0.007, 0.3, 8), new T.MeshStandardMaterial({ color: 0xf0cd9a, roughness: 0.7, emissive: 0x3a2612 }));
   s.add(stick);
@@ -369,113 +372,117 @@ export function* hide(s: Stage): Script {
   guard.turn(Math.PI, 5);
   yield 0.35;
 
-  // --- dust
-  under(true);
-  s.subject = hime;
-  s.sound.level(0.1, 0.4);
-  s.eye.cut(fixed([-0.12, 1.07, 26.02], [-1.2, 1.0, 26.02], 43, { creep: [-0.035, 0, 0.03], blur: 0.05 }));
-  glim.k = 0.24;
-  hime.look();
-  ninja.feel({ ...looks.shut, smile: 0.5, mouth: 0.15 }, 10);
-  hime.feel({ ...looks.shut, smile: 0.6 }, 10);
-  ninja.layer("phew", (t) => ({ squash: -0.05 * Math.min(1, t * 2), nod: 0.14 * Math.min(1, t * 2) }), 9);
-  s.run(
-    (function* (): Script {
-      for (let i = 0; i < 12; i++) {
-        s.fx.dust(V(-0.86, 1.62, HER - 0.05), 1, { up: -0.55, spread: 0.06, size: 0.018, grow: 0.05, alpha: 0.4, life: 1.6 });
-        yield 0.07;
-      }
-    })(),
-  );
-  yield 0.95;
-  hime.feel({ ...looks.calm, open: 0.7, squint: 0.4, gy: -0.6, brow: 0.3, tilt: -0.4, round: 0.5 }, 18);
-  yield 0.4;
-  s.say("achoo", hime);
-  hime.feel({ ...looks.calm, open: 0.45, squint: 0.6, brow: 0.7, tilt: -0.8, mouth: 0.35, round: 0.7 }, 16);
-  hime.layer("itch", (t) => ({ nod: -0.16 * Math.min(1, t * 0.7), bend: -0.1 * Math.min(1, t * 0.6) }), 12);
-  yield 0.35;
-  ninja.layer("phew", null, 20);
-  ninja.look(hime);
-  ninja.feel({ ...looks.shock, mouth: 0.4 }, 50);
-  yield 0.42;
-  ninja.play({ ...still, lo: 0.75, lu: 0.52, lf: 0.35, li: 0, lr: 0.6, lh: 0.6 }, 0.07);
-  hime.feel({ ...looks.calm, open: 0.15, squint: 0.7, brow: 0.9, tilt: -0.9, mouth: 0.85, round: 0.8 }, 9);
-  hime.layer("itch", { nod: -0.42, bend: -0.24, z: -0.02 }, 7);
-  yield 1.0;
+  yield* s.beat("hide.sneeze", function* (): Script {
+    // --- dust
+    under(true);
+    s.subject = hime;
+    s.sound.level(0.1, 0.4);
+    s.eye.cut(fixed([-0.12, 1.07, 26.02], [-1.2, 1.0, 26.02], 43, { creep: [-0.035, 0, 0.03], blur: 0.05 }));
+    glim.k = 0.24;
+    hime.look();
+    ninja.feel({ ...looks.shut, smile: 0.5, mouth: 0.15 }, 10);
+    hime.feel({ ...looks.shut, smile: 0.6 }, 10);
+    ninja.layer("phew", (t) => ({ squash: -0.05 * Math.min(1, t * 2), nod: 0.14 * Math.min(1, t * 2) }), 9);
+    s.run(
+      (function* (): Script {
+        for (let i = 0; i < 12; i++) {
+          s.fx.dust(V(-0.86, 1.62, HER - 0.05), 1, { up: -0.55, spread: 0.06, size: 0.018, grow: 0.05, alpha: 0.4, life: 1.6 });
+          yield 0.07;
+        }
+      })(),
+    );
+    yield 0.95;
+    hime.feel({ ...looks.calm, open: 0.7, squint: 0.4, gy: -0.6, brow: 0.3, tilt: -0.4, round: 0.5 }, 18);
+    yield 0.4;
+    s.say("achoo", hime);
+    hime.feel({ ...looks.calm, open: 0.45, squint: 0.6, brow: 0.7, tilt: -0.8, mouth: 0.35, round: 0.7 }, 16);
+    hime.layer("itch", (t) => ({ nod: -0.16 * Math.min(1, t * 0.7), bend: -0.1 * Math.min(1, t * 0.6) }), 12);
+    yield 0.35;
+    ninja.layer("phew", null, 20);
+    ninja.look(hime);
+    ninja.feel({ ...looks.shock, mouth: 0.4 }, 50);
+    yield 0.42;
+    ninja.play({ ...still, lo: 0.75, lu: 0.52, lf: 0.35, li: 0, lr: 0.6, lh: 0.6 }, 0.07);
+    hime.feel({ ...looks.calm, open: 0.15, squint: 0.7, brow: 0.9, tilt: -0.9, mouth: 0.85, round: 0.8 }, 9);
+    hime.layer("itch", { nod: -0.42, bend: -0.24, z: -0.02 }, 7);
+    yield 1.0;
 
-  // --- a wall leaves the house
-  under(false);
-  guard.put([-0.12, 24.35], 0.1);
-  guard.play({ ...poses.startle, lo: 0.2, lu: 0.12, lf: 0.85 });
-  guard.feel("shock", 60);
-  veil.head = guard.p.bones.head;
-  veil.cap = { y: 0.27, z: 0.02, r: 0.46 };
-  for (const [i, m] of pins.entries()) {
-    const v = V(3.2, 2.2 + i, i ? 2.4 : -2.6);
-    s.run(s.tween(0.7, (k) => {
-      m.position.addScaledVector(v, 0.016);
-      v.y -= 0.16;
-      m.rotation.z += 0.4;
-      m.visible = k < 0.98;
-    }, "line"));
-  }
-  hime.layer("itch", null, 60);
-  hime.play({ ...poses.stand, bend: 0.75, nod: 0.3, pitch: 0.2, z: 0.03, lo: 0.6, lu: -0.2, lf: -0.5, ro: 0.6, ru: -0.2, rf: -0.5, squash: -0.05 }, 0.03);
-  hime.feel({ ...looks.strain, open: 0, mouth: 1, teeth: 0, round: 0.4, wide: 1.1 }, 60);
-  ninja.play({ ...poses.startle, lo: 0.8, ro: 0.8 }, 0.05);
-  s.eye.cut(fixed([1.34, 1.05, 25.6], [-1.5, 0.84, 24.98], 60, { creep: [-0.05, 0, 0] }));
-  s.eye.kick(0.6);
-  s.sound.play("burst", 0.35, hime.pos, { rate: 1.7 });
-  s.sound.play("whoosh", 0.6, hime.pos);
-  s.fx.dust(V(-1, 1.0, HER), 10, { spread: 1.4, dir: V(1.6, 0.4, 0), size: 0.12, alpha: 0.4 });
-  s.slow(0.3, 1.1);
-  yield* s.tween(0.5, (k) => (veil.k = k), "line");
-  s.sound.play("silk", 0.7, guard.pos, { rate: 0.8 });
-  s.sound.level(0, 0.05);
-  guard.play({ ...poses.frozen, lo: 0.2, lu: 0.12, lf: 0.85, ro: 0.5 }, 0.06);
-  hime.play({ ...poses.clutch, lu: 0.34, ru: 0.32, lf: 0.6, rf: 0.6 }, 0.12);
-  hime.feel({ ...looks.alert, blush: 1, open: 1.2 }, 20);
-  hime.look(guard);
-  ninja.look(guard);
-  ninja.play({ ...poses.frozen, lo: 0.6, ro: 0.6 }, 0.1);
-  yield 0.95;
+    // --- a wall leaves the house
+    under(false);
+    guard.put([-0.12, 24.35], 0.1);
+    guard.play({ ...poses.startle, lo: 0.2, lu: 0.12, lf: 0.85 });
+    guard.feel("shock", 60);
+    veil.head = guard.p.bones.head;
+    veil.cap = { y: 0.27, z: 0.02, r: 0.46 };
+    for (const [i, m] of pins.entries()) {
+      const v = V(3.2, 2.2 + i, i ? 2.4 : -2.6);
+      s.run(s.tween(0.7, (k) => {
+        m.position.addScaledVector(v, 0.016);
+        v.y -= 0.16;
+        m.rotation.z += 0.4;
+        m.visible = k < 0.98;
+      }, "line"));
+    }
+    hime.layer("itch", null, 60);
+    hime.play({ ...poses.stand, bend: 0.75, nod: 0.3, pitch: 0.2, z: 0.03, lo: 0.6, lu: -0.2, lf: -0.5, ro: 0.6, ru: -0.2, rf: -0.5, squash: -0.05 }, 0.03);
+    hime.feel({ ...looks.strain, open: 0, mouth: 1, teeth: 0, round: 0.4, wide: 1.1 }, 60);
+    ninja.play({ ...poses.startle, lo: 0.8, ro: 0.8 }, 0.05);
+    s.eye.cut(fixed([1.34, 1.05, 25.6], [-1.5, 0.84, 24.98], 60, { creep: [-0.05, 0, 0] }));
+    s.eye.kick(0.6);
+    s.sound.play("burst", 0.35, hime.pos, { rate: 1.7 });
+    s.sound.play("whoosh", 0.6, hime.pos);
+    s.fx.dust(V(-1, 1.0, HER), 10, { spread: 1.4, dir: V(1.6, 0.4, 0), size: 0.12, alpha: 0.4 });
+    s.slow(0.3, 1.1);
+    yield* s.tween(0.5, (k) => (veil.k = k), "line");
+    s.sound.play("silk", 0.7, guard.pos, { rate: 0.8 });
+    s.sound.level(0, 0.05);
+    guard.play({ ...poses.frozen, lo: 0.2, lu: 0.12, lf: 0.85, ro: 0.5 }, 0.06);
+    hime.play({ ...poses.clutch, lu: 0.34, ru: 0.32, lf: 0.6, rf: 0.6 }, 0.12);
+    hime.feel({ ...looks.alert, blush: 1, open: 1.2 }, 20);
+    hime.look(guard);
+    ninja.look(guard);
+    ninja.play({ ...poses.frozen, lo: 0.6, ro: 0.6 }, 0.1);
+    yield 0.95;
 
-  // --- a wall raises the alarm
-  s.sound.cue("escape", { now: true });
-  s.sound.level(0.9, 0.2);
-  s.hud.film(false);
-  s.hud.sense(1);
-  s.hud.goal("逃げろ！");
-  s.say("thief", guard);
-  guard.layer("pole", null, 20);
-  guard.layer("blind", (t) => ({ ro: 0.7, ru: 0.45 + 0.4 * Math.sin(t * 15), rf: 0.4 + 0.3 * Math.cos(t * 13), side: 0.12 * Math.sin(t * 9), twist: 0.3 * Math.sin(t * 7) }), 20);
-  guard.start([[0.5, 23.7], [0.1, 23.1], [-0.6, 23.6], [-0.2, 24.1], [0.6, 23.4], [0.95, 23.0]], { gait: "run", speed: 2.1 });
-  yield 0.9;
-  s.say("run", ninja);
-  ninja.feel("strain", 30);
-  hime.feel("fear", 20);
-  ninja.look();
-  hime.look();
-  ninja.put([-0.72, 25.9], 0.5);
-  hime.put([-0.7, 25.3], 0.5);
-  const grip = s.link(ninja, "R", hime, "L");
-  ninja.play("stand");
-  hime.play("stand");
-  s.eye.cut(fixed([0.75, 0.92, 28.75], [-0.35, 0.86, 25.6], 50, { creep: [-0.05, 0, 0.1] }));
-  ninja.start([[-0.3, 27.2], [-0.12, 29.4]], { gait: "dash", speed: 3.4, stop: false });
-  hime.follow(ninja, 0.78, 0, "patter", 5.4);
-  s.run(
-    (function* (): Script {
-      yield () => guard.pos.x > 0.8 || !guard.moving;
-      guard.play({ ...poses.startle, bend: -0.4, lo: 0.2, lu: 0.12, lf: 0.85 }, 0.03);
-      guard.layer("blind", null, 30);
-      s.sound.play("thud", 0.8, guard.pos);
-      s.sound.play("clap", 0.6, guard.pos, { rate: 0.7 });
-      for (let i = 0; i < 12; i++) s.fx.sparks.emit(guard.p.where("head", V(), 0, 0.5, 0.3), V(Math.cos(i) * 1.6, 1.2 + Math.sin(i * 2.1), Math.sin(i) * 1.6), { c: 0xffe08a, power: 6, life: 0.5, w: 0.012 });
-    })(),
-  );
-  yield () => ninja.pos.z > 28.3;
-  grip.to = 0;
+    yield* s.beat("hide.alarm", function* (): Script {
+      // --- a wall raises the alarm
+      s.sound.cue("escape", { now: true });
+      s.sound.level(0.9, 0.2);
+      s.hud.film(false);
+      s.hud.sense(1);
+      s.hud.goal("逃げろ！");
+      s.say("thief", guard);
+      guard.layer("pole", null, 20);
+      guard.layer("blind", (t) => ({ ro: 0.7, ru: 0.45 + 0.4 * Math.sin(t * 15), rf: 0.4 + 0.3 * Math.cos(t * 13), side: 0.12 * Math.sin(t * 9), twist: 0.3 * Math.sin(t * 7) }), 20);
+      guard.start([[0.5, 23.7], [0.1, 23.1], [-0.6, 23.6], [-0.2, 24.1], [0.6, 23.4], [0.95, 23.0]], { gait: "run", speed: 2.1 });
+      yield 0.9;
+      s.say("run", ninja);
+      ninja.feel("strain", 30);
+      hime.feel("fear", 20);
+      ninja.look();
+      hime.look();
+      ninja.put([-0.72, 25.9], 0.5);
+      hime.put([-0.7, 25.3], 0.5);
+      const grip = s.link(ninja, "R", hime, "L");
+      ninja.play("stand");
+      hime.play("stand");
+      s.eye.cut(fixed([0.75, 0.92, 28.75], [-0.35, 0.86, 25.6], 50, { creep: [-0.05, 0, 0.1] }));
+      ninja.start([[-0.3, 27.2], [-0.12, 29.4]], { gait: "dash", speed: 3.4, stop: false });
+      hime.follow(ninja, 0.78, 0, "patter", 5.4);
+      s.run(
+        (function* (): Script {
+          yield () => guard.pos.x > 0.8 || !guard.moving;
+          guard.play({ ...poses.startle, bend: -0.4, lo: 0.2, lu: 0.12, lf: 0.85 }, 0.03);
+          guard.layer("blind", null, 30);
+          s.sound.play("thud", 0.8, guard.pos);
+          s.sound.play("clap", 0.6, guard.pos, { rate: 0.7 });
+          for (let i = 0; i < 12; i++) s.fx.sparks.emit(guard.p.where("head", V(), 0, 0.5, 0.3), V(Math.cos(i) * 1.6, 1.2 + Math.sin(i * 2.1), Math.sin(i) * 1.6), { c: 0xffe08a, power: 6, life: 0.5, w: 0.012 });
+        })(),
+      );
+      yield () => ninja.pos.z > 28.3;
+      grip.to = 0;
+    }, { veil, under, lamp, staff });
+  }, { veil, under, lamp, staff, still });
   yield* shut(s);
   veil.free();
   lamp.free();

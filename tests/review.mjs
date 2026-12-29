@@ -1,7 +1,8 @@
 // Walks through the real game in a real browser: the control room on three devices, every scene
 // of the finished build, the verdict, and what happens when the graphics card gives up. Then a
 // team that spends everything it has, and a film with every gag of the corridor in it.
-//   npm run dev -- --port 5199 &  node tests/review.mjs [pc|phone|tablet] [--full]
+// Then the two teams whose film is stopped: one half-way down the shaft, one before the curtain.
+//   npm run dev -- --port 5199 &  node tests/review.mjs [pc|phone|tablet|team|stopped] [--full]
 // With --full nothing is skipped and the six minutes run in real time.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -143,6 +144,45 @@ try {
     await p.screenshot({ path: `${dir}/team-result.jpg`, quality: 84, fullPage: true });
     assert.deepEqual(errors, []);
     await p.close();
+  }
+  if (!only || only === "stopped") {
+    // Both at once: each is a page of its own and mostly waits.
+    await Promise.all(
+      [
+        ["curtain", ["MIX.2", "POO.2", "RUSH.0", "GOMA.1", "POO.2", "MORE.0"], ["curtain"], "幕、開かず。"],
+        ["halt", ["MIX.2", "POO.1", "RUSH.0", "GOMA.0", "POO.1", "ZEN.0"], [...scenes.slice(0, 6), "sorry"], "姫、落下中に上映中止。"],
+      ].map(async ([name, team, programme, title]) => {
+        const p = await browser.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true }),
+          errors = complaints(p),
+          go = () => p.locator(".go").first().click();
+        await p.goto(process.env.GAME_URL ?? "http://localhost:5199/");
+        await go();
+        for (const pick of team) {
+          await p.locator(`[data-pick="${pick}"]`).click();
+          await go();
+          while (await p.locator(".log").count()) await go();
+        }
+        await go();
+        for (const scene of programme) {
+          await p.waitForFunction((a) => document.querySelector("canvas")?.dataset.act === a, scene, { timeout: 90000 });
+          // The room it stops in, and what is said about it afterwards, are left to run.
+          if (["shaft", "sorry", "curtain"].includes(scene)) continue;
+          await p.waitForTimeout(1500);
+          await p.mouse.move(200 + 10 * Math.random(), 260);
+          await p.locator(".reins button").first().click();
+        }
+        await p.waitForTimeout(12000);
+        await p.screenshot({ path: `${dir}/stopped-${name}.jpg`, quality: 84 });
+        await p.getByText(title).waitFor({ timeout: 90000 });
+        await p.locator(".verdict figure").first().waitFor();
+        await p.screenshot({ path: `${dir}/stopped-${name}-result.jpg`, quality: 84, fullPage: true });
+        console.log("stopped", name, (await p.locator(".verdict figure span").allTextContents()).join(" / "));
+        await p.locator(".go").last().click(); // and once more from the top
+        await p.waitForSelector("canvas.live");
+        assert.deepEqual(errors, []);
+        await p.close();
+      }),
+    );
   }
 } finally {
   await browser.close();

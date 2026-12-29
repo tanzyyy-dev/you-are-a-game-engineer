@@ -1,14 +1,18 @@
 // 動き × VIVID 6. Consistency of character: excellent. Number of characters: also excellent.
+import * as T from "three";
+import type { Actor } from "../actor";
 import type { Script } from "../clock";
 import { fixed } from "../camera";
 import { looks } from "../face";
 import type { Gag } from "../gag";
 import { poses } from "../moves";
 import type { Stage } from "../stage";
-import { clamp, lerp, revolve, smoothstep } from "../acts/kit";
+import { clamp, damp, lerp, revolve, smoothstep, V } from "../acts/kit";
+import { borrow } from "./kit";
 import { after, around, beside, chain, Echo, marks, type Formation } from "./echo";
 
 const me = { job: "moves", maker: "VIVID" } as const;
+const { PI } = Math;
 let echo: Echo | undefined;
 /** So many more of her than were ordered. A device that is out of breath gets by with three in all. */
 function crowd(s: Stage, more: number, as?: Formation, lag = 0.09) {
@@ -29,7 +33,202 @@ const train = beside([0, -0.1, -0.6], [0, -0.32, -1.16], [0, -0.66, -1.68]);
 /** Wherever there is still room on it, facing whoever is looking. */
 const abreast = beside([-0.62, -0.12, -0.14], [0.44, 0.02, -0.66], [1.66, -0.16, -0.1]);
 
+/** Somebody's foot, and nothing further up: cut from the figure at the ankle, where it stands. */
+function foot(who: Actor, side: "L" | "R") {
+  const g = new T.Group(),
+    box = new T.Box3(),
+    v = V();
+  for (const m of who.p.meshes) {
+    const { index, attributes: a } = m.geometry,
+      own = new Set(m.skeleton.bones.flatMap((b, i) => (b === who.p.bones["foot" + side] || b === who.p.bones["toe" + side] ? [i] : [])));
+    if (!index) continue;
+    const mine = (i: number) => {
+      let sum = 0;
+      for (let k = 0; k < 4; k++) if (own.has(a.skinIndex.getComponent(i, k))) sum += a.skinWeight.getComponent(i, k);
+      return sum > 0.5;
+    };
+    const keep: number[] = [];
+    for (let i = 0; i < index.count; i += 3) {
+      const t: number[] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+      if (t.every(mine)) (keep.push(...t), t.forEach((j) => box.expandByPoint(v.fromBufferAttribute(a.position, j))));
+    }
+    if (!keep.length) continue;
+    const cut = new T.BufferGeometry();
+    for (const [n, x] of Object.entries(a)) if (!n.startsWith("skin")) cut.setAttribute(n, x);
+    cut.setIndex(keep);
+    const part = new T.Mesh(cut, m.material);
+    part.castShadow = part.receiveShadow = true;
+    part.frustumCulled = false;
+    g.add(part);
+  }
+  box.getCenter(v);
+  for (const m of g.children) m.position.set(-v.x, 0, -v.z);
+  return new T.Group().add(g);
+}
+let spare: T.Object3D[] = [];
+
 export const movesVivid: Gag[] = [
+  {
+    ...me,
+    size: 1,
+    audio: ["puni"],
+    beats: {
+      // He dreams of himself, asleep. One can see that he does.
+      *"cell.sleep"(s, play, { bubble }) {
+        yield* play();
+        const { guard } = s.cast,
+          small = new Echo(s, guard, 1),
+          own = small.root.children[0] as T.Mesh,
+          at = V(),
+          left = V(),
+          face = V(),
+          tiny = { k: 0.06, turn: 0 };
+        small.count = 1;
+        small.lag = 0;
+        own.renderOrder = 0;
+        small.size = () => tiny.k;
+        small.formation = (_i, p) => {
+          // Seated in the middle of it; when it bursts, there he hangs, face to face with the other.
+          const r = bubble.mesh.scale.x;
+          bubble.mesh.getWorldPosition(at);
+          if (r > 0.02) {
+            tiny.k = damp(tiny.k, r * 0.92, 12, s.dt);
+            tiny.turn = damp(tiny.turn, 0, 6, s.dt);
+            left.copy(at);
+          } else {
+            tiny.k = damp(tiny.k, 0.115, 14, s.dt);
+            tiny.turn = damp(tiny.turn, 1, 16, s.dt);
+            guard.p.where("head", face, 0, 0.2, 0.66);
+            left.lerp(face, 1 - Math.exp(-8 * s.dt));
+          }
+          p.copy(left).add(V(0, -0.82 * tiny.k, 0));
+          return guard.yaw + Math.PI * tiny.turn;
+        };
+        s.run(
+          (function* (): Script {
+            // Nearer. Nearer still.
+            yield () => s.subject === guard;
+            yield 0.75;
+            bubble.mesh.getWorldPosition(at);
+            const back = borrow(s, fixed([at.x - 0.34, at.y + 0.05, at.z - 0.86], [at.x + 0.02, at.y + 0.01, at.z], 21, { creep: [0.02, 0, 0.05], blur: 0.1 }));
+            yield 1.85;
+            back();
+          })(),
+        );
+      },
+      *"cell.wake"(s, play) {
+        yield* play();
+        const { guard } = s.cast;
+        // Each had supposed that he was the one having the dream.
+        guard.look();
+        guard.feel({ ...looks.alert, open: 1.05, iris: 0.8, brow: 0.6, mouth: 0.12 }, 14);
+        const nose = guard.p.where("head", V(), 0, 0.18, 0.4);
+        s.eye.cut(fixed([nose.x - 1.02, nose.y + 0.08, nose.z - 0.36], [nose.x, nose.y, nose.z + 0.02], 35, { creep: [0.03, 0, 0.02], blur: 0.06 }));
+        yield 0.75;
+        guard.layer("doubt", { tilt: 0.24 }, 6);
+        yield 0.55;
+        s.snap("どちらが、夢か", me);
+        yield 0.45;
+        guard.layer("doubt", { tilt: -0.24 }, 6);
+        yield 0.7;
+        s.sound.play("puni", 0.3, guard.pos, { rate: 1.4 });
+        guard.feel({ ...looks.soft, open: 0.5, squint: 0.4 }, 8);
+        guard.layer("doubt", { nod: 0.2 }, 8);
+        yield 0.35;
+        guard.layer("doubt", null, 5);
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    audio: ["say_v_count", "say_v_again", "puni"],
+    beats: {
+      // Two people, it was told. It has never been good at how many of what that makes.
+      *"hide.still"(s, play) {
+        const { ninja, princess: hime } = s.cast;
+        spare = [
+          [ninja, "L", 25.3],
+          [hime, "R", 26.03],
+          [ninja, "R", 26.76],
+        ].map(([who, side, z]) => {
+          const f = foot(who as Actor, side as "L" | "R");
+          f.position.set(-0.98, 0, z as number);
+          f.rotation.y = PI / 2;
+          s.add(f);
+          return f;
+        });
+        yield* play();
+      },
+      *"hide.odd"(s, play) {
+        yield* play();
+        const { guard, ninja, princess: hime } = s.cast,
+          cloth = s.extras.children.filter((o) => o.userData.veil);
+        guard.layer("peer", { nod: 0.42, bend: 0.12 }, 8);
+        guard.feel({ ...looks.calm, open: 0.8, gy: -0.8, brow: 0.3 }, 12);
+        yield 0.4;
+        guard.shown = false;
+        ninja.shown = true;
+        for (const o of cloth) o.visible = true;
+        // The hem is a little on the short side, for so many.
+        const { torch } = s.fx;
+        s.fx.torch = { at: V(-0.1, 0.42, 26), c: new T.Color(0xffa04a), k: 0.55 };
+        for (const o of cloth) o.position.y = 0.075;
+        const back = borrow(s, fixed([0.1, 0.4, 26.0], [-1.1, 0.12, 26.0], 47, { creep: [-0.02, 0, 0], blur: 0.03 }));
+        // Each is good enough to answer when called.
+        const lift = (o: T.Object3D | [Actor, "ay" | "by"]) => s.run(s.tween(0.3, (k) => {
+          const y = 0.055 * Math.sin(Math.PI * k);
+          if (Array.isArray(o)) o[0].layer("toes" + o[1], k < 1 ? { [o[1]]: y } : null, 60);
+          else o.position.y = y;
+        }, "line"));
+        // Hers are under so much silk that nobody could count them. For him she has pulled it up.
+        const hers = (["R", "L"] as const).map((side, i) => {
+          const f = foot(hime, side);
+          f.position.set(-1.0, 0, 26.33 + 0.16 * i);
+          f.rotation.y = PI / 2;
+          s.add(f);
+          return f;
+        });
+        const row = [spare[0], [ninja, "by"], [ninja, "ay"], spare[1], ...hers, spare[2]] as (T.Object3D | [Actor, "ay" | "by"])[];
+        const sec = s.say("v_count", guard);
+        for (const [i, at] of [0.15, 0.85, 1.55, 2.95, 3.75, 4.45, 6.1].entries()) s.run(s.after(at, () => (lift(row[i]), s.sound.play("puni", 0.22, row[i] instanceof Object ? guard.pos : undefined, { rate: 1.2 + 0.08 * i, vary: 0 }))));
+        s.run(s.after(5.2, () => s.snap("足が、七本", me)));
+        yield sec + 0.1;
+        // From the other end, to be on the safe side.
+        const quick = [...row].reverse();
+        for (const [i, o] of quick.entries()) s.run(s.after(0.09 * i, () => lift(o)));
+        yield 0.8;
+        back();
+        s.fx.torch = torch;
+        ninja.shown = false;
+        for (const f of hers) f.removeFromParent();
+        for (const o of cloth) (o.visible = false), (o.position.y = 0);
+        guard.shown = true;
+        guard.layer("peer", { tilt: 0.24, nod: 0.05 }, 9);
+        guard.feel({ ...looks.calm, squint: 0.5, tilt: 0.5, brow: 0.2 }, 12);
+        yield* s.speak("v_again", 0.55, guard);
+      },
+      // They were not going to stay behind on their own.
+      *"hide.alarm"(s, play) {
+        s.run(
+          (function* (): Script {
+            yield 1.15;
+            for (const [i, f] of spare.entries()) {
+              const step = { t: 0.13 * i };
+              s.each.add((dt) => {
+                step.t += dt;
+                f.position.y = 0.14 * Math.abs(Math.sin(step.t * 13));
+                f.position.z += 2.9 * dt;
+                f.position.x += (-0.5 + 0.3 * i - f.position.x) * 2 * dt;
+                f.rotation.y += (0 - f.rotation.y) * 9 * dt;
+              });
+            }
+          })(),
+        );
+        yield* play();
+      },
+    },
+  },
   {
     ...me,
     size: 3,

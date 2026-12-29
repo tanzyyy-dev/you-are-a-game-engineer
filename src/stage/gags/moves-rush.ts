@@ -1,9 +1,13 @@
 // 動き × RUSH 2 Flash. The princess will be in the next version. This is where she is going to be.
 import * as T from "three";
+import { fixed } from "../camera";
+import type { Script } from "../clock";
 import { looks } from "../face";
 import type { Gag } from "../gag";
+import type { Gait } from "../moves";
+import { pose, type Part } from "../puppet";
 import type { Stage } from "../stage";
-import { V } from "../acts/kit";
+import { lantern, V } from "../acts/kit";
 import { gothic, print, samples, slab } from "./kit";
 
 const me = { job: "moves", maker: "RUSH" } as const;
@@ -78,7 +82,111 @@ function stand(s: Stage) {
   return board;
 }
 
+/** How everybody stands before anybody has moved them. */
+const plain: Part = {
+  x: 0, y: 0, z: 0, pitch: 0, bend: 0, nod: 0, tilt: 0, turn: 0, side: 0, twist: 0, roll: 0,
+  ax: 0, ay: 0, az: 0, ap: 0, aw: 0, bx: 0, by: 0, bz: 0, bp: 0, bw: 0,
+  spin: 0, lo: 1, lu: 0, lf: 0, lb: 0, le: 0, li: 0, lr: 0, lh: 0, ro: 1, ru: 0, rf: 0, rb: 0, re: 0, ri: 0, rr: 0, rh: 0,
+};
+const glide: Gait = { period: 1, length: 2, at: () => pose(plain) };
+
+/** One arm, straight out in front, as if somebody had asked who wants an ice. */
+const out: Part = { lo: 0.02, lu: 0.02, lf: 1, lb: 0, le: 0, li: 0.15, lr: 0.2, lh: 0, lt: 0 };
+function* dangling(s: Stage): Script {
+  // It may hang there. The rooms have lighting of their own.
+  const { torch } = s.fx;
+  lantern(s, s.cast.ninja, "L", 0);
+  s.fx.torch = torch;
+}
+
 export const movesRush: Gag[] = [
+  {
+    ...me,
+    size: 1,
+    beats: {
+      // The run is on the list. In the meantime he gets there.
+      *"roof.dash"(s, play) {
+        yield* play();
+        const { ninja } = s.cast,
+          step = ninja.onStep;
+        ninja.gait = glide;
+        ninja.layer("plain", plain, 99);
+        ninja.onStep = undefined;
+        ninja.feel({ ...looks.calm, open: 1 }, 60);
+        let last = ninja.pos.z;
+        const joint = () => {
+          // Nothing of him touches the tiles that would make a sound, except all of him.
+          if (ninja.pos.z - last < 0.62 || ninja.pos.y > 0.4) return;
+          last = ninja.pos.z;
+          s.sound.play("tile", 0.2, ninja.pos, { rate: 1.7, vary: 0.05 });
+        };
+        s.each.add(joint);
+        s.run(
+          (function* () {
+            yield () => ninja.pos.z > 14.4;
+            s.snap("疾走（仮）", me);
+            yield () => ninja.pos.y > 1;
+            s.each.delete(joint);
+            ninja.onStep = step;
+          })(),
+        );
+      },
+      // And over the moon, in the same position, so that everybody can see it.
+      *"roof.moon"(s, play) {
+        const { ninja } = s.cast;
+        ninja.layer("plain", plain, 99);
+        ninja.turn(Math.atan2(0.27, -0.92), 200);
+        yield* play();
+      },
+    },
+  },
+  {
+    ...me,
+    size: 2,
+    beats: {
+      // Everything about him has been made to look like a wall. One arm is still on the list.
+      *"hide.still"(s, play) {
+        s.cast.ninja.layer("arm", out, 14);
+        // It has to come through the cloth, and he has short arms.
+        s.cast.ninja.p.bones.armL.scale.setScalar(1.6);
+        yield* play();
+      },
+      // At last, somewhere to put it.
+      *"hide.leave"(s, play, { lamp }) {
+        const { guard, ninja } = s.cast,
+          hook = ninja.p.where("handL", V());
+        s.eye.cut(fixed([1.22, 1.16, 23.55], [-0.28, 0.84, 25.45], 37, { creep: [-0.03, 0, 0.05], blur: 0.06 }));
+        guard.start([[0.24, hook.z + 0.2]], { gait: "amble", speed: 0.9, face: -Math.PI / 2 });
+        guard.look(hook);
+        guard.feel({ ...looks.calm, open: 0.95, brow: 0.5, mouth: 0.05 }, 9);
+        yield () => !guard.moving;
+        yield 0.35;
+        guard.layer("lamp", { lo: 0.04, lu: 0.12, lf: 1, li: 0.9, lr: 0.9, lh: 0.6, bend: 0.14 }, 9);
+        yield 0.5;
+        lamp.free();
+        lantern(s, ninja, "L", 0.85);
+        s.sound.play("stick", 0.5, hook, { rate: 1.3 });
+        guard.layer("lamp", { lo: 0.3, lu: -0.3, lf: 0.5, li: 0.2, lr: 0.2, lh: 0 }, 9);
+        ninja.layer("arm", { ...out, lu: -0.05 }, 20);
+        yield 0.3;
+        // It holds. What a good wall.
+        guard.feel({ ...looks.soft, open: 0, happy: 0.7, smile: 0.9 }, 9);
+        guard.layer("good", (t) => ({ nod: 0.2 * Math.max(0, Math.sin(t * 7)) }), 14);
+        s.snap("提灯掛け", me);
+        yield 0.8;
+        guard.layer("good", null, 9);
+        guard.look();
+        yield* play();
+      },
+      *"hide.alarm"(s, play) {
+        s.cast.ninja.layer("arm", null, 9);
+        s.cast.ninja.p.bones.armL.scale.setScalar(1);
+        yield* play();
+      },
+      // He never does find the time to take it off.
+      ...Object.fromEntries(["deadend", "shaft", "hall", "cliff", "valley"].map((n) => [`${n}.set`, dangling])),
+    },
+  },
   {
     ...me,
     size: 3,
