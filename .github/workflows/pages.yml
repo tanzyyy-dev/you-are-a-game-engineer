@@ -1,5 +1,5 @@
 # Only what is light runs here: types, the plain Node tests and the bundle. Everything that draws,
-# listens or renders (tests/review.mjs, pairs.mjs, scenarios.mjs and scripts/) is run by hand on a
+# listens or renders (tests/review.mjs, pairs.mjs, opening.mjs and scripts/) is run by hand on a
 # local machine before pushing, and its results are committed as finished files.
 name: GitHub Pages に公開
 

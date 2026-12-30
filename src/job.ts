@@ -80,7 +80,7 @@ export type Delivery = {
 };
 export function delivery(records: Receipt[]): Delivery {
   const parts = Object.fromEntries(records.map(({ job, maker, weight, dry }) => [job, { maker, weight, dry }])) as Delivery["parts"];
-  // Hurry nearly everyone, and the client gets the first thing that ever ran.
+  // Hurry nearly everyone, and it is handed in the moment it runs, floor or no floor.
   if (records.filter((r) => r.effort === 0).length >= 5) return { parts, ending: "draft" };
   const marks = new Map<Maker, { sum: number; last: number }>();
   const mark = (m: Maker, n: number, at: number) => n && marks.set(m, { sum: (marks.get(m)?.sum ?? 0) + n, last: Math.max(at, marks.get(m)?.last ?? -1) });

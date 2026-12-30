@@ -7,6 +7,7 @@ import { finishMix } from "./finish-mix";
 import { finishMore } from "./finish-more";
 import { finishWild } from "./finish-wild";
 import { finishZen } from "./finish-zen";
+import { hasty } from "./hasty";
 import { houseNono } from "./house-nono";
 import { housePoo } from "./house-poo";
 import { houseVivid } from "./house-vivid";
@@ -37,7 +38,8 @@ export const gags: Gag[] = [
   ...soundPrima, ...soundRush, ...soundPoo, ...soundWild,
   ...finishZen, ...finishMix, ...finishMore, ...finishWild,
 ];
-/** The gags that come with this delivery, and what is waiting at the end of it. */
-export const crewed = (d: Delivery) => [...troupe(d, gags), ...(finales[d.ending] ?? []), ...stopped(d)];
+/** The gags that come with this delivery, and what is waiting at the end of it. Nobody who is in
+ *  that much of a hurry gets round to their habits. */
+export const crewed = (d: Delivery) => (d.ending === "draft" ? hasty(d) : [...troupe(d, gags), ...(finales[d.ending] ?? []), ...stopped(d)]);
 /** Every sound the film will play, the unexpected ones included. */
 export const heard = (d?: Delivery) => (d ? [...new Set([...sounds.slice(0, 20), ...audible(crewed(d)), ...sounds])] : sounds);

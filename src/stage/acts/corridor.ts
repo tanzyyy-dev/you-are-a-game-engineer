@@ -14,7 +14,7 @@ const FAR = 15.9,
   EDGE = 9.95; // where the ninja stops
 
 /** The spears under the floor, and the ruin they make of it. */
-function spears(s: Stage) {
+export function spears(s: Stage) {
   const spots: { x: number; z: number; t: number; h: number; q: T.Quaternion }[] = [];
   const rows = 9,
     cols = 7;

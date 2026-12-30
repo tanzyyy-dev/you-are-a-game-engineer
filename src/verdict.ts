@@ -43,7 +43,7 @@ const remarks: Record<JobId, Partial<Record<Maker, string>>> = {
 };
 const endings: Record<Ending, { title: string; words: string }> = {
   best: { title: "二人、生還。", words: "竹槍で声が出て、回転扉で笑って、鬼が吹っ飛んだところで立ち上がりました。<br>……あのガマ、うちにも一匹もらえませんか。" },
-  draft: { title: "脱出は、した。", words: "脱出はしてます。してますけど……屋敷の地図、最初から全部見えてません？<br>罠も『ここです』って立ってるし、忍者はずっときょろきょろしてるし、最後、なんで戦ったんですか。" },
+  draft: { title: "脱出は、した。", words: "床をすり抜けるのに、月には、ちゃんと乗れるんですね。……逆では？<br>それと、『簡易試験　6件中6件　合格』というのは、何の試験ですか。" },
   POO: { title: "二人、生還。何に乗って、とは言わない。", words: "娘に、あれは何かと聞かれました。月だと答えました。" },
   WILD: { title: "二人と鴨七羽、生還。", words: "鴨の続編を、お願いします。" },
   RUSH: { title: "二人、仮に生還。", words: "本番は、いつ届きますか。" },
@@ -59,7 +59,16 @@ const endings: Record<Ending, { title: string; words: string }> = {
 };
 /** Films that nobody can say much about, except how they ended. */
 const unseen: Ending[] = ["best", "draft", "halt", "curtain"];
-const grades: Partial<Record<Ending, string>> = { best: "BEST END", draft: "試作 END", halt: "上映中止", curtain: "開演未定" };
+const grades: Partial<Record<Ending, string>> = { best: "BEST END", draft: "全試験　合格", halt: "上映中止", curtain: "開演未定" };
+
+/** What brings each of them about, for somebody who has already had it delivered. */
+export const conditions = (ending: Ending) =>
+  ({
+    best: "六つの工程すべてを、癖の出ない担当と Effort の組み合わせで仕上げる。",
+    draft: "六つの工程のうち五つ以上を、Effort Low で急がせる。",
+    halt: "癖の強い仕事を詰めこんだまま、最後の「仕上げて納品する」を Low で済ませる。",
+    curtain: "癖の強い仕事を限界まで詰めこみ、最後の「仕上げて納品する」を Low で済ませる。",
+  })[ending as string] ?? `${makers[ending as Maker].name} の癖が、ほかの誰の癖よりも濃く作品に出る。`;
 
 /** The three strongest impressions, in the order they were made, and how it ended. */
 export function verdict({ parts, ending }: Delivery) {

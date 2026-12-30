@@ -14,7 +14,7 @@ import { cliff as place } from "./places";
 
 const fists: Part = { li: 1, lr: 1, lh: 0.8, ri: 1, rr: 1, rh: 0.8 };
 const loom: Part = { ...fists, ax: 0.1, bx: 0.1, az: 0.12, bz: -0.12, lo: 0.6, lu: -0.4, lf: 0.3, ro: 0.5, ru: -0.3, rf: 0.5, bend: 0.08 };
-const sit: Part = { y: -0.37, z: -0.02, pitch: -0.08, bend: 0.14, ax: 0.07, bx: 0.08, az: 0.38, bz: 0.34, ap: -0.9, bp: -0.95, aw: 0.2, bw: 0.25, lo: 0.6, lu: -0.8, lf: 0.05, li: 0, lr: 0.2, ro: 0.6, ru: -0.8, rf: 0.05, ri: 0, rr: 0.2 };
+export const sit: Part = { y: -0.37, z: -0.02, pitch: -0.08, bend: 0.14, ax: 0.07, bx: 0.08, az: 0.38, bz: 0.34, ap: -0.9, bp: -0.95, aw: 0.2, bw: 0.25, lo: 0.6, lu: -0.8, lf: 0.05, li: 0, lr: 0.2, ro: 0.6, ru: -0.8, rf: 0.05, ri: 0, rr: 0.2 };
 const prone: Part = { y: -0.3, pitch: 1.2, bend: -0.2, nod: -0.3, az: -0.25, bz: -0.3, ap: 1.2, bp: 1.2, lo: 0.8, lu: 0.6, lf: 0.4, ro: 0.8, ru: 0.6, rf: 0.4, li: 0.2, lr: 0.2, ri: 0.2, rr: 0.2 };
 /** A splintered hole with somebody's eye behind it. */
 export function peephole(s: Stage, at: T.Vector3, size: number) {

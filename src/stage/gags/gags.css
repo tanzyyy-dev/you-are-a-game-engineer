@@ -986,3 +986,86 @@
   font-weight: 700;
   font-size: calc(var(--u) * 2.1);
 }
+
+/* A test has passed. It is the only thing on this screen that is not by the same hand as the rest. */
+.hud .panel.check {
+  inset: 13% max(env(safe-area-inset-right), 3%) auto auto;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0.15em 1.1em;
+  padding: 0.75em 1.1em 0.7em 1em;
+  color: #eef2f7;
+  background: #10141cee;
+  border-left: 0.32em solid #4fd483;
+  text-shadow: none;
+  font: 700 calc(var(--u) * 2.15) / 1.35 var(--gothic);
+  letter-spacing: 0.04em;
+  animation: check-in 0.28s cubic-bezier(0.1, 0.9, 0.2, 1), check-out 0.25s 3.1s forwards;
+}
+.hud .check u {
+  grid-column: 1 / -1;
+  text-decoration: none;
+  font-size: 0.68em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #93a0b4;
+}
+.hud .check b {
+  font-weight: 700;
+}
+.hud .check i {
+  justify-self: end;
+  font-style: normal;
+  color: #4fd483;
+}
+.hud .check span {
+  grid-column: 1 / -1;
+  font-size: 0.8em;
+  font-weight: 500;
+  color: #c3ccd9;
+}
+.hud .panel.check.whole {
+  inset: auto auto 14% max(env(safe-area-inset-left), 4%);
+  font-size: calc(var(--u) * 2.5);
+  animation: check-in 0.28s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+@keyframes check-in {
+  0% { transform: translateX(110%); }
+}
+@keyframes check-out {
+  100% { transform: translateX(130%); }
+}
+/* The name it goes by, set as the first version set its own. */
+.hud .panel.sealed {
+  display: grid;
+  place-items: start;
+  padding: 11% 0 0 69%;
+  text-shadow: 0 1px 3px #000c, 0 0 16px #000b;
+  animation: sealed 1.4s;
+}
+.hud .sealed .seal {
+  writing-mode: vertical-rl;
+  text-align: start;
+}
+.hud .sealed span {
+  display: block;
+  font-size: min(calc(var(--u) * 7.6), 9svh);
+  font-weight: 600;
+  letter-spacing: 0.26em;
+}
+.hud .sealed small {
+  display: block;
+  margin: 1.2em 0.9em 0 0;
+  color: inherit;
+  font-size: calc(var(--u) * 2.1);
+  letter-spacing: 0.7em;
+}
+@keyframes sealed {
+  0% { opacity: 0; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .hud .panel.sealed {
+    padding: 24% 0 0 74%;
+  }
+}

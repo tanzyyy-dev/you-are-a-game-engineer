@@ -1,7 +1,7 @@
 # Phase 4　月下の二人 ― 一本の短編として観せる
 
 > [!NOTE]
-> この版は Phase 5 で「急がせた制作の失敗作」になり、コードは `src/early/` へ移った（`src/world.ts` は `src/early/world.ts` など。`src/audio.ts` は両方の版で共用している）。いまの BEST は [PHASE5.md](./PHASE5.md) を参照。
+> この版は Phase 5 で「急がせた制作の失敗作」になり、コードは `src/early/` へ移った（`src/world.ts` は `src/early/world.ts` など。`src/audio.ts` は両方の版で共用している）。いまは失敗作ではなく、依頼人が最初に送ってくる「現行版」としてオープニングで流れ、トップページの一覧からいつでも観られる。いまの BEST は [PHASE5.md](./PHASE5.md) を参照。
 
 目標は、BEST END を「動く試作」から「人に見せたい短編」へ引き上げること。機能は増やさず、画・芝居・撮影・音を作り直した。シミュレーション（Phase 3 の `World`）は残し、結果は引き続き規則どおりに決まる。
 

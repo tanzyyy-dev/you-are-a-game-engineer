@@ -545,43 +545,6 @@
     animation: none;
   }
 }
-/* While the curtain is down */
-/* For whoever is holding the device; gone again when they let the film play */
-.reins {
-  position: fixed;
-  z-index: 5;
-  left: calc(max(14px, env(safe-area-inset-left)) + 120px);
-  bottom: max(12px, env(safe-area-inset-bottom));
-  display: flex;
-  gap: 8px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s, visibility 0.3s;
-}
-.reins.on,
-.reins:focus-within {
-  opacity: 1;
-  visibility: visible;
-}
-.reins button {
-  color: #f7ecd2;
-  background: #0b0a12b8;
-  border: 1px solid #f7ecd24d;
-  border-radius: 999px;
-  padding: 9px 18px;
-  font: 600 13px/1 "Hiragino Mincho ProN", "Yu Mincho", serif;
-  letter-spacing: 0.14em;
-}
-.reins i {
-  display: inline-block;
-  margin-left: 0.55em;
-  border: 0.36em solid transparent;
-  border-left-color: #e6b95c;
-  border-right: 0;
-}
-.reins i + i {
-  margin-left: 0.1em;
-}
 /* Whatever else somebody has laid over the picture (src/stage/gags) */
 .hud .panel {
   inset: 0;

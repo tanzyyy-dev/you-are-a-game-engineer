@@ -16,6 +16,15 @@ const shipped = readdirSync("public/audio").filter((f) => f.endsWith(".mp3")).ma
 test("every sound either build asks for ships", () => {
   assert.deepEqual([...files, ...sounds].filter((f) => !shipped.includes(f)), []);
 });
+test("the opening has its voice and its picture, and neither keeps anybody waiting", () => {
+  const lines = JSON.parse(read("src/opening.json")),
+    script = read("src/opening.ts");
+  assert.deepEqual([...found(script, /^ {2}(ai_\w+): \{ text: /gm)], Object.keys(lines));
+  assert.deepEqual([...found(script, /think\("(\w+)"/g)], Object.keys(lines));
+  for (const l of Object.keys(lines)) assert(shipped.includes("say_" + l), l);
+  assert(Object.keys(lines).reduce((n, l) => n + size(`public/audio/say_${l}.mp3`), 0) < 400 * 1024);
+  assert(size("public/moonlit.webp") < 80 * 1024);
+});
 test("the finished build fetches every sound its scenes play", () => {
   const have = new Set(sounds.map((s) => s.replace(/\d$/, "")));
   for (const name of found(finished, /sound\.(?:play|cue|bed)\("(\w+)"/g)) assert(have.has(name), name);

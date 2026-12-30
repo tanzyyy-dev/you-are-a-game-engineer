@@ -15,6 +15,12 @@ const only = process.argv.slice(2).find((a) => !a.startsWith("--")),
 const best = ["GOMA.0", "NONO.0", "RUSH.2", "NONO.0", "PRIMA.1", "ZEN.0"];
 const scenes = ["roof", "cell", "corridor", "hide", "deadend", "shaft", "hall", "cliff", "away"];
 const browser = await chromium.launch({ args: ["--use-angle=metal"] });
+/** Somebody who has been here before: what a first visit is like is looked after in opening.mjs. */
+const visit = async (options) => {
+  const p = await browser.newPage(options);
+  await p.addInitScript(() => localStorage.getItem("you-are-a-game-engineer") ?? localStorage.setItem("you-are-a-game-engineer", '{"v":1,"opened":true,"films":{}}'));
+  return p;
+};
 /** Everything the page complains about, except the loss of the graphics card, which is asked for below. */
 const complaints = (p) => {
   const list = [];
@@ -30,7 +36,7 @@ try {
     ["tablet", 1180, 820],
   ]) {
     if (only && name !== only) continue;
-    const p = await browser.newPage({ viewport: { width, height }, hasTouch: name !== "pc" });
+    const p = await visit({ viewport: { width, height }, hasTouch: name !== "pc" });
     const errors = complaints(p);
     const snap = async (key, fullPage = true) => {
       await p.screenshot({ path: `${dir}/${name}-${key}.jpg`, quality: 84, fullPage });
@@ -107,7 +113,7 @@ try {
     await p.close();
   }
   if (!only || only === "team") {
-    const p = await browser.newPage({ viewport: { width: 1280, height: 720 } }),
+    const p = await visit({ viewport: { width: 1280, height: 720 } }),
       errors = complaints(p);
     const url = process.env.GAME_URL ?? "http://localhost:5199/",
       go = () => p.locator(".go").first().click();
@@ -152,7 +158,7 @@ try {
         ["curtain", ["MIX.2", "POO.2", "RUSH.0", "GOMA.1", "POO.2", "MORE.0"], ["curtain"], "幕、開かず。"],
         ["halt", ["MIX.2", "POO.1", "RUSH.0", "GOMA.0", "POO.1", "ZEN.0"], [...scenes.slice(0, 6), "sorry"], "姫、落下中に上映中止。"],
       ].map(async ([name, team, programme, title]) => {
-        const p = await browser.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true }),
+        const p = await visit({ viewport: { width: 1180, height: 820 }, hasTouch: true }),
           errors = complaints(p),
           go = () => p.locator(".go").first().click();
         await p.goto(process.env.GAME_URL ?? "http://localhost:5199/");

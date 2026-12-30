@@ -1,7 +1,7 @@
 # Phase 3　月下の二人
 
 > [!NOTE]
-> この版は Phase 5 で「急がせた制作の失敗作」になり、コードは `src/early/` へ移った（`src/world.ts` は `src/early/world.ts` など）。いまの BEST は [PHASE5.md](./PHASE5.md) を参照。
+> この版は Phase 5 で「急がせた制作の失敗作」になり、コードは `src/early/` へ移った（`src/world.ts` は `src/early/world.ts` など）。いまは失敗作ではなく、依頼人が最初に送ってくる「現行版」としてオープニングで流れ、トップページの一覧からいつでも観られる。いまの BEST は [PHASE5.md](./PHASE5.md) を参照。
 
 > 当時の実装記録です。攻略ルールは引き継いでいますが、画・音・上映の流れ・検証結果は [Phase 4](./PHASE4.md) を参照してください。
 

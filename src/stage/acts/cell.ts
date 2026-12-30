@@ -11,7 +11,7 @@ import { hold, release, rise, shut, V } from "./kit";
 import { cell as place } from "./places";
 
 /** Slumped on his barrel, short legs dangling. */
-const asleep = { y: 0.0, bend: 0.3, nod: 0.42, tilt: 0.16, side: 0.05, ax: 0.03, ay: 0.13, az: 0.21, ap: -0.15, bx: 0.03, by: 0.12, bz: 0.2, bp: -0.1, lo: 0.75, lu: -0.35, lf: 0.35, lt: 0.5, li: 0.9, lr: 0.9, lh: 0.6, ro: -0.3, ru: -0.52, rf: 0.8, ri: 0.85, rr: 0.85, rh: 0.6 };
+export const asleep = { y: 0.0, bend: 0.3, nod: 0.42, tilt: 0.16, side: 0.05, ax: 0.03, ay: 0.13, az: 0.21, ap: -0.15, bx: 0.03, by: 0.12, bz: 0.2, bp: -0.1, lo: 0.75, lu: -0.35, lf: 0.35, lt: 0.5, li: 0.9, lr: 0.9, lh: 0.6, ro: -0.3, ru: -0.52, rf: 0.8, ri: 0.85, rr: 0.85, rh: 0.6 };
 const dangle = { ...poses.bat, spin: 2.55, nod: -0.4, lo: 0.24, lu: 0.72, lf: 0.6, li: 0.8, lr: 0.9, lh: 0.7, ro: 0.3, ru: 0.45, rf: 0.7, ri: 0.8, rr: 0.8, rh: 0.6 };
 
 export function* cell(s: Stage): Script {

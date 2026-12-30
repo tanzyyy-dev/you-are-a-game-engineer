@@ -40,7 +40,7 @@
 | 納品物 | 条件 | 評価 |
 |---|---|---|
 | この文書の BEST（`src/stage/`） | 六工程とも本編どおりで、利用枠も切れなかった | BEST END「二人、生還。」 |
-| Phase 4「月下の二人」（`src/early/`） | 六工程のうち五つ以上を Effort Low で任せる | 試作 END「脱出は、した。」 |
+| 急ぎの納品「月上の二人」（`src/stage/gags/hasty.ts`） | 六工程のうち五つ以上を Effort Low で任せる | 全試験 合格「脱出は、した。」。Phase 5 の当初は、ここで Phase 4「月下の二人」が届いていた |
 | BEST に担当の癖が混ざったもの（`src/stage/gags/`、[Phase 6](./PHASE6.md) で制作中） | 上記以外 | 大トリは、いちばんやらかした担当 |
 
 Phase 4 は捨てずに **急がせた制作の失敗作** として残した。どちらも結末まで完走する。振り分けは `src/job.ts` の `delivery`。
@@ -48,7 +48,7 @@ Phase 4 は捨てずに **急がせた制作の失敗作** として残した。
 ## 4. 見かた
 
 - `npm run dev` で開く。上映中に画面へ触れると「次の間へ」「評価へ進む」が出る。
-- 開発時だけ、`/?film` を付けると制作画面を飛ばして納品の画面から始まる。`/?film=early` は失敗作のほう。
+- 開発時だけ、`/?film` を付けると制作画面を飛ばして納品の画面から始まる。`/?film=early` は現行版「月下の二人」。
 
 ## 5. 作り
 
@@ -133,5 +133,5 @@ BGM と効果音は仮置き。`public/audio/` の同名ファイルを置き換
 npm test
 npm run dev -- --port 5199                          # 別の端末で起動しておく
 node tests/review.mjs [pc|phone|tablet] [--full]    # --full は飛ばさずに約6分半
-node tests/scenarios.mjs
+node tests/opening.mjs
 ```

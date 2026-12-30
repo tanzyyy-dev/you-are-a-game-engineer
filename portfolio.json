@@ -48,20 +48,20 @@
   "releasedAt": "2026-12-29",
   "release": {
     "source": "manual",
-    "version": "0.7.0",
-    "updatedAt": "2026-12-29",
+    "version": "0.8.0",
+    "updatedAt": "2026-12-30",
     "notes": [
       {
-        "ja": "担当の癖で起きる笑いが、七十二そろいました。誰に任せ、どの Effort で頼むかで、出る笑いが変わります。",
-        "en": "All seventy-two gags caused by the makers' habits are in. Which ones you get depends on whom you ask, and at what Effort."
+        "ja": "はじめて遊ぶときに、オープニングが流れるようになりました。依頼人から届いた「いまのゲーム」を観てから、作り直しに取り掛かります。",
+        "en": "Your first visit now begins with an opening: you watch the game the client already has, then set about remaking it."
       },
       {
-        "ja": "最後に水の中から現れるものが、十人の担当すべてで変わるようになりました。",
-        "en": "All ten makers now have a finale of their own rising out of the water."
+        "ja": "納品されたムービーがトップページに残るようになりました。解放した条件と担当の顔ぶれを確かめて、もう一度観られます。",
+        "en": "Films that were delivered now stay on the front page. See what unlocked each one and who made it, and watch it again."
       },
       {
-        "ja": "詰めこみすぎた納品物は、途中で上映中止になって謝罪会見が始まるか、幕が開かなくなります。",
-        "en": "Cram in too much and the film is called off half-way for a press apology, or the curtain never opens at all."
+        "ja": "ほとんどの工程を急がせると、床に当たり判定のない「月上の二人」が、全試験合格で届きます。",
+        "en": "Rush nearly every job and you get a film whose floors have no collision, delivered with every test passed."
       }
     ]
   },

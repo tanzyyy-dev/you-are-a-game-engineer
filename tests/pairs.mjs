@@ -42,6 +42,8 @@ const films = [
     parts: Object.fromEntries(jobs.map((k) => [k.id, k === j ? { maker, weight: 2, dry: true } : { maker: "WILD", weight: 2, dry: false }])),
     ending: "WILD",
   }))),
+  // Handed in the moment it ran: scenes of its own, and none of the habits.
+  { parts: Object.fromEntries(jobs.map((j) => [j.id, { maker: crew(j.id)[0], weight: 0, dry: false }])), ending: "draft" },
   ...[0, 1, 2, 3].map((n) => ({ parts: Object.fromEntries(jobs.map((j) => [j.id, { maker: crew(j.id)[n], weight: 1, dry: false }])), ending: "best" })),
 ];
 const title = ({ parts, ending }) => jobs.map((j) => parts[j.id].maker + (parts[j.id].dry ? "*" : "")).join(" ") + " → " + ending;
@@ -53,7 +55,7 @@ let bad = 0;
 const usual = {};
 try {
   // Each of the four has a different six of the great gags, at full strength.
-  const loud = [0, 1, 2, 3, 0, 1].map((k, n) => ({ parts: Object.fromEntries(jobs.map((j) => [j.id, { maker: crew(j.id)[k], weight: 3, dry: false }])), ending: ["PRIMA", "VIVID", "halt", "MORE", "ZEN", "best"][n], blame: "POO" })),
+  const loud = [0, 1, 2, 3, 0, 1].map((k, n) => ({ parts: Object.fromEntries(jobs.map((j) => [j.id, { maker: crew(j.id)[k], weight: 3, dry: false }])), ending: ["PRIMA", "VIVID", "halt", "MORE", "ZEN", "best"][n], blame: "POO" })).concat({ parts: films.at(-5).parts, ending: "draft" }),
     list = hasty ? loud : films.slice(first, first + many),
     queue = [{ parts: {}, ending: "best" }, ...list].flatMap((film, i) => [{ film, i }, ...(hasty ? [0, 1].map((leave) => ({ film, i, leave, when: Array.from({ length: 9 }, () => 0.02 + roll(900) / 1000) })) : [])]),
     whole = {};
@@ -65,7 +67,8 @@ try {
     await p.route("**/pairs.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/src/style.css"><body class="demo"><main></main>` }));
     await p.goto(url + "pairs.html");
     // Out of every other room, some way in.
-    const exits = leave === undefined ? {} : Object.fromEntries(Object.entries(usual).filter((_, k) => k % 2 === leave).map(([act, sec], k) => [act, when[k] * sec])),
+    const rooms = whole[i]?.acts.some((a) => a.act in usual) ? usual : Object.fromEntries((whole[i]?.acts ?? []).map((a) => [a.act, a.sec])), // some films have none of the usual ones
+      exits = leave === undefined ? {} : Object.fromEntries(Object.entries(rooms).filter((_, k) => k % 2 === leave).map(([act, sec], k) => [act, when[k] * sec])),
       // Every other film as a slower device would have it.
       seen = await p.evaluate(play, { film, tier: i % 2 ? 0 : 4, exits });
     await p.close();

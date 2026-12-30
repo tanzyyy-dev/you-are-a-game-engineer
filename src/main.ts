@@ -1,54 +1,35 @@
 /// <reference types="vite/client" />
-import type { Outcome } from "./early/world";
 import type { Still } from "./stage/stage";
 import { session } from "./work";
 import "./style.css";
 import { assign, crew, delivery, efforts, job, jobs, makers, open, type Effort, type JobId, type Maker, type Receipt } from "./job";
 import { album, verdict } from "./verdict";
-import { hit, enabled, files, toggle, unlock, prepare } from "./audio";
-const main = document.querySelector("main")!;
-const sound = document.querySelector<HTMLButtonElement>("#sound")!;
-function label() {
-  sound.textContent = enabled ? "音声　ON" : "音声　OFF";
-  sound.setAttribute("aria-pressed", String(enabled));
-}
-sound.onclick = () => {
-  toggle();
-  label();
-  hit();
-};
-label();
+import { hit, prepare } from "./audio";
+import { early, screen } from "./cinema";
+import { opening } from "./opening";
+import { action, main, view } from "./page";
+import { keep, opened } from "./saves";
+import { count, print, shelf } from "./shelf";
+
 let closeup = true;
 let records: Receipt[] = [];
-function view(html: string) {
-  main.innerHTML = html;
-  window.scrollTo(0, 0);
-}
-function action(title: string, fn: () => void) {
-  const button = document.createElement("button");
-  button.className = "go";
-  button.innerHTML = title + "<span>→</span>";
-  button.onclick = () => {
-    unlock();
-    label();
-    hit();
-    fn();
-  };
-  main.querySelector("section")!.append(button);
-  return button;
-}
+/** The front page: the job that has come in, and whatever has been delivered so far. */
 function start() {
   records = [];
   closeup = true;
   view(`<section class="intro"><small>新着依頼　 /　 001</small>
 	 <h1>あなたは優秀な<br><strong>ゲームエンジニア</strong><br>です。</h1>
 	 <img src="print.svg" alt="月夜の屋根に潜む忍">
-	 <p>「忍が姫を救い、からくり屋敷から脱出する<br class="wide">ゲームを作ってください。二人とも無事で！」</p>
+	 <p>「添付の忍者ゲームを作り直してください。<br class="wide">とにかくクオリティが高く、面白いゲームに！」</p>
 	 <div>あなたは指揮役の AI。利用枠 100% で、六つの工程を任せよう。</div></section>`);
-  action("依頼を引き受ける", () => {
+  const begin = () => {
     ready();
     panel();
-  });
+  };
+  // The first time, there is something to be watched before there is anything to be done.
+  if (!opened()) return void action("依頼を引き受ける", () => void opening(begin));
+  action("依頼を引き受ける", begin);
+  shelf(start, () => void opening(start));
 }
 /** Bring in the opening while the team works, one file at a time, so the curtain rises promptly. */
 let warm = false;
@@ -187,66 +168,24 @@ function work(id: JobId, maker: Maker, effort: Effort) {
 /** The screening. dream: not what was delivered, but what the client had in mind. */
 async function play(dream?: () => void) {
   const made = delivery(records),
-    rushed = !dream && made.ending === "draft",
-    plain = dream || made.ending === "best";
-  document.body.classList.add("demo");
-  // The veil lifts by itself when the canvas goes live.
-  view(`<canvas></canvas><div class="veil"><svg viewBox="-20 -20 40 40"><path d="M0-19 5-5 19 0 5 5 0 19-5 5-19 0-5-5z"/><circle r="3.2"/></svg><b>忍者からくり屋敷</b><span>支度中</span></div>${
-    rushed ? '<div id="card"><span>忍者からくり屋敷脱出劇</span></div><div id="sub" aria-live="polite"></div><div id="end"></div>' : ""
-  }`);
-  let done = false,
-    stop = () => {},
-    last = performance.now() + 78000; // on a thin line the film's own code takes its time; ninety seconds in all
-  const watch = setInterval(() => {
-    if (!document.hidden && performance.now() - last > 12000) finish("error");
-    if (document.hidden) last = Math.max(last, performance.now());
-  }, 1000);
-  function finish(result: Outcome | "error", stills: Still[] = []) {
-    if (done) return;
-    done = true;
-    clearInterval(watch);
-    stop();
-    document.body.classList.remove("demo");
-    if (dream && result === "escape") return dream();
-    review(result, stills);
-  }
-  try {
-    // The film with whatever the team has done to it, or the first draft a hurried one hands in.
-    const early = rushed && (await import("./early/show")),
-      stage = !early && (await Promise.all([import("./stage"), import("./stage/gags")])),
-      team = plain ? undefined : made;
-    await Promise.race([prepare(stage ? stage[1].heard(team) : files), new Promise((r) => setTimeout(r, 4000))]);
-    if (done) return;
-    last = performance.now();
-    const alive = () => void (last = performance.now()),
-      close = early ? await early.show(alive, finish, closeup, () => done) : await (stage as Exclude<typeof stage, false>)[0].show(alive, finish, closeup, () => done, team);
-    if (done) close();
-    else stop = close;
-  } catch (err) {
-    console.error(err);
-    finish("error");
-  }
+    shown = await screen(dream || made.ending === "best" ? undefined : made, closeup, dream ? "評価へ戻る" : "評価へ進む"),
+    { result, stills } = shown;
+  if (dream && result === "escape") return dream();
+  review(result, stills, !dream && result === "escape" && keep(records, closeup, stills.length, print(shown)));
 }
 /** What came of it. */
-function review(result: Outcome | "error", stills: Still[]) {
+function review(result: "escape" | "error", stills: Still[], fresh = false) {
   const made = delivery(records),
     ok = result === "escape",
-    { title, grade, said } = ok
-      ? verdict(made)
-      : result === "error"
-        ? { title: "上映中断", grade: "再試写が必要", said: [] }
-        : {
-            title: "任務失敗",
-            grade: "GAME OVER",
-            said: [{ caught: "姫が見張りに捕まってしまいました。", injured: "罠で負傷。二人とも無事とはいきませんでした。", blocked: "先へ進めません。脱出経路を再確認してください。" }[result]],
-          },
+    { title, grade, said } = ok ? verdict(made) : { title: "上映中断", grade: "再試写が必要", said: [] },
     pictures = ok ? album(stills, made) : [],
     used = records.at(-1)!.used,
     missed = records.reduce((n, r) => n + Math.abs(r.predicted - r.cost), 0);
   view(`<section class="intro${pictures.length ? " verdict" : ""}"><small>納品評価　 /　 ${grade}</small><h2>${title}</h2>${pictures.length ? "" : '<img src="print.svg" alt="">'}
 	 ${said.length ? said.map((s) => `<p>「${s}」</p>`).join("") : "<p>描画を続行できませんでした。WebGL 2 の使えるブラウザで再試写してください。</p>"}
 	 <table><caption>AI 性能評価　　利用枠消費 ${used}%　／　見積もり誤差　計 ${missed} ポイント</caption>
-	 ${records.map((r) => `<tr><th>${job(r.job).title}</th><td>${makers[r.maker].name}</td><td>${efforts[r.effort]}</td><td>${r.predicted}% → ${r.cost}%${r.dry ? "　枯渇" : ""}</td></tr>`).join("")}</table></section>`);
+	 ${records.map((r) => `<tr><th>${job(r.job).title}</th><td>${makers[r.maker].name}</td><td>${efforts[r.effort]}</td><td>${r.predicted}% → ${r.cost}%${r.dry ? "　枯渇" : ""}</td></tr>`).join("")}</table>
+	 ${fresh ? `<div class="fresh"><b>ムービーを解放　${count().have} / ${count().all}</b>トップページから、いつでも観られます。</div>` : ""}</section>`);
   if (pictures.length) {
     // The last picture large, the ones the client will not stop talking about under it.
     const wall = document.createElement("figure");
@@ -267,14 +206,15 @@ function review(result: Outcome | "error", stills: Still[]) {
   if (made.ending !== "best") action("依頼者が思い描いていたもの", () => play(back));
 }
 // For whoever is working on the film: /?film goes straight to the screening room, /?film=early to
-// the hurried build, /?film=GOMA2,POO2,RUSH0,WILD1,PRIMA2,MORE1 to whatever that team delivers
-// (jobs in their usual order). Not part of the published game.
+// the client's current version, /?film=opening to all that is said about it, and
+// /?film=GOMA2,POO2,RUSH0,WILD1,PRIMA2,MORE1 to whatever that team delivers (jobs in their usual
+// order). Not part of the published game.
 const film = import.meta.env.DEV ? new URLSearchParams(location.search).get("film") : null;
 if (film === null) start();
+else if (film === "early") void early(["一覧へ戻る", 2]).then(start);
+else if (film === "opening") void opening(start);
 else {
-  const usual = "GOMA0,NONO0,RUSH2,NONO0,PRIMA1,ZEN0",
-    early = "GOMA0,NONO0,RUSH0,NONO0,PRIMA0,ZEN0";
-  for (const [i, who] of (film === "early" ? early : film || usual).split(",").entries()) records.push(assign(records, jobs[i].id, who.slice(0, -1) as Maker, Number(who.at(-1)) as Effort));
+  for (const [i, who] of (film || "GOMA0,NONO0,RUSH2,NONO0,PRIMA1,ZEN0").split(",").entries()) records.push(assign(records, jobs[i].id, who.slice(0, -1) as Maker, Number(who.at(-1)) as Effort));
   ready();
   panel();
 }

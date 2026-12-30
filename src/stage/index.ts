@@ -2,8 +2,9 @@
 // in order, keeps the picture fluent on slower devices, and always reports back to the host.
 import * as T from "three";
 import { mixer } from "../audio";
+import { reins } from "../reins";
 import type { Delivery } from "../job";
-import { perform, programme } from "./acts";
+import { opens, perform, programme } from "./acts";
 import { everything } from "./acts/stock";
 import type { Script } from "./clock";
 import type { Gag, Play, Spot } from "./gag";
@@ -34,6 +35,8 @@ export async function show(
   cancelled: () => boolean,
   /** Who made it, and how far they went. Without it, the film as it was ordered. */
   delivery?: Delivery,
+  /** What the way out of it says. */
+  home = "評価へ進む",
 ) {
   const canvas = document.querySelector("canvas")!,
     host = canvas.parentElement!;
@@ -72,12 +75,10 @@ export async function show(
     cancelAnimationFrame(raf);
     document.removeEventListener("visibilitychange", hidden);
     canvas.removeEventListener("webglcontextlost", lost);
-    for (const e of ["pointermove", "pointerdown"]) window.removeEventListener(e, wake);
-    clearTimeout(rest);
     sound.stop();
     stage.free();
     hud.free();
-    reins.remove();
+    bar.free();
     gl.dispose();
     gl.forceContextLoss();
   }
@@ -120,20 +121,7 @@ export async function show(
   };
 
   // Nothing here asks to be played, but nobody should be held for six minutes either.
-  const reins = document.createElement("div");
-  reins.className = "reins";
-  reins.innerHTML = `<button type="button">次の間へ<i></i></button><button type="button">評価へ進む<i></i><i></i></button>`;
-  const [next, home] = reins.querySelectorAll("button");
-  next.onclick = () => void skip();
-  home.onclick = () => done("escape");
-  let rest = 0;
-  const wake = () => {
-    reins.classList.add("on");
-    clearTimeout(rest);
-    rest = window.setTimeout(() => reins.classList.remove("on"), 2600);
-  };
-  host.append(reins);
-  for (const e of ["pointermove", "pointerdown"]) window.addEventListener(e, wake, { passive: true });
+  const bar = reins(host, ["次の間へ", 1, () => void skip()], [home, 2, () => done("escape")]);
 
   function fit() {
     const cw = canvas.clientWidth || innerWidth,
@@ -213,7 +201,7 @@ export async function show(
   const beat = setInterval(heartbeat, 500);
   try {
     fit();
-    stage.fetch(order[0] === "curtain" ? "valley" : order[0]);
+    stage.fetch(opens(order[0]));
     for (const g of gags) for (const [kind, name] of g.figures ?? []) stage.soon(kind, name);
     await Promise.race([stage.open(), late(PATIENCE)]);
     if (!cancelled() && !over) await stage.rehearse(everything(stage));
