@@ -390,8 +390,9 @@
 }
 /* Speech */
 .hud .talk {
+  --low: 7.5%;
   left: 50%;
-  bottom: 7.5%;
+  bottom: max(var(--low), var(--reins, 0px)); /* and never under the host's buttons */
   max-width: max(calc(100% - var(--u) * 72), 11.7em); /* and so never under the tools */
   text-wrap: balance;
   width: max-content;
@@ -420,7 +421,7 @@
   max-width: 90%;
 }
 .hud.boss-on .talk {
-  bottom: 17%;
+  --low: 17%;
 }
 .hud.boss-on .ask {
   bottom: 31%;
@@ -465,7 +466,7 @@
 }
 /* In film the words live in the black below the picture and never cross a face. */
 .hud.film .talk {
-  bottom: calc((9.5% - 1.3em) / 2);
+  --low: calc((9.5% - 1.3em) / 2);
   width: 92%;
   max-width: none;
 }
@@ -525,11 +526,11 @@
   }
   .hud .talk {
     font-size: calc(var(--u) * 2.9);
-    bottom: 17%;
+    --low: 17%;
     max-width: 90%;
   }
   .hud.film .talk {
-    bottom: calc((9.5% - 2.6em) / 2);
+    --low: calc((9.5% - 2.6em) / 2);
   }
   .hud .ask {
     bottom: 27%;

@@ -2,6 +2,7 @@
 // in order, keeps the picture fluent on slower devices, and always reports back to the host.
 import * as T from "three";
 import { mixer } from "../audio";
+import { hasten, speed } from "../pace";
 import { reins } from "../reins";
 import type { Delivery } from "../job";
 import { opens, perform, programme } from "./acts";
@@ -175,8 +176,15 @@ export async function show(
     if (document.hidden) return;
     try {
       fit();
-      stage.advance(stage.busy ? 0 : Math.min(ms, 100) / 1000);
-      if (over) return;
+      // Faster is more of the same small steps, so that nothing jumps further than it is used to.
+      let left = stage.busy ? 0 : (Math.min(ms, 50) / 1000) * speed();
+      do {
+        const step = Math.min(left, 0.05);
+        stage.advance(step);
+        left -= step;
+        if (over) return;
+      } while (left > 1e-6 && !stage.busy);
+      hasten(hud.el);
       stage.draw();
       stuck = stage.busy ? stuck + ms : 0;
       hud.wait(live && stage.busy);
@@ -190,6 +198,7 @@ export async function show(
         prev = performance.now();
         live = true;
         canvas.classList.add("live");
+        bar.paced();
       }
       pace(ms);
     } catch (err) {

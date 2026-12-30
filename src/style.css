@@ -218,7 +218,7 @@ button:disabled {
   flex: 1;
   border: 1px solid var(--ink);
 }
-[aria-pressed="true"]:not(#sound) {
+[aria-pressed="true"]:not(#sound, .pace button) {
   background: var(--ink);
   color: white;
 }
@@ -612,7 +612,7 @@ main > canvas.live {
 #sub {
   top: auto;
   height: auto;
-  padding: 0 14px max(5.5svh, env(safe-area-inset-bottom));
+  padding: 0 14px max(5.5svh, env(safe-area-inset-bottom), var(--reins, 0px));
   font-size: clamp(15px, 1.75vw, 25px);
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -755,6 +755,10 @@ main > canvas.live ~ .veil {
   opacity: 1;
   visibility: visible;
 }
+/* What is being said makes room while they are there. */
+.demo:has(.reins:is(.on, .stay, :focus-within)) {
+  --reins: calc(max(12px, env(safe-area-inset-bottom)) + 42px);
+}
 .reins button {
   color: #f7ecd2;
   background: #0b0a12b8;
@@ -764,6 +768,40 @@ main > canvas.live ~ .veil {
   font: 600 13px/1 "Hiragino Mincho ProN", "Yu Mincho", serif;
   letter-spacing: 0.14em;
   white-space: nowrap;
+}
+/* How fast it plays: three that belong together, apart from the ways out. */
+.reins .pace {
+  display: flex;
+  border: 1px solid #f7ecd24d;
+  border-radius: 999px;
+  background: #0b0a12b8;
+  overflow: hidden;
+}
+.reins .pace button {
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  letter-spacing: 0.04em;
+}
+.reins .pace button:hover {
+  background: #f7ecd22e;
+}
+.reins .pace [aria-pressed="true"],
+.reins .pace [aria-pressed="true"]:hover {
+  background: #e6b95c;
+  color: #0b0a12;
+}
+@media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
+  .demo:has(.reins:is(.on, .stay, :focus-within) .pace) {
+    --reins: calc(max(12px, env(safe-area-inset-bottom)) + 83px);
+  }
+  .reins .pace {
+    position: absolute;
+    left: -120px;
+    bottom: calc(100% + 8px);
+  }
 }
 @media (max-width: 520px) {
   .reins button {
@@ -792,6 +830,34 @@ main > canvas.live ~ .veil {
   padding: 6vh 7vw max(84px, 12vh);
   background: radial-gradient(circle at 34% 46%, #16222f, #070a10 72%);
   transition: opacity 0.5s;
+}
+/* Switched off, with one button on it. */
+.mind.launch {
+  width: 100%;
+  grid-template: 1fr / 1fr;
+  align-items: center;
+  padding-block: 5vh;
+  overflow: auto;
+}
+.launch h1 {
+  margin: 0.28em 0 0.4em;
+  font-size: clamp(30px, min(9.6vw, 13.5vh), 104px);
+}
+.launch h1 strong {
+  color: #ed6744;
+  font-size: inherit;
+}
+.launch small {
+  color: #f7ecd4a6;
+}
+.launch p {
+  margin: 14px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  opacity: 0.72;
+}
+.demo:has(.launch) #sound {
+  opacity: 1;
 }
 .mind.gone {
   opacity: 0;

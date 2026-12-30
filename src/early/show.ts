@@ -8,6 +8,7 @@ import { frame, moods, moodAt, type Mood, type Shot } from "./director";
 import { hero, lady, sentry, INTRO, ROOF, BAR, type Film } from "./acting";
 import { World, premiere, nodes, links, labels, type Outcome, type Point } from "./world";
 import { mixer, type Cue, type Line, type Tread } from "../audio";
+import { hasten, speed } from "../pace";
 
 const mix = T.MathUtils.lerp;
 const ramp = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
@@ -603,7 +604,7 @@ export async function show(
     try {
       heartbeat();
       const gap = prev ? now - prev : 0;
-      const real = prev && !document.hidden ? Math.min(gap / 1000, 0.1) : 0;
+      const real = prev && !document.hidden ? Math.min((gap / 1000) * speed(), 0.1) : 0;
       prev = now;
       if (!document.hidden) {
         if (width !== innerWidth || height !== innerHeight) fit();
@@ -630,6 +631,8 @@ export async function show(
         const last = escaped ? [31.2, 34.2] : [5.6, 7];
         lens.fade = ramp(0.1, 1.7, intro) * (1 - dip) * (w.result ? 1 - ramp(last[0], last[1], outro) : 1);
         captions(real, last);
+        hasten(end);
+        hasten(card);
         draw(real);
         if (w.result && outro > last[1] + 0.35) {
           finish(w.result);

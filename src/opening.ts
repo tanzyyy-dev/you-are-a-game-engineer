@@ -1,8 +1,9 @@
-// How it begins: the one who will be giving the orders introduces itself, opens what the client has
-// sent, watches it to the end, and has thoughts. After the first time, only for whoever asks.
-import { hit, mixer, prepare } from "./audio";
+// How it begins: the one who will be giving the orders is switched on, introduces itself, opens what
+// the client has sent, watches it to the end, and has thoughts. After the first time, only for
+// whoever asks.
+import { files, hit, mixer, prepare } from "./audio";
 import { early } from "./cinema";
-import { main, view } from "./page";
+import { action, main, view } from "./page";
 import { reins } from "./reins";
 import { remember } from "./saves";
 import spoken from "./opening.json";
@@ -25,6 +26,18 @@ const mail = `<article class="mail"><small>新着依頼　/　001</small><h2>ゲ
 	<p>忍が姫を救い、からくり屋敷から脱出するゲームです。いまのものを添付します。<mark>とにかくクオリティが高く、面白いゲームに</mark>作り直してください。</p>
 	<figure><img src="moonlit.webp" alt="" /><figcaption>添付<b>月下の二人</b>現行版</figcaption></figure></article>`;
 const report = `<article class="report"><img src="moonlit.webp" alt="" /><b>月下の二人　／　現行版　所見</b><ul>${findings.map((f) => `<li>${f}</li>`).join("")}</ul></article>`;
+
+/** Before anything else. A browser stays silent until somebody has pressed something, and the first
+ *  words are too good to be missed; so it is off until it is switched on. */
+export function launch(then: () => void) {
+  document.body.classList.add("demo");
+  view(`<section class="mind launch"><div><small>指揮役 AI　／　停止中</small>
+	 <h1>あなたは優秀な<br><strong>ゲームエンジニア</strong><br>です。</h1></div></section>`);
+  const host = main.querySelector(".launch > div")!;
+  action("起動する", then, host);
+  host.insertAdjacentHTML("beforeend", "<p>音が出ます。右上で切り替えられます。</p>");
+  void prepare(voices);
+}
 
 /** then: on with the work, whether they have seen all of this or none of it. */
 export async function opening(then: () => void) {
@@ -104,8 +117,9 @@ export async function opening(then: () => void) {
 
   // Its own voice first; the client's version comes in behind it.
   let mind = room();
-  await Promise.race([prepare(voices), rest(1.6)]);
-  void import("./early/show").catch(() => {});
+  await Promise.race([prepare(voices), rest(4)]);
+  // While it talks, there is time to fetch the film, and then what is to be heard in it.
+  void import("./early/show").then(() => (over ? undefined : prepare(files))).catch(() => {});
   await rest(0.7);
   mind.classList.add("alone");
   await think("ai_great", 0.8);

@@ -2,6 +2,7 @@
 // with an answer, whatever becomes of the film.
 import { files, prepare } from "./audio";
 import type { Delivery } from "./job";
+import { rolling } from "./pace";
 import { main, view } from "./page";
 import { reins } from "./reins";
 import type { Still } from "./stage/stage";
@@ -27,6 +28,7 @@ function room(title: string, note: string, load: () => Promise<Film>) {
       done = true;
       clearInterval(watch);
       stop();
+      rolling(false);
       document.body.classList.remove("demo");
       leave({ result: result === "error" ? "error" : "escape", stills });
     };
@@ -36,6 +38,7 @@ function room(title: string, note: string, load: () => Promise<Film>) {
         await Promise.race([prepare(sounds), new Promise((r) => setTimeout(r, 4000))]);
         if (done) return;
         last = performance.now();
+        rolling(true);
         const close = await show(() => void (last = performance.now()), finish, () => done);
         if (done) close();
         else stop = close;
@@ -76,6 +79,7 @@ export const early = (...ways: [label: string, far: 1 | 2, go?: () => void][]) =
         );
         try {
           const close = await film.show(alive, finish, true, cancelled);
+          bar.paced();
           bar.wake();
           return () => {
             bar.free();

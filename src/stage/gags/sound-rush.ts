@@ -5,6 +5,7 @@ import { looks } from "../face";
 import type { Gag, Play } from "../gag";
 import { poses } from "../moves";
 import { cower } from "../acts/hall";
+import { speed } from "../../pace";
 
 const me = { job: "sound", maker: "RUSH" } as const;
 /** One mouth can only do so much at a time. */
@@ -18,7 +19,7 @@ const aloud = (word: string, o: { every?: number; loud?: number; pitch?: number 
   const now = performance.now(),
     free = busy.get(play) ?? 0;
   if (o.every && now < free) return;
-  if (o.every) busy.set(play, now + o.every);
+  if (o.every) busy.set(play, now + o.every / speed());
   play(`r_${word}`, Math.min(1, 0.35 + gain * (o.loud ?? 0.9)), at, { vary: 0.06, wet: how?.wet, rate: o.pitch ?? 1 });
 };
 let foot = 0;

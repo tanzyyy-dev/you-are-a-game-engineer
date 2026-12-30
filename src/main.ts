@@ -6,7 +6,7 @@ import { assign, crew, delivery, efforts, job, jobs, makers, open, type Effort, 
 import { album, verdict } from "./verdict";
 import { hit, prepare } from "./audio";
 import { early, screen } from "./cinema";
-import { opening } from "./opening";
+import { launch, opening } from "./opening";
 import { action, main, view } from "./page";
 import { keep, opened } from "./saves";
 import { count, print, shelf } from "./shelf";
@@ -17,17 +17,17 @@ let records: Receipt[] = [];
 function start() {
   records = [];
   closeup = true;
-  view(`<section class="intro"><small>新着依頼　 /　 001</small>
-	 <h1>あなたは優秀な<br><strong>ゲームエンジニア</strong><br>です。</h1>
-	 <img src="print.svg" alt="月夜の屋根に潜む忍">
-	 <p>「添付の忍者ゲームを作り直してください。<br class="wide">とにかくクオリティが高く、面白いゲームに！」</p>
-	 <div>あなたは指揮役の AI。利用枠 100% で、六つの工程を任せよう。</div></section>`);
   const begin = () => {
     ready();
     panel();
   };
   // The first time, there is something to be watched before there is anything to be done.
-  if (!opened()) return void action("依頼を引き受ける", () => void opening(begin));
+  if (!opened()) return launch(() => void opening(begin));
+  view(`<section class="intro"><small>新着依頼　 /　 001</small>
+	 <h1>あなたは優秀な<br><strong>ゲームエンジニア</strong><br>です。</h1>
+	 <img src="print.svg" alt="月夜の屋根に潜む忍">
+	 <p>「添付の忍者ゲームを作り直してください。<br class="wide">とにかくクオリティが高く、面白いゲームに！」</p>
+	 <div>あなたは指揮役の AI。利用枠 100% で、六つの工程を任せよう。</div></section>`);
   action("依頼を引き受ける", begin);
   shelf(start, () => void opening(start));
 }
@@ -211,8 +211,8 @@ function review(result: "escape" | "error", stills: Still[], fresh = false) {
 // order). Not part of the published game.
 const film = import.meta.env.DEV ? new URLSearchParams(location.search).get("film") : null;
 if (film === null) start();
-else if (film === "early") void early(["一覧へ戻る", 2]).then(start);
-else if (film === "opening") void opening(start);
+else if (film === "early") launch(() => void early(["一覧へ戻る", 2]).then(start));
+else if (film === "opening") launch(() => void opening(start));
 else {
   for (const [i, who] of (film || "GOMA0,NONO0,RUSH2,NONO0,PRIMA1,ZEN0").split(",").entries()) records.push(assign(records, jobs[i].id, who.slice(0, -1) as Maker, Number(who.at(-1)) as Effort));
   ready();

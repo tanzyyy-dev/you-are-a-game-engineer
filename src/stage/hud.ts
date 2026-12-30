@@ -1,5 +1,6 @@
 // What a player would see over the picture: life, tools on wooden tags, what to press now,
 // who has noticed. It steps aside for the film moments and comes back for play.
+import { speed } from "../pace";
 import "./hud.css";
 
 export type Tool = "stone" | "smoke" | "kunai" | "hook" | "scroll";
@@ -71,7 +72,7 @@ export class Hud {
     const t = window.setTimeout(() => {
       this.timers.delete(t);
       f();
-    }, ms);
+    }, ms / speed());
     this.timers.add(t);
   }
   /** Restart a one-shot animation class. */

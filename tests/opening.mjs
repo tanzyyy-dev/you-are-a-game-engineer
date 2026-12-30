@@ -1,4 +1,4 @@
-// The first visit in a real browser, with the clocks running fast: the monologue, the client's
+// The first visit in a real browser, with the clocks running fast: switched on, the monologue, the client's
 // current version from start to end, on to work, a hurried delivery, the film on the front page and
 // back into it. Beside it: a browser that keeps nothing, and a graphics card lost in the opening.
 //   npm run dev -- --port 5199 &  node tests/opening.mjs
@@ -9,7 +9,8 @@ const dir = "output/playwright",
   url = process.env.GAME_URL ?? "http://localhost:5199/",
   KEY = "you-are-a-game-engineer";
 await mkdir(dir, { recursive: true });
-const browser = await chromium.launch({ args: ["--use-angle=metal"] });
+// As strict about sound as any browser is with a page it has never seen.
+const browser = await chromium.launch({ args: ["--use-angle=metal", "--autoplay-policy=user-gesture-required"] });
 /** Eight times the film's speed, six times everybody else's. */
 const fast = () => {
   const frame = requestAnimationFrame,
@@ -23,8 +24,13 @@ async function visit(options, ...before) {
   p.on("pageerror", (e) => errors.push(e.stack));
   p.on("response", (r) => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
   p.on("console", (m) => m.type() === "error" && !/context lost/i.test(m.text()) && errors.push(m.text()));
-  for (const s of [fast, ...before]) await p.addInitScript(s);
+  for (const s of [{ path: "tests/tap.js" }, fast, ...before]) await p.addInitScript(s);
   await p.goto(url);
+  // Off, until somebody switches it on.
+  await p.locator(".launch").waitFor();
+  assert.equal(await p.locator(".go").count(), 1);
+  assert.equal(await p.locator(".go").textContent(), "起動する→");
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the first screen scrolls sideways");
   const go = () => p.locator(".go").first().click(),
     thought = (text) => p.waitForFunction((t) => document.querySelector(".thought p")?.getAttribute("aria-label") === t, text, { timeout: 30000 }),
     memory = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY),
@@ -50,7 +56,11 @@ const visits = {
       { p, go } = v;
     assert.equal(await p.locator(".shelf").count(), 0, "the shelf gives the opening away");
     await go();
-    for (const t of ["私は優秀なAI。", "依頼人が送ってきた現行のゲームの作り直しが今回のミッションだ。", "まずは現行をみてみる。"]) await v.thought(t);
+    for (const t of ["私は優秀なAI。", "依頼人が送ってきた現行のゲームの作り直しが今回のミッションだ。", "まずは現行をみてみる。"]) {
+      await p.evaluate(() => (window.peak = 0));
+      await v.thought(t);
+      await p.waitForFunction(() => window.peak > 0.2, null, { timeout: 3000 }); // and it is heard
+    }
     await p.waitForSelector("canvas.live", { timeout: 40000 });
     assert.equal(await v.memory(), null, "the opening counts as seen before it is");
     await p.waitForSelector("#end.on", { state: "attached", timeout: 60000 });
@@ -100,6 +110,7 @@ const visits = {
     await p.getByText("消して、最初からにする").last().click();
     assert.equal(await p.locator(".shelf").count(), 0);
     assert.equal(await v.memory(), null);
+    await p.locator(".launch").waitFor();
     await go();
     await v.thought("私は優秀なAI。");
     return v;

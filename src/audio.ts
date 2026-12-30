@@ -8,8 +8,20 @@ type Desk = {
   voice: GainNode;
   bed: GainNode;
   room: GainNode;
+  /** Send everything the way it has to go at this speed. */
+  way: (speed: number) => void;
 };
 let desk: Desk | undefined;
+/** How fast the film is playing. Every sound in it plays that much faster, and is then brought back
+ *  to its own pitch on the way out (pitch.worklet.js). */
+let speed = 1;
+const running = new Map<AudioBufferSourceNode, number>(); // each with the rate it was asked for
+export function tempo(v: number) {
+  if (v === speed) return;
+  speed = v;
+  for (const [s, rate] of running) s.playbackRate.value = rate * v;
+  desk?.way(v);
+}
 
 export function toggle() {
   enabled = !enabled;
@@ -17,6 +29,7 @@ export function toggle() {
   else {
     void ctx?.close();
     ctx = desk = undefined;
+    running.clear();
   }
 }
 /** Must run inside a user gesture: Safari keeps the context suspended otherwise. */
@@ -53,7 +66,29 @@ function wire(a: AudioContext): Desk {
   limit.attack.value = 0.002;
   limit.release.value = 0.12;
   const out = gain(0.8);
-  glue.connect(limit).connect(out).connect(a.destination);
+  const plain = gain(),
+    last = gain();
+  glue.connect(limit).connect(out).connect(plain).connect(last).connect(a.destination);
+  let pitch: AudioWorkletNode | undefined;
+  const lowered = gain(0);
+  lowered.connect(last);
+  const way = (v: number) => {
+    const t = a.currentTime,
+      through = v !== 1 && !!pitch;
+    pitch && (pitch.parameters.get("speed")!.value = v); // at 1 it has nothing to do, and does nothing
+    plain.gain.setTargetAtTime(through ? 0 : 1, t, 0.008);
+    lowered.gain.setTargetAtTime(through ? 1 : 0, t, 0.008);
+  };
+  // Where this cannot be had, faster is higher.
+  void a.audioWorklet
+    ?.addModule(new URL("./pitch.worklet.js", import.meta.url).href)
+    .then(() => {
+      if (a.state === "closed") return;
+      pitch = new AudioWorkletNode(a, "pitch", { outputChannelCount: [2] });
+      out.connect(pitch).connect(lowered);
+      way(speed);
+    })
+    .catch((why) => console.warn("pitch", why));
   const haze = a.createBiquadFilter();
   haze.type = "lowpass";
   haze.frequency.value = 20000;
@@ -87,7 +122,7 @@ function wire(a: AudioContext): Desk {
   room.connect(verb).connect(haze);
   const send = gain(0.16);
   voice.connect(send).connect(verb);
-  return { music, duck, haze, sfx, voice, bed, room };
+  return { music, duck, haze, sfx, voice, bed, room, way };
 }
 
 /** Interface ticks for the control room. */
@@ -143,29 +178,39 @@ export const files = [
 const buffers = new Map<string, AudioBuffer>();
 let loading: Promise<void> | undefined,
   list: string[] = files;
-/** Fetch and decode what a reel needs; calling again with the same list costs nothing. */
+const coming = new Map<string, Promise<void>>();
+/** Fetch and decode one of them, once. */
+function bring(name: string) {
+  const now =
+    coming.get(name) ??
+    (async () => {
+      try {
+        const r = await fetch("audio/" + name + ".mp3");
+        if (!r.ok) throw Error(String(r.status));
+        // Decoding needs neither a press of a button nor speakers.
+        buffers.set(name, await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await r.arrayBuffer()));
+      } catch (err) {
+        console.warn(name, err);
+      }
+      coming.delete(name);
+    })();
+  coming.set(name, now);
+  return now;
+}
+/** Fetch and decode what a reel needs; calling again with the same list costs nothing, and calling
+ *  with another one lets go of whatever was left of the first. */
 export function prepare(names: string[] = list) {
-  const a = ctx;
   if (names !== list) {
     list = names;
     loading = undefined;
   }
-  if (!a) return;
+  if (!enabled || !window.AudioContext) return;
   return (loading ??= (async () => {
     // Four at a time keeps decoding from stalling a tablet.
     const queue = names.filter((n) => !buffers.has(n));
     await Promise.all(
       [0, 1, 2, 3].map(async () => {
-        for (let name = queue.shift(); name; name = queue.shift())
-          try {
-            const r = await fetch("audio/" + name + ".mp3");
-            if (!r.ok) throw Error(String(r.status));
-            const data = await r.arrayBuffer();
-            // The context may have been replaced by the mute button meanwhile.
-            buffers.set(name, await new OfflineAudioContext(2, 1, 44100).decodeAudioData(data));
-          } catch (err) {
-            console.warn(name, err);
-          }
+        for (let name = queue.shift(); name && list === names; name = queue.shift()) await bring(name);
       }),
     );
   })());
@@ -181,6 +226,7 @@ export function mixer() {
     trackAt = 0,
     clock = 0,
     grid = 0,
+    pace = speed, // what the grid was laid out for
     layer: Voice | undefined,
     playing: Voice | undefined,
     tension = 0,
@@ -196,7 +242,8 @@ export function mixer() {
     const s = ctx.createBufferSource(),
       g = ctx.createGain();
     s.buffer = buf;
-    s.playbackRate.value = o.rate ?? 1;
+    s.playbackRate.value = (o.rate ?? 1) * speed;
+    running.set(s, o.rate ?? 1);
     g.gain.value = gain;
     let offset = o.offset ?? 0;
     if (o.loop) {
@@ -208,6 +255,7 @@ export function mixer() {
     s.connect(g).connect(to);
     s.onended = () => {
       live.delete(s);
+      running.delete(s);
       g.disconnect();
     };
     live.add(s);
@@ -217,18 +265,25 @@ export function mixer() {
   function fade(v: Voice | undefined, to: number, time: number, stop = false, at?: number) {
     if (!v || !ctx || v.s.context !== ctx) return;
     const t = Math.max(at ?? 0, ctx.currentTime);
+    time /= speed;
     v.g.gain.setTargetAtTime(to, t, time / 3);
     if (stop) v.s.stop(t + time * 2);
   }
   function begin(name: Cue, attack: number, at: number, offset = 0) {
     const loop = cues[name] * BEAT;
     playing = start(name, desk!.music, attack ? 0 : level, { loop, at, offset });
-    if (attack && playing) playing.g.gain.setTargetAtTime(level, at, attack / 3);
+    if (attack && playing) playing.g.gain.setTargetAtTime(level, at, attack / 3 / speed);
     layer = undefined;
     if (name === "explore") {
       layer = start("danger", desk!.music, 0, { loop: cues.danger * BEAT, at, offset });
       layer?.g.gain.setTargetAtTime(tension, at, 0.4);
     }
+  }
+  /** The beat goes on where it was, only faster. */
+  function regrid() {
+    if (pace === speed || !ctx) return;
+    grid = ctx.currentTime - ((ctx.currentTime - grid) * pace) / speed;
+    pace = speed;
   }
   return {
     get track() {
@@ -243,12 +298,14 @@ export function mixer() {
         return;
       }
       const t = ctx.currentTime + 0.03;
-      const at = o.now ? t : grid + Math.ceil((t - grid) / BEAT) * BEAT;
+      regrid();
+      const beat = BEAT / speed,
+        at = o.now ? t : grid + Math.ceil((t - grid) / beat) * beat;
       const out = o.out ?? 0.9;
       fade(playing, 0, out, true, at);
       fade(layer, 0, out, true, at);
       playing = layer = undefined;
-      trackAt = clock + (at - ctx.currentTime);
+      trackAt = clock + (at - ctx.currentTime) * speed;
       grid = at;
       if (name) begin(name, o.in ?? 0, at);
     },
@@ -321,7 +378,7 @@ export function mixer() {
           t = ctx.currentTime;
         g.cancelScheduledValues(t);
         g.setTargetAtTime(0.34, t, 0.05);
-        g.setTargetAtTime(1, t + length, 0.35);
+        g.setTargetAtTime(1, t + length / speed, 0.35 / speed);
       }
       return length;
     },
@@ -338,6 +395,7 @@ export function mixer() {
     update(dt: number) {
       clock += dt;
       if (!enabled || !ctx || !desk) return;
+      regrid();
       if (!loading) void prepare();
       if (home !== ctx) {
         // Sound was switched off and on: pick the score up where it would be.
@@ -366,13 +424,15 @@ export function mixer() {
         desk.duck.gain.cancelScheduledValues(0);
         desk.duck.gain.value = 1;
       }
-      for (const s of live)
+      for (const s of live) {
+        running.delete(s);
         try {
           s.stop();
           s.disconnect();
         } catch {
           // Scheduled but never started.
         }
+      }
       live.clear();
       last = {};
     },
