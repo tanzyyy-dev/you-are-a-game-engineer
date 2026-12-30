@@ -6,6 +6,7 @@ import { rolling } from "./pace";
 import { main, view } from "./page";
 import { reins } from "./reins";
 import type { Still } from "./stage/stage";
+import { sweep } from "./sweep";
 
 export type Showing = { result: "escape" | "error"; stills: Still[] };
 type Finish = (result: string, stills?: Still[]) => void;
@@ -28,9 +29,11 @@ function room(title: string, note: string, load: () => Promise<Film>) {
       done = true;
       clearInterval(watch);
       stop();
+      stop = () => {}; // it holds on to the whole film
       rolling(false);
       document.body.classList.remove("demo");
       leave({ result: result === "error" ? "error" : "escape", stills });
+      void sweep();
     };
     void (async () => {
       try {

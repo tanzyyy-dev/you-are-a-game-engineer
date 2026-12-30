@@ -252,11 +252,10 @@ export async function weave(size = 512) {
         data[base + i * 4] = Math.min(255, tint * 204);
         data[base + i * 4 + 1] = Math.min(255, rough * 170);
       }
-    const scale = (relief[name] * size) / 512;
+    const scale = (relief[name] * size) / 512,
+      at = (a: number, b: number) => height[((b + size) % size) * size + ((a + size) % size)];
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++) {
-        const at = (a: number, b: number) =>
-          height[((b + size) % size) * size + ((a + size) % size)];
         const dx = (at(x - 1, y) - at(x + 1, y)) * scale,
           dy = (at(x, y - 1) - at(x, y + 1)) * scale;
         const len = Math.hypot(dx, dy, 1);
@@ -330,6 +329,9 @@ const faces = [
   [1, 2, 0],
   [2, 0, 1],
 ];
+const va = new T.Vector3(),
+  vb = new T.Vector3(),
+  vc = new T.Vector3();
 export function block(w: number, h: number, d: number, bevel = 0.012) {
   const half = [w / 2, h / 2, d / 2];
   const b = Math.min(bevel, w * 0.3, h * 0.3, d * 0.3);
@@ -353,9 +355,10 @@ export function block(w: number, h: number, d: number, bevel = 0.012) {
           nor.push(...q);
         }
   const face = (a: number, b: number, c: number, out: number[]) => {
-    const v = (i: number) => new T.Vector3().fromArray(pos, i * 3);
-    const cr = v(b).sub(v(a)).cross(v(c).sub(v(a)));
-    if (cr.dot(new T.Vector3().fromArray(out)) < 0) idx.push(a, c, b);
+    va.fromArray(pos, a * 3);
+    vb.fromArray(pos, b * 3).sub(va);
+    vc.fromArray(pos, c * 3).sub(va);
+    if (vb.cross(vc).dot(va.fromArray(out)) < 0) idx.push(a, c, b);
     else idx.push(a, b, c);
   };
   for (const [axis, t, r] of faces)
@@ -488,19 +491,31 @@ export class Kit {
     const lift = 1 + (random() - 0.5) * (layer === "timber" ? 0.2 : 0.07);
     tint.set(m.c);
     const old = g.attributes.uv;
+    // Hundreds of thousands of corners come through here: nothing in this loop is made anew, or the
+    // page carries it all along until somebody sweeps.
+    const p = [0, 0, 0];
     for (let i = 0; i < count; i++) {
-      const p = [pos.getX(i), pos.getY(i), pos.getZ(i)],
-        q = [nor.getX(i), nor.getY(i), nor.getZ(i)].map(Math.abs);
+      p[0] = pos.getX(i);
+      p[1] = pos.getY(i);
+      p[2] = pos.getZ(i);
       if (o.uv && old) {
         suv[i * 2] = old.getX(i) * o.uv[0];
         suv[i * 2 + 1] = old.getY(i) * o.uv[1];
       } else {
         // Project along the dominant normal; grain follows the longest axis.
-        const axis = q.indexOf(Math.max(...q));
-        let [a, b] = [0, 1, 2].filter((v) => v !== axis);
-        if (b === long) [a, b] = [b, a];
+        const nx = Math.abs(nor.getX(i)),
+          ny = Math.abs(nor.getY(i)),
+          nz = Math.abs(nor.getZ(i)),
+          axis = nx >= ny && nx >= nz ? 0 : ny >= nz ? 1 : 2;
+        let a = axis === 0 ? 1 : 0,
+          b = axis === 2 ? 1 : 2;
+        if (b === long) (b = a), (a = long);
         if (o.fit) {
-          if (b !== 1) [a, b] = [b, a];
+          if (b !== 1) {
+            const c = a;
+            a = b;
+            b = c;
+          }
           suv[i * 2] = (p[a] - low[a]) / (size[a] || 1);
           suv[i * 2 + 1] = (p[b] - low[b]) / (size[b] || 1);
         } else {

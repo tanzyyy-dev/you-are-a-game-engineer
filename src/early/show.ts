@@ -9,6 +9,7 @@ import { hero, lady, sentry, INTRO, ROOF, BAR, type Film } from "./acting";
 import { World, premiere, nodes, links, labels, type Outcome, type Point } from "./world";
 import { mixer, type Cue, type Line, type Tread } from "../audio";
 import { hasten, speed } from "../pace";
+import { quit } from "../stage/load";
 
 const mix = T.MathUtils.lerp;
 const ramp = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
@@ -77,6 +78,7 @@ export async function show(
   };
   const fx = new Effects(scene);
   const lens = new Lens(gl);
+  let sheen: T.WebGLRenderTarget;
   {
     // Small reflection environment: night above, lamps at the sides.
     const env = new T.Scene();
@@ -87,7 +89,7 @@ export async function show(
       env.add(b);
     }
     const pm = new T.PMREMGenerator(gl);
-    scene.environment = pm.fromScene(env, 0.03).texture;
+    scene.environment = (sheen = pm.fromScene(env, 0.03)).texture;
     scene.environmentIntensity = 0.5;
     pm.dispose();
     env.traverse((o) => {
@@ -722,12 +724,11 @@ export async function show(
       }
     });
     for (const t of seen) t.dispose();
-    scene.environment?.dispose();
+    sheen.dispose();
     key.shadow.map?.dispose();
     lens.dispose();
     release();
-    gl.dispose();
-    gl.forceContextLoss();
+    quit(gl);
   };
 }
 export type { Cue };

@@ -47,9 +47,11 @@ PAGES=4 node tests/pairs.mjs         # 担当の組み合わせ八十三本（�
 node tests/opening.mjs               # はじめての訪問、保存できないブラウザ、描画が止まったとき
 npm run review                       # 三つの画面幅で、依頼から評価まで
 node tests/speed.mjs                 # 再生速度を、壁の時計で測る（一分ほど）
+node tests/memory.mjs                # 上映のあとに何も残らないこと（--all で全部の幕切れ、一分ほど）
 
 npm run build                        # 公開するものそのもの。dist を好きなフォルダー名で配信して
 GAME_URL=http://localhost:8080/any/ node tests/review.mjs pc   # 同じ試験を当てる（phone と tablet も）
+GAME_URL=http://localhost:8080/any/ node tests/weigh.mjs       # 続けて観たときの重さを WebKit で量る（Mac のみ、一分弱）
 ```
 
 ゲームはサイトの一段下のフォルダーに置かれるので、素材の場所はすべてページからの相対で書きます（`tests/assets.test.mjs` が見張ります）。

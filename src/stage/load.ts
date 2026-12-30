@@ -74,5 +74,18 @@ export async function texture(url: string, colour = false, aniso = 4, half = fal
   t.colorSpace = colour ? T.SRGBColorSpace : T.NoColorSpace;
   t.anisotropy = aniso;
   t.needsUpdate = true;
+  // The graphics card makes its own copy. Ours is four times what the card needs for a light map, and
+  // a browser is in no hurry to throw it away: a phone would rather close the page.
+  const done = () => (picture instanceof ImageBitmap ? picture.close() : (picture.width = picture.height = 0));
+  t.onUpdate = done;
+  t.addEventListener("dispose", done); // it may never have been shown
   return t;
+}
+
+/** The end of a film. What is on the card has to have been deleted by now: a browser may keep a
+ *  canvas nobody can see any more, and everything in it, for as long as it likes. */
+export function quit(gl: T.WebGLRenderer) {
+  gl.setSize(1, 1, false);
+  gl.dispose();
+  gl.forceContextLoss();
 }

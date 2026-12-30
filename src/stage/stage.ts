@@ -405,6 +405,8 @@ export class Stage extends Clock {
       a.fresh();
       a.onStep = this.tread(a);
     }
+    for (const p of this.photos) p.dispose();
+    this.photos = [];
     this.room?.free();
     this.room = undefined;
   }
@@ -866,6 +868,7 @@ export class Stage extends Clock {
     this.real.clear();
     this.leave();
     for (const w of this.waiting.values()) void w.then((s) => s.free()).catch(() => {});
+    for (const w of this.coming.values()) void w.then((a) => a.p.free()).catch(() => {});
     for (const a of Object.values(this.cast)) a.p.free();
     for (const s of this.scarves) s.free();
     this.red?.dispose();
@@ -881,10 +884,12 @@ export class Stage extends Clock {
     for (const t of this.pictures.values()) t.dispose();
     this.pm.dispose();
     this.blank?.dispose();
-    void this.shelf.free();
+    this.shelf.free();
     this.key.shadow.map?.dispose();
   }
-  /** A flat photograph of the bare set, for things painted to look like it. */
+  private photos: T.WebGLRenderTarget[] = [];
+  /** A flat photograph of the bare set, for things painted to look like it. It lasts as long as the
+   *  room does, whether or not the scene gets to clear up after itself. */
   photo(centre: T.Vector3, toward: T.Vector3, w: number, h: number, px = 300) {
     const rt = new T.WebGLRenderTarget(Math.round(px * w), Math.round(px * h), { type: T.HalfFloatType, samples: 4 });
     const cam = new T.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.02, 3);
@@ -897,6 +902,7 @@ export class Stage extends Clock {
       this.gl.render(this.scene, cam);
       this.gl.setRenderTarget(null);
     });
+    this.photos.push(rt);
     return rt;
   }
   /** Eased value over time, for scripts that steer something by hand. */

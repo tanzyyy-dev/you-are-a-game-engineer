@@ -48,6 +48,8 @@ export function inside(s: { vertexShader: string; fragmentShader: string }) {
 /** Surface textures are shared between sets and loaded once. */
 export class Shelf {
   private got = new Map<string, Promise<T.Texture>>();
+  private here: T.Texture[] = [];
+  private shut = false;
   constructor(
     private dir: string,
     private aniso = 8,
@@ -57,14 +59,19 @@ export class Shelf {
     if (!t) {
       t = texture(`${this.dir}/tex/${name}.webp`, colour, this.aniso).then((x) => {
         x.wrapS = x.wrapT = T.RepeatWrapping;
+        if (this.shut) x.dispose();
+        else this.here.push(x);
         return x;
       });
       this.got.set(name, t);
     }
     return t;
   }
-  async free() {
-    for (const t of this.got.values()) (await t.catch(() => null))?.dispose();
+  /** At once, while there still is a graphics card to take them from; those on their way, on arrival. */
+  free() {
+    this.shut = true;
+    for (const t of this.here) t.dispose();
+    this.here = [];
     this.got.clear();
   }
 }

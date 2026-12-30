@@ -12,6 +12,7 @@ import type { Gag, Play, Spot } from "./gag";
 import { crewed } from "./gags";
 import { Hud } from "./hud";
 import { tiers } from "./lens";
+import { quit } from "./load";
 import { Stage } from "./stage";
 
 const PATIENCE = 90; // seconds to wait for anything to arrive before giving up
@@ -27,7 +28,16 @@ function dubbed(desk: ReturnType<typeof mixer>, gags: Gag[]): typeof desk {
     },
   });
 }
-const late = (seconds: number) => new Promise<never>((_, no) => setTimeout(() => no(new Error("timed out")), seconds * 1000));
+/** Only so long. The clock is stopped as soon as it is not needed: it would hold on to whatever has
+ *  arrived, which is the whole stage, long after the film. */
+async function within<R>(seconds: number, work: Promise<R>) {
+  let bell = 0;
+  try {
+    return await Promise.race([work, new Promise<never>((_, no) => (bell = window.setTimeout(() => no(new Error("timed out")), seconds * 1000)))]);
+  } finally {
+    clearTimeout(bell);
+  }
+}
 
 export async function show(
   heartbeat: () => void,
@@ -80,8 +90,7 @@ export async function show(
     stage.free();
     hud.free();
     bar.free();
-    gl.dispose();
-    gl.forceContextLoss();
+    quit(gl);
   }
   function done(result: "escape" | "error", why?: unknown) {
     if (why) console.error(why);
@@ -212,7 +221,7 @@ export async function show(
     fit();
     stage.fetch(opens(order[0]));
     for (const g of gags) for (const [kind, name] of g.figures ?? []) stage.soon(kind, name);
-    await Promise.race([stage.open(), late(PATIENCE)]);
+    await within(PATIENCE, stage.open());
     if (!cancelled() && !over) await stage.rehearse(everything(stage));
     if (cancelled() || over) {
       stop();

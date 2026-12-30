@@ -176,6 +176,22 @@ export const files = [
   ...takes(["wood", "mat", "gravel", "bridge", "armor", "clash"]),
 ];
 const buffers = new Map<string, AudioBuffer>();
+/** Decoded, a minute of music is ten megabytes, and all there is to be heard is more than a phone
+ *  will put up with. One film fits, with whatever is said between two of them. */
+const ROOM = 130e6;
+/** Make room for this one: out go those that nobody has asked for in the longest time. */
+function shelve(name: string, b: AudioBuffer) {
+  const size = (x: AudioBuffer) => x.length * x.numberOfChannels * 4;
+  buffers.set(name, b);
+  let all = 0;
+  for (const x of buffers.values()) all += size(x);
+  for (const [old, x] of buffers) {
+    if (all <= ROOM) break;
+    if (list.includes(old)) continue;
+    buffers.delete(old);
+    all -= size(x);
+  }
+}
 let loading: Promise<void> | undefined,
   list: string[] = files;
 const coming = new Map<string, Promise<void>>();
@@ -188,7 +204,7 @@ function bring(name: string) {
         const r = await fetch("audio/" + name + ".mp3");
         if (!r.ok) throw Error(String(r.status));
         // Decoding needs neither a press of a button nor speakers.
-        buffers.set(name, await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await r.arrayBuffer()));
+        shelve(name, await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await r.arrayBuffer()));
       } catch (err) {
         console.warn(name, err);
       }
@@ -203,6 +219,11 @@ export function prepare(names: string[] = list) {
   if (names !== list) {
     list = names;
     loading = undefined;
+    // What is wanted again goes to the back of the queue for the door.
+    for (const n of names) {
+      const b = buffers.get(n);
+      if (b) buffers.delete(n), buffers.set(n, b);
+    }
   }
   if (!enabled || !window.AudioContext) return;
   return (loading ??= (async () => {
